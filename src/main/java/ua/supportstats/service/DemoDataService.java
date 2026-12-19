@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ua.supportstats.config.AppProperties;
 import ua.supportstats.domain.*;
+import ua.supportstats.repo.AppUserRepository;
 import ua.supportstats.repo.CategoryRepository;
 import ua.supportstats.repo.InteractionRepository;
 
@@ -28,11 +29,14 @@ public class DemoDataService {
 
     private final InteractionRepository repo;
     private final CategoryRepository categories;
+    private final AppUserRepository users;
     private final ZoneId zone;
 
-    public DemoDataService(InteractionRepository repo, CategoryRepository categories, AppProperties props) {
+    public DemoDataService(InteractionRepository repo, CategoryRepository categories, AppUserRepository users,
+                           AppProperties props) {
         this.repo = repo;
         this.categories = categories;
+        this.users = users;
         this.zone = props.timeZone();
     }
 
@@ -49,6 +53,7 @@ public class DemoDataService {
     public int generate(int days) {
         repo.deleteDemo();
         Random rnd = new Random(42);
+        List<String> managers = managers();
         List<Category> cats = CATEGORIES.stream()
                 .map(n -> categories.findByNameIgnoreCase(n).orElseGet(() -> categories.save(new Category(n)))).toList();
         ZonedDateTime now = ZonedDateTime.now(zone);
@@ -64,7 +69,7 @@ public class DemoDataService {
                 if (ts.isAfter(now)) continue;
                 boolean call = rnd.nextInt(100) < 65;
                 Interaction it = new Interaction(call ? Source.BINOTEL : Source.JIRA, "demo-" + n, ts.toInstant());
-                it.setManager(pick(rnd, MANAGERS));
+                it.setManager(pick(rnd, managers));
                 it.setCustomerOrg(pick(rnd, ORGS));
                 it.setCustomerName(pick(rnd, NAMES));
                 it.setCustomerPosition(pick(rnd, POSITIONS));
@@ -91,6 +96,14 @@ public class DemoDataService {
         }
         repo.saveAll(batch);
         return batch.size();
+    }
+
+    /** Менеджери для тестових даних: активні користувачі з роллю «Користувач», інакше — вигадані імена. */
+    List<String> managers() {
+        List<String> names = users.findAllByOrderByUsername().stream()
+                .filter(u -> u.isEnabled() && u.getRole() == AppUser.Role.USER)
+                .map(AppUser::getDisplayName).toList();
+        return names.isEmpty() ? MANAGERS : names;
     }
 
     private static <T> T pick(Random rnd, List<T> list) {
