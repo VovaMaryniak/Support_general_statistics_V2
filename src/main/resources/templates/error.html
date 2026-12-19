@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Помилка · Статистика звернень</title>
+  <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="card login-card" style="text-align:center">
+    <img th:src="@{/favicon.svg}" alt="" style="width:44px;height:44px">
+    <h1 style="margin-top:14px" th:switch="${status}">
+      <span th:case="404">Сторінку не знайдено</span>
+      <span th:case="403">Немає доступу</span>
+      <span th:case="*">Щось пішло не так</span>
+    </h1>
+    <p class="muted" th:switch="${status}">
+      <span th:case="404">Можливо, посилання застаріло або містить помилку.</span>
+      <span th:case="403">Ця сторінка доступна лише адміністраторам, або сесія застаріла — оновіть сторінку й увійдіть знову.</span>
+      <span th:case="*">Спробуйте оновити сторінку. Якщо помилка повторюється — повідомте адміністратора.</span>
+    </p>
+    <a class="btn btn-primary" th:href="@{/}" style="margin-top:8px">На головну</a>
+  </div>
+</div>
+</body>
+</html>

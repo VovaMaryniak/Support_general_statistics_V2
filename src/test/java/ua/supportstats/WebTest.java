@@ -32,6 +32,15 @@ class WebTest extends IntegrationTestBase {
     }
 
     @Test
+    void missingFaviconDoesNotHijackRedirectAfterLogin() throws Exception {
+        var session = new org.springframework.mock.web.MockHttpSession();
+        mvc.perform(get("/favicon.ico").session(session)).andExpect(status().isNotFound());
+        mvc.perform(post("/login").session(session).with(csrf())
+                        .param("username", "admin").param("password", "test-admin-pass"))
+                .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
     void bootstrapAdminCanLogIn() throws Exception {
         mvc.perform(formLogin("/login").user("admin").password("test-admin-pass"))
                 .andExpect(authenticated().withUsername("admin"));
