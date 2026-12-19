@@ -2,11 +2,17 @@ package ua.supportstats.web;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -15,8 +21,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import ua.supportstats.config.AppProperties;
 import ua.supportstats.domain.AppUser;
 import ua.supportstats.domain.BaRequest;
+import ua.supportstats.service.BaRequestExportService;
 import ua.supportstats.service.BaRequestService;
 import ua.supportstats.service.UserService;
 
@@ -28,10 +36,15 @@ public class BaRequestController {
 
     private final BaRequestService service;
     private final UserService users;
+    private final BaRequestExportService exporter;
+    private final ZoneId zone;
 
-    public BaRequestController(BaRequestService service, UserService users) {
+    public BaRequestController(BaRequestService service, UserService users, BaRequestExportService exporter,
+                               AppProperties props) {
         this.service = service;
         this.users = users;
+        this.exporter = exporter;
+        this.zone = props.timeZone();
     }
 
     @GetMapping
@@ -43,10 +56,7 @@ public class BaRequestController {
         AppUser me = me(principal);
         boolean admin = isAdmin(principal);
         BaRequest.Status st = parseStatus(status);
-        // Менеджер бачить лише свої запити; адміністратор — усі або вибраного менеджера.
-        Long managerId = me.getId();
-        if (admin) managerId = manager.isBlank() ? null : (manager.equals("me") ? me.getId() : parseLong(manager));
-        var query = new BaRequestService.Query(managerId, st, q);
+        var query = query(me, admin, st, manager, q);
 
         var result = service.page(query, PageRequest.of(Math.max(page, 0), PAGE_SIZE,
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))));
@@ -69,6 +79,27 @@ public class BaRequestController {
         model.addAttribute("me", me);
         if (admin) model.addAttribute("managers", service.managers());
         return "requests/index";
+    }
+
+    @GetMapping("/export.xlsx")
+    public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "") String status,
+                                         @RequestParam(defaultValue = "") String manager,
+                                         @RequestParam(defaultValue = "") String q,
+                                         Authentication principal) throws Exception {
+        var query = query(me(principal), isAdmin(principal), parseStatus(status), manager, q);
+        byte[] body = exporter.export(service.all(query));
+        String name = "zapyty_ba_" + LocalDate.now(zone) + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(body);
+    }
+
+    /** Менеджер бачить лише свої запити; адміністратор — усі або вибраного менеджера. */
+    private static BaRequestService.Query query(AppUser me, boolean admin, BaRequest.Status st, String manager, String q) {
+        Long managerId = me.getId();
+        if (admin) managerId = manager.isBlank() ? null : (manager.equals("me") ? me.getId() : parseLong(manager));
+        return new BaRequestService.Query(managerId, st, q);
     }
 
     @PostMapping

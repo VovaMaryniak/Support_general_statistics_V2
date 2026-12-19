@@ -17,6 +17,7 @@
       </select>
       <input type="search" name="q" th:value="${q}" placeholder="Пошук: заклад, особа, текст…" style="width:260px">
       <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
+      <a class="btn" th:href="${'/requests/export.xlsx' + (#strings.isEmpty(current) ? '' : '?' + current)}" title="Завантажити поточний список в Excel"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Excel</a>
       <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запит</a>
     </form>
   </div>
@@ -42,10 +43,12 @@
           <div class="req-head">
             <div style="min-width:0">
               <div class="req-org" th:text="${r.establishment}"></div>
-              <div class="cell-sub">
-                <th:block th:if="${!#strings.isEmpty(r.contactPerson)}"><th:block th:text="${'Від: ' + r.contactPerson}"/> · </th:block>
-                <th:block th:if="${isAdmin}" th:text="${'Менеджер: ' + r.manager.displayName + ' · '}"/>
-                <span th:text="${@fmt.dt(r.createdAt)}" th:title="${'Створено ' + @fmt.dt(r.createdAt)}"></span>
+              <div class="cell-sub" th:if="${!#strings.isEmpty(r.contactPerson)}" th:text="${'Від кого: ' + r.contactPerson}"></div>
+              <div class="req-meta">
+                <span class="req-author" title="Менеджер, який зафіксував запит">
+                  <span class="avatar xs" th:text="${#strings.toUpperCase(#strings.substring(r.manager.displayName, 0, 1))}"></span>
+                  <span>Зафіксував(-ла): <strong th:text="${r.manager.displayName}"></strong></span></span>
+                <span class="muted" th:text="${@fmt.dt(r.createdAt)}"></span>
               </div>
             </div>
             <span class="badge" th:classappend="${r.status.css}"><span class="dot"></span><th:block th:text="${r.status.label}"/></span>

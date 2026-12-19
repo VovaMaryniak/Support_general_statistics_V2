@@ -105,6 +105,29 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
         assertThat(saved.getStatus()).isEqualTo(BaRequest.Status.REJECTED);
         assertThat(saved.getDecisionComment()).isEqualTo("Вже є в плані на Q3");
 
+        // Менеджер бачить, хто зафіксував запит
+        mvc.perform(get("/requests").with(one)).andExpect(content().string(containsString("Зафіксував(-ла)")));
+
+        // Excel: менеджер отримує лише свої запити, адміністратор — усі
+        mvc.perform(post("/requests").with(two).with(csrf()).param("establishment", "Амбулаторія с. Зелене").param("text", "Друк направлень"))
+                .andExpect(status().is3xxRedirection());
+        var xlsOne = mvc.perform(get("/requests/export.xlsx").with(one)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString(".xlsx"))).andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsOne))) {
+            var sh = wb.getSheet("Запити");
+            assertThat(sh.getLastRowNum()).isEqualTo(1);
+            assertThat(sh.getRow(1).getCell(2).getStringCellValue()).isEqualTo("КНП «Лікарня №1»");
+            assertThat(sh.getRow(1).getCell(5).getStringCellValue()).isEqualTo("Катерина Вітик");
+            assertThat(sh.getRow(1).getCell(6).getStringCellValue()).isEqualTo("Відхилено");
+            assertThat(sh.getRow(1).getCell(8).getStringCellValue()).isEqualTo("Вже є в плані на Q3");
+        }
+        var xlsAll = mvc.perform(get("/requests/export.xlsx").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsAll))) {
+            assertThat(wb.getSheet("Запити").getLastRowNum()).isEqualTo(2);
+            assertThat(wb.getSheet("Підсумок").getRow(3).getCell(1).getNumericCellValue()).isEqualTo(2.0);
+        }
+
         // Адміністратор бачить запити всіх менеджерів і фільтрує за статусом
         mvc.perform(get("/requests?status=REJECTED").with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Додати звіт по відвідуваннях")))

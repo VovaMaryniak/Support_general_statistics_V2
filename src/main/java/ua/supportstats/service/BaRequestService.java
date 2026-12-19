@@ -41,6 +41,12 @@ public class BaRequestService {
     }
 
     @Transactional(readOnly = true)
+    public List<BaRequest> all(Query query) {
+        return repo.findAll(spec(query), org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
+    }
+
+    @Transactional(readOnly = true)
     public Map<String, Long> counts(Query query) {
         Map<String, Long> m = new LinkedHashMap<>();
         for (BaRequest.Status s : BaRequest.Status.values()) {

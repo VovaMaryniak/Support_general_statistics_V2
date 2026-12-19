@@ -309,3 +309,6 @@ details.more.has-pop { position: relative; }
 
 .only-mobile { display: none; }
 @media (max-width: 860px) { .only-mobile { display: inline-flex; } }
+.req-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 12px; }
+.req-author { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.avatar.xs { width: 20px; height: 20px; flex: 0 0 20px; font-size: 10px; background: var(--accent-soft); color: var(--accent); }

@@ -70,10 +70,10 @@ public class BaRequest {
     public String getContactPerson() { return contactPerson; }
     public void setContactPerson(String v) { this.contactPerson = v == null ? "" : v.strip(); }
     public String getText() { return text; }
-    public void setText(String v) { this.text = v == null ? "" : v.strip(); }
+    public void setText(String v) { this.text = v == null ? "" : v.replace("\r\n", "\n").strip(); }
     public Status getStatus() { return status; }
     public String getDecisionComment() { return decisionComment; }
-    public void setDecisionComment(String v) { this.decisionComment = v == null ? "" : v.strip(); }
+    public void setDecisionComment(String v) { this.decisionComment = v == null ? "" : v.replace("\r\n", "\n").strip(); }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public Instant getDecidedAt() { return decidedAt; }
