@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Напрямки звернень', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div><h1>Напрямки звернень</h1>
+      <p>Відповідальні менеджери технічної підтримки за Outlook і Jira Service Management.</p></div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card dir-card" th:each="d : ${directions}">
+      <div class="card-head">
+        <div class="src-title"><span class="src-dot" th:style="|background:${d.source.color}|"></span><h2 th:text="${d.source.label}"></h2></div>
+        <a class="small" th:href="@{/interactions(source=${d.source.name()},from=${from30})}">Звернення →</a>
+      </div>
+      <div class="card-body">
+        <p class="muted small" style="margin:0 0 12px" th:text="${d.description}"></p>
+        <div class="dir-stats">
+          <div><div class="dir-num" th:text="${@fmt.num(d.last30)}"></div><div class="muted small">звернень за 30 днів</div></div>
+          <a th:href="@{/interactions(source=${d.source.name()},manager='none',from=${from30})}" class="dir-stat-link">
+            <div class="dir-num" th:classappend="${d.unassigned30 > 0} ? 'warn-text'" th:text="${@fmt.num(d.unassigned30)}"></div>
+            <div class="muted small">без менеджера</div></a>
+          <div th:if="${d.next != null}"><div class="dir-num small-num" th:text="${d.next.displayName}"></div>
+            <div class="muted small" th:text="${d.autoAssign} ? 'отримає наступне звернення' : 'наступний за черговістю'"></div></div>
+        </div>
+
+        <h3 class="dir-h">Відповідальні</h3>
+        <ol class="dir-list" th:if="${!d.members.isEmpty()}">
+          <li th:each="m, st : ${d.members}" th:classappend="${!m.available} ? 'absent'">
+            <span class="dir-pos" th:text="${st.count}"></span>
+            <span class="avatar xs" th:text="${#strings.toUpperCase(#strings.substring(m.member.user.displayName, 0, 1))}"></span>
+            <div class="dir-name">
+              <span class="cell-main" th:text="${m.member.user.displayName}"></span>
+              <span class="badge blue" th:if="${st.first and d.mode.name() == 'ORDER'}">основний</span>
+              <span class="badge" th:if="${!st.first and d.mode.name() == 'ORDER'}">заміна</span>
+              <a th:if="${!m.available}" class="badge" th:classappend="${m.absence.type.css}" th:href="@{/absences(manager=${m.member.user.id})}"
+                 th:text="${m.absence.type.name() == 'ABSENT' ? 'Відсутній зараз' : m.absence.type.label}"></a>
+              <span class="badge" th:if="${!m.member.user.enabled}">доступ вимкнено</span>
+            </div>
+            <div class="dir-actions">
+              <form method="post" th:action="@{/directions/members/{id}/move(id=${m.member.id})}" th:if="${!st.first}">
+                <input type="hidden" name="delta" value="-1"><button class="btn btn-sm btn-ghost" type="submit" title="Вище">↑</button></form>
+              <form method="post" th:action="@{/directions/members/{id}/move(id=${m.member.id})}" th:if="${!st.last}">
+                <input type="hidden" name="delta" value="1"><button class="btn btn-sm btn-ghost" type="submit" title="Нижче">↓</button></form>
+              <form method="post" th:action="@{/directions/members/{id}/delete(id=${m.member.id})}"
+                    th:attr="data-confirm=${'Зняти ' + m.member.user.displayName + ' з напрямку «' + d.source.label + '»?'}">
+                <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Зняти"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button></form>
+            </div>
+          </li>
+        </ol>
+        <div class="empty" style="padding:18px" th:if="${d.members.isEmpty()}"><strong>Відповідальних ще не призначено</strong></div>
+
+        <form method="post" th:action="@{/directions/{s}/members(s=${#strings.toLowerCase(d.source.name())})}" class="dir-add" th:if="${!d.candidates.isEmpty()}">
+          <select name="userId" required aria-label="Менеджер">
+            <option value="">Додати менеджера…</option>
+            <option th:each="u : ${d.candidates}" th:value="${u.id}" th:text="${u.displayName}"></option>
+          </select>
+          <button class="btn btn-primary btn-sm" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Призначити</button>
+        </form>
+        <p class="hint" th:if="${d.candidates.isEmpty() and !d.members.isEmpty()}">Усі менеджери технічної підтримки вже в цьому напрямку.</p>
+
+        <form method="post" th:action="@{/directions/{s}/settings(s=${#strings.toLowerCase(d.source.name())})}" class="dir-settings">
+          <label class="check"><input type="checkbox" name="autoAssign" value="true" th:checked="${d.autoAssign}" onchange="this.form.requestSubmit()">
+            <strong>Автоматично призначати відповідального новим зверненням</strong></label>
+          <div class="stack" style="gap:6px;margin:8px 0 0 24px">
+            <label class="check small" th:each="mo : ${modes}"><input type="radio" name="mode" th:value="${mo.name()}" th:checked="${d.mode == mo}"
+                   onchange="this.form.requestSubmit()"> <span th:text="${mo.label}"></span></label>
+          </div>
+          <p class="hint" style="margin:8px 0 0 24px">Менеджери з позначкою «Вихідний», «Відпустка» чи «Відсутній зараз» пропускаються.
+            Уже призначеного менеджера програма не змінює.</p>
+          <noscript><button class="btn btn-sm" type="submit">Зберегти</button></noscript>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

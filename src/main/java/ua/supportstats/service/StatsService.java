@@ -71,7 +71,9 @@ public class StatsService {
             w.append(" AND channel = :channel");
             p.addValue("channel", f.channel());
         }
-        if (!f.manager().isEmpty()) {
+        if ("none".equals(f.manager())) {
+            w.append(" AND manager = ''");
+        } else if (!f.manager().isEmpty()) {
             w.append(" AND manager = :manager");
             p.addValue("manager", f.manager());
         }

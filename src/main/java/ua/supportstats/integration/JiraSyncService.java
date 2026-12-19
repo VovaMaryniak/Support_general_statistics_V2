@@ -64,7 +64,8 @@ public class JiraSyncService {
             it.setChannel("Jira Service Management");
             it.setChatId(Json.text(f, "project", "key"));
             it.setCustomerName(Json.text(f, "reporter", "displayName"));
-            it.setManager(Json.text(f, "assignee", "displayName"));
+            String assignee = Json.text(f, "assignee", "displayName");
+            if (!assignee.isEmpty()) it.setManager(assignee); // без виконавця лишаємо призначеного в програмі
             it.setQuestion(Json.text(f, "summary"));
             it.setStatus(Json.text(f, "status", "name"));
             it.setUrl(baseUrl + "/browse/" + key);

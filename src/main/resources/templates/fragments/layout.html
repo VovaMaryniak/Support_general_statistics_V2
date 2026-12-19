@@ -19,6 +19,7 @@
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Керування</div>
         <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>
+        <a th:href="@{/directions}" th:classappend="${#strings.startsWith(path, '/directions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/>Напрямки звернень</a>
         <a th:href="@{/absences}" th:classappend="${#strings.startsWith(path, '/absences')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/>Відсутність менеджерів</a>
         <a th:href="@{/categories}" th:classappend="${#strings.startsWith(path, '/categories')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('tag')}"/>Категорії питань</a>
         <a th:href="@{/users}" th:classappend="${#strings.startsWith(path, '/users')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('users')}"/>Користувачі</a>
@@ -30,6 +31,7 @@
         <div style="min-width:0">
           <div class="name" th:text="${currentUser.displayName}"></div>
           <div class="role" th:text="${currentUser.role.label}"></div>
+          <div class="role my-dirs" th:if="${!#strings.isEmpty(myDirections)}" th:text="${'Відповідальний: ' + myDirections}" title="Напрямки, за які ви відповідаєте"></div>
         </div>
       </div>
       <div class="user-actions">

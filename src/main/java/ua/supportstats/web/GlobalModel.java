@@ -13,9 +13,19 @@ import ua.supportstats.service.UserService;
 @ControllerAdvice
 public class GlobalModel {
     private final UserService users;
+    private final ua.supportstats.service.DirectionService directions;
 
-    public GlobalModel(UserService users) {
+    public GlobalModel(UserService users, ua.supportstats.service.DirectionService directions) {
         this.users = users;
+        this.directions = directions;
+    }
+
+    /** Напрямки, за які відповідає поточний користувач (показуються в боковому меню). */
+    @ModelAttribute("myDirections")
+    public String myDirections() {
+        var list = directions.directionsOf(currentUser());
+        return list.stream().map(s -> s == ua.supportstats.domain.Source.JIRA ? "Jira SM" : s.getLabel())
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     @ModelAttribute("currentUser")

@@ -19,9 +19,11 @@ public class InteractionService {
     }
 
     private final InteractionRepository repo;
+    private final DirectionService directions;
 
-    public InteractionService(InteractionRepository repo) {
+    public InteractionService(InteractionRepository repo, DirectionService directions) {
         this.repo = repo;
+        this.directions = directions;
     }
 
     /**
@@ -48,6 +50,7 @@ public class InteractionService {
         if (createOnly != null) createOnly.accept(it);
         it.setCustomerPhone(Phones.normalize(it.getCustomerPhone()));
         if (autofillCustomer) autofill(it);
+        directions.assignIfNeeded(it); // відповідальний за напрямок (Outlook, Jira), якщо увімкнено
         return new UpsertResult(repo.save(it), true);
     }
 

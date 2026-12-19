@@ -49,7 +49,8 @@ public class InteractionQueryService {
             ps.add(cb.lessThan(root.get("createdAt"), f.toInstantExclusive(zone)));
             if (f.source() != null) ps.add(cb.equal(root.get("source"), f.source()));
             if (!f.channel().isEmpty()) ps.add(cb.equal(root.get("channel"), f.channel()));
-            if (!f.manager().isEmpty()) ps.add(cb.equal(root.get("manager"), f.manager()));
+            if ("none".equals(f.manager())) ps.add(cb.equal(root.get("manager"), ""));
+            else if (!f.manager().isEmpty()) ps.add(cb.equal(root.get("manager"), f.manager()));
             if ("none".equals(f.category())) {
                 ps.add(cb.isNull(root.get("category")));
             } else if (!f.category().isEmpty()) {
