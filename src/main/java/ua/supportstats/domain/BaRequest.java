@@ -97,4 +97,8 @@ public class BaRequest {
     }
 
     public void touch() { updatedAt = Instant.now(); }
+
+    /** Для імпорту з Excel: дата створення та рішення з файлу. */
+    public void setCreatedAt(Instant t) { if (t != null) { createdAt = t; updatedAt = t; } }
+    public void setDecidedAt(Instant t) { if (t != null && status != Status.NEW) decidedAt = t; }
 }

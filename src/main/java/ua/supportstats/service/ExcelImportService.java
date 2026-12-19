@@ -40,6 +40,9 @@ public class ExcelImportService {
         ALIASES.put("question", List.of("питання", "суть звернення", "запит"));
         ALIASES.put("category", List.of("категорія", "тип звернення", "тема"));
         ALIASES.put("comment", List.of("коментар", "примітка", "коментарі"));
+        // Колонки файлу експорту: дозволяють завантажити вивантаження назад і оновити наявні звернення
+        ALIASES.put("source", List.of("джерело"));
+        ALIASES.put("id", List.of("id"));
     }
 
     private static final List<DateTimeFormatter> DATE_TIME_FORMATS = List.of(
@@ -50,12 +53,15 @@ public class ExcelImportService {
             DateTimeFormatter.ofPattern("dd/MM/yyyy"), DateTimeFormatter.ofPattern("dd.MM.yy"));
 
     private final InteractionService interactions;
+    private final ua.supportstats.repo.InteractionRepository interactionRepo;
     private final CategoryRepository categories;
     private final ZoneId zone;
     private final DataFormatter formatter = new DataFormatter(Locale.forLanguageTag("uk"));
 
-    public ExcelImportService(InteractionService interactions, CategoryRepository categories, AppProperties props) {
+    public ExcelImportService(InteractionService interactions, ua.supportstats.repo.InteractionRepository interactionRepo,
+                              CategoryRepository categories, AppProperties props) {
         this.interactions = interactions;
+        this.interactionRepo = interactionRepo;
         this.categories = categories;
         this.zone = props.timeZone();
     }
@@ -109,10 +115,36 @@ public class ExcelImportService {
                         String phone = cols.containsKey("phone") ? Phones.normalize(phoneValue(row.getCell(cols.get("phone")))) : "";
                         Category category = v.get("category").isBlank() ? null : category(v.get("category"));
 
+                        // Рядок з файлу експорту (є «Джерело» та «ID»): оновлюємо те саме звернення
+                        Source exported = cols.containsKey("source") && cols.containsKey("id")
+                                ? sourceByLabel(text(row.getCell(cols.get("source")))) : null;
+                        String exportedId = cols.containsKey("id") ? text(row.getCell(cols.get("id"))) : "";
+                        if (exported != null && !exportedId.isBlank() && exported != Source.EXCEL) {
+                            var found = interactionRepo.findBySourceAndExternalId(exported, exportedId);
+                            if (found.isEmpty()) {
+                                skipped++;
+                                errors.add(where + ": звернення " + exported.getLabel() + " з ID " + exportedId + " не знайдено");
+                                continue;
+                            }
+                            interactions.upsert(exported, exportedId, found.get().getCreatedAt(), it -> {
+                                it.setCustomerOrg(v.get("org"));
+                                it.setCustomerPosition(v.get("position"));
+                                it.setCustomerName(v.get("name"));
+                                if (!phone.isBlank()) it.setCustomerPhone(phone);
+                                it.setManager(v.get("manager"));
+                                it.setQuestion(v.get("question"));
+                                it.setComment(v.get("comment"));
+                                it.setCategory(category);
+                            });
+                            updated++;
+                            continue;
+                        }
+
                         String key = String.join("|", sheet.getSheetName(), createdAt.toString(), phone,
                                 norm(v.get("org")), norm(v.get("position")), norm(v.get("name")), norm(v.get("manager")),
                                 norm(v.get("question")), norm(v.get("comment")), norm(v.get("category")));
-                        var res = interactions.upsert(Source.EXCEL, sha1(key), createdAt, it -> {
+                        String excelId = exported == Source.EXCEL && !exportedId.isBlank() ? exportedId : sha1(key);
+                        var res = interactions.upsert(Source.EXCEL, excelId, createdAt, it -> {
                             it.setChannel("Телефон (Excel)");
                             it.setDirection(Direction.IN);
                             it.setCustomerOrg(v.get("org"));
@@ -133,6 +165,12 @@ public class ExcelImportService {
             }
         }
         return new Result(created, updated, skipped, errors);
+    }
+
+    private static Source sourceByLabel(String label) {
+        String l = norm(label);
+        for (Source s : Source.values()) if (norm(s.getLabel()).equals(l)) return s;
+        return null;
     }
 
     private Category category(String name) {

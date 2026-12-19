@@ -4,6 +4,9 @@
 <section>
   <div class="page-head">
     <div><h1>Категорії питань</h1><p>Довідник, з якого менеджери вибирають категорію в картці звернення.</p></div>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: excel('/categories/export.xlsx', '/categories/import', 'Колонки: «Назва» (обов’язково), «Стан» — Активна або Вимкнена. Нові категорії додаються, стан наявних оновлюється.')}"/>
+    </div>
   </div>
 
   <div class="grid grid-3-1">

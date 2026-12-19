@@ -17,9 +17,11 @@
       </select>
       <input type="search" name="q" th:value="${q}" placeholder="Пошук: заклад, особа, текст…" style="width:260px">
       <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
-      <a class="btn" th:href="${'/requests/export.xlsx' + (#strings.isEmpty(current) ? '' : '?' + current)}" title="Завантажити поточний список в Excel"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Excel</a>
-      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запит</a>
     </form>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: excel(${'/requests/export.xlsx' + (#strings.isEmpty(current) ? '' : '?' + current)}, '/requests/import', ${isAdmin ? 'Колонки: «Запит» (обов’язково), «Дата», «Заклад», «Від кого», «Менеджер», «Статус», «Дата рішення», «Коментар до рішення». Порожній «Менеджер» — запит запишеться на вас. Для наявних запитів оновлюється статус і рішення.' : 'Колонки: «Запит» (обов’язково), «Дата», «Заклад», «Від кого», «Статус», «Коментар до рішення». Усі запити з файлу запишуться на вас.'})}"/>
+      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запит</a>
+    </div>
   </div>
 
   <div class="grid grid-3-1">

@@ -34,6 +34,26 @@
 <th:block th:fragment="flash">
   <div class="alert ok" th:if="${success}"><th:block th:replace="~{fragments/ui :: icon('check')}"/><span th:text="${success}"></span></div>
   <div class="alert err" th:if="${error}"><th:block th:replace="~{fragments/ui :: icon('alert')}"/><span th:text="${error}"></span></div>
+  <details class="alert warn import-errors" th:if="${importErrors != null and !importErrors.isEmpty()}" open>
+    <summary><th:block th:replace="~{fragments/ui :: icon('alert')}"/><span th:text="${'Не імпортовано рядків: ' + importErrors.size()}"></span></summary>
+    <ul><li th:each="e, st : ${importErrors}" th:if="${st.index < 30}" th:text="${e}"></li>
+      <li th:if="${importErrors.size() > 30}" th:text="${'…і ще ' + (importErrors.size() - 30)}"></li></ul>
+  </details>
+</th:block>
+
+<!-- Кнопки «Експорт» та «Імпорт» Excel. importUrl = null — лише експорт -->
+<th:block th:fragment="excel(exportUrl, importUrl, hint)">
+  <a class="btn" th:href="${exportUrl}" title="Завантажити в Excel"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт</a>
+  <details class="more has-pop excel-pop" th:if="${importUrl != null}">
+    <summary class="btn"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт</summary>
+    <form class="card card-pad popover stack" method="post" th:action="${importUrl}" enctype="multipart/form-data">
+      <strong>Імпорт з Excel</strong>
+      <span class="small muted" th:text="${hint}"></span>
+      <span class="small muted">Найпростіше: натисніть «Експорт», відредагуйте файл і завантажте його сюди — наявні записи не задвояться.</span>
+      <input type="file" name="file" accept=".xlsx,.xls" required>
+      <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпортувати</button>
+    </form>
+  </details>
 </th:block>
 
 <!-- Бейдж джерела -->

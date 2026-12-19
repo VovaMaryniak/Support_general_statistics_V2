@@ -5,8 +5,11 @@
   <div class="page-head">
     <div><h1>Відпрацювання</h1>
       <p>Години, які менеджери технічної підтримки мають відпрацювати, і зафіксовані відпрацювання.</p></div>
-    <span class="badge blue" th:unless="${isAdmin}"><span class="dot"></span>Лише перегляд</span>
-    <a class="btn btn-primary only-mobile" href="#new" th:if="${isAdmin}"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запис</a>
+    <div class="actions">
+      <span class="badge blue" th:unless="${isAdmin}"><span class="dot"></span>Лише перегляд</span>
+      <th:block th:replace="~{fragments/ui :: excel(${'/workoffs/export.xlsx' + (#strings.isEmpty(manager) ? '' : '?manager=' + manager)}, ${isAdmin ? '/workoffs/import' : null}, 'Колонки: «Дата», «Менеджер», «Запис» (Години до відпрацювання або Відпрацювання), «Години», «Хвилини», «Коментар».')}"/>
+      <a class="btn btn-primary only-mobile" href="#new" th:if="${isAdmin}"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запис</a>
+    </div>
   </div>
 
   <!-- Особистий підсумок менеджера -->

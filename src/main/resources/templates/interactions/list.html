@@ -13,7 +13,8 @@
         <input type="search" name="q" th:value="${f.q}" placeholder="Пошук: клієнт, телефон, питання, ID…" style="width:300px">
         <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
       </form>
-      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Excel</a>
+      <a class="btn" th:href="@{/import}" title="Завантажити журнал дзвінків або відредагований файл експорту"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт</a>
+      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт</a>
     </div>
   </div>
 
