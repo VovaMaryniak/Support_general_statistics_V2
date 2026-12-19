@@ -21,7 +21,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/favicon.svg", "/favicon.ico", "/login", "/error",
                                 "/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers("/users/**", "/sync/**", "/demo/**").hasRole("ADMIN")
+                        .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", false).permitAll())
                 .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))

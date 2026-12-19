@@ -16,6 +16,6 @@ public abstract class IntegrationTestBase {
 
     @BeforeEach
     void cleanDb() {
-        jdbc.execute("TRUNCATE interactions, sync_log, improvement_ideas, categories RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE ba_requests, interactions, sync_log, improvement_ideas, categories RESTART IDENTITY CASCADE");
     }
 }

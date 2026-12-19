@@ -50,7 +50,7 @@ public class DashboardController {
         model.addAttribute("sources", Source.values());
         model.addAttribute("channels", interactions.distinctChannels());
         model.addAttribute("managers", interactions.distinctManagers());
-        model.addAttribute("categories", categories.findByActiveTrueOrderByName());
+        model.addAttribute("categories", categories.findAllByOrderByActiveDescNameAsc());
     }
 
     @GetMapping("/")

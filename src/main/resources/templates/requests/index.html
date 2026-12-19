@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Запити до БА', ~{::section}, ~{})}">
+<body>
+<section th:with="back=${'/requests' + (#strings.isEmpty(current) ? '' : '?' + current) + (page.number > 0 ? (#strings.isEmpty(current) ? '?' : '&') + 'page=' + page.number : '')}">
+  <div class="page-head">
+    <div>
+      <h1>Запити на обговорення з бізнес-аналітиками</h1>
+      <p th:if="${isAdmin}">Запити від закладів, які менеджери передають на обговорення з БА. Ви бачите запити всіх менеджерів.</p>
+      <p th:unless="${isAdmin}">Ваші запити від закладів на обговорення з БА. Після обговорення позначте, чи запит прийнято.</p>
+    </div>
+    <form method="get" action="/requests" class="actions">
+      <input type="hidden" name="status" th:if="${status != null}" th:value="${status.name()}">
+      <select name="manager" th:if="${isAdmin}" onchange="this.form.requestSubmit()" aria-label="Менеджер">
+        <option value="" th:selected="${#strings.isEmpty(manager)}">Усі менеджери</option>
+        <option value="me" th:selected="${manager == 'me'}">Лише мої</option>
+        <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}" th:selected="${manager == '' + m.id}"></option>
+      </select>
+      <input type="search" name="q" th:value="${q}" placeholder="Пошук: заклад, особа, текст…" style="width:260px">
+      <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
+      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запит</a>
+    </form>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div class="card">
+      <div class="tabs">
+        <a class="tab" th:classappend="${status == null} ? 'active'" th:href="${'/requests' + (#strings.isEmpty(base) ? '' : '?' + base)}">
+          Усі <span class="badge" th:text="${@fmt.num(total)}"></span></a>
+        <a th:each="s : ${statuses}" class="tab" th:classappend="${status == s} ? 'active'"
+           th:href="${'/requests?' + (#strings.isEmpty(base) ? '' : base + '&') + 'status=' + s.name()}">
+          <th:block th:text="${s.label}"/>
+          <span class="badge" th:classappend="${counts[s.name()] > 0} ? ${s.name() == 'NEW' ? 'warn' : s.css}" th:text="${@fmt.num(counts[s.name()])}"></span></a>
+      </div>
+
+      <div class="alert info" style="margin:14px 16px 0" th:if="${!#strings.isEmpty(q)}">
+        <th:block th:replace="~{fragments/ui :: icon('search')}"/>
+        <span>Результати пошуку «<strong th:text="${q}"></strong>» · <a th:href="${'/requests' + (status == null ? '' : '?status=' + status.name())}">скинути пошук</a></span>
+      </div>
+
+      <div class="req-list">
+        <article class="req" th:each="r : ${page.content}" th:classappend="${'req-' + #strings.toLowerCase(r.status.name())}">
+          <div class="req-head">
+            <div style="min-width:0">
+              <div class="req-org" th:text="${r.establishment}"></div>
+              <div class="cell-sub">
+                <th:block th:if="${!#strings.isEmpty(r.contactPerson)}"><th:block th:text="${'Від: ' + r.contactPerson}"/> · </th:block>
+                <th:block th:if="${isAdmin}" th:text="${'Менеджер: ' + r.manager.displayName + ' · '}"/>
+                <span th:text="${@fmt.dt(r.createdAt)}" th:title="${'Створено ' + @fmt.dt(r.createdAt)}"></span>
+              </div>
+            </div>
+            <span class="badge" th:classappend="${r.status.css}"><span class="dot"></span><th:block th:text="${r.status.label}"/></span>
+          </div>
+          <div class="req-text" th:text="${r.text}"></div>
+          <div class="req-decision" th:if="${r.decidedAt != null or !#strings.isEmpty(r.decisionComment)}">
+            <strong th:if="${r.decidedAt != null}" th:text="${r.status.label + ' ' + @fmt.dt(r.decidedAt)}"></strong>
+            <span th:if="${!#strings.isEmpty(r.decisionComment)}" th:text="${(r.decidedAt != null ? ' — ' : '') + r.decisionComment}"></span>
+          </div>
+          <div class="req-actions" th:if="${isAdmin or r.manager.id == me.id}">
+            <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() != 'ACCEPTED'}">
+              <input type="hidden" name="status" value="ACCEPTED"><input type="hidden" name="back" th:value="${back}">
+              <button class="btn btn-sm btn-ok" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Прийнято</button>
+            </form>
+            <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() != 'REJECTED'}">
+              <input type="hidden" name="status" value="REJECTED"><input type="hidden" name="back" th:value="${back}">
+              <button class="btn btn-sm btn-danger" type="submit"><th:block th:replace="~{fragments/ui :: icon('x')}"/>Відхилено</button>
+            </form>
+            <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() != 'NEW'}">
+              <input type="hidden" name="status" value="NEW"><input type="hidden" name="back" th:value="${back}">
+              <button class="btn btn-sm btn-ghost" type="submit">Повернути на розгляд</button>
+            </form>
+            <details class="more has-pop" style="margin-left:auto"><summary class="btn btn-sm"><th:block th:replace="~{fragments/ui :: icon('edit')}"/>Редагувати</summary>
+              <div class="card card-pad popover wide">
+                <form method="post" th:action="@{/requests/{id}(id=${r.id})}" class="stack">
+                  <input type="hidden" name="back" th:value="${back}">
+                  <label class="field"><span>Заклад *</span><input type="text" name="establishment" th:value="${r.establishment}" required maxlength="200"></label>
+                  <label class="field"><span>Від кого (ПІБ, посада)</span><input type="text" name="contactPerson" th:value="${r.contactPerson}" maxlength="200"></label>
+                  <label class="field"><span>Запит *</span><textarea name="text" required maxlength="4000" th:text="${r.text}"></textarea></label>
+                  <label class="field"><span>Статус</span><select name="status">
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${r.status == s}"></option></select></label>
+                  <label class="field"><span>Коментар до рішення</span>
+                    <textarea name="decisionComment" maxlength="4000" style="min-height:60px" placeholder="Чому прийнято/відхилено, що домовились" th:text="${r.decisionComment}"></textarea></label>
+                  <button class="btn btn-primary btn-sm" type="submit">Зберегти</button>
+                </form>
+                <hr class="sep">
+                <form method="post" th:action="@{/requests/{id}/delete(id=${r.id})}" data-confirm="Видалити цей запит? Дію не можна скасувати.">
+                  <input type="hidden" name="back" th:value="${back}">
+                  <button class="btn btn-sm btn-danger w-full" type="submit"><th:block th:replace="~{fragments/ui :: icon('trash')}"/>Видалити запит</button>
+                </form>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <div class="empty" th:if="${page.content.isEmpty()}">
+          <th:block th:replace="~{fragments/ui :: icon('message')}"/>
+          <strong th:text="${total == 0 and #strings.isEmpty(q) ? 'Запитів ще немає' : 'Нічого не знайдено'}"></strong>
+          <span th:text="${total == 0 and #strings.isEmpty(q) ? 'Додайте перший запит у формі «Новий запит».' : 'Спробуйте інший статус або пошук.'}"></span>
+        </div>
+      </div>
+
+      <div class="pager" th:if="${page.totalPages > 1}">
+        <span class="muted" th:text="${'Сторінка ' + (page.number + 1) + ' з ' + page.totalPages}"></span>
+        <div class="actions">
+          <a class="btn btn-sm" th:if="${page.hasPrevious()}" th:href="${'/requests?' + (#strings.isEmpty(current) ? '' : current + '&') + 'page=' + (page.number - 1)}">← Попередня</a>
+          <a class="btn btn-sm" th:if="${page.hasNext()}" th:href="${'/requests?' + (#strings.isEmpty(current) ? '' : current + '&') + 'page=' + (page.number + 1)}">Наступна →</a>
+        </div>
+      </div>
+    </div>
+
+    <form id="new" class="card req-form" method="post" th:action="@{/requests}">
+      <div class="card-head"><h2>Новий запит</h2></div>
+      <div class="card-body stack">
+        <label class="field"><span>Заклад *</span>
+          <input type="text" name="establishment" required maxlength="200" placeholder="наприклад, КНП «Міська лікарня №1»" th:value="${draft != null ? draft.establishment : ''}"></label>
+        <label class="field"><span>Від кого запит</span>
+          <input type="text" name="contactPerson" maxlength="200" placeholder="ПІБ, посада" th:value="${draft != null ? draft.contactPerson : ''}"></label>
+        <label class="field"><span>Запит *</span>
+          <textarea name="text" required maxlength="4000" placeholder="Що просить заклад і навіщо: яка проблема, що хочуть змінити чи додати" th:text="${draft != null ? draft.text : ''}"></textarea></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Додати запит</button>
+        <span class="hint">Новий запит отримує статус «На розгляді». Після обговорення з БА позначте «Прийнято» або «Відхилено».</span>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

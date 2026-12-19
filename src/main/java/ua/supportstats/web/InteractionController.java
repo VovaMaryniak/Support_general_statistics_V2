@@ -65,7 +65,9 @@ public class InteractionController {
         if (it.getCategory() != null) it.getCategory().getName();
         model.addAttribute("it", it);
         model.addAttribute("back", safeBack(back));
-        model.addAttribute("categories", categories.findByActiveTrueOrderByName());
+        var cats = new java.util.ArrayList<>(categories.findByActiveTrueOrderByName());
+        if (it.getCategory() != null && !it.getCategory().isActive()) cats.add(0, it.getCategory());
+        model.addAttribute("categories", cats);
         var history = repo.findAll(
                 (root, q, cb) -> it.getCustomerPhone().isBlank() ? cb.disjunction()
                         : cb.and(cb.equal(root.get("customerPhone"), it.getCustomerPhone()), cb.notEqual(root.get("id"), it.getId())),
@@ -87,6 +89,7 @@ public class InteractionController {
                        @RequestParam(defaultValue = "") String customerPosition,
                        @RequestParam(defaultValue = "") String back,
                        @RequestParam(defaultValue = "") String next,
+                       org.springframework.security.core.Authentication auth,
                        RedirectAttributes flash) {
         Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
         it.setQuestion(question.strip());
@@ -95,7 +98,8 @@ public class InteractionController {
         it.setCustomerOrg(customerOrg.strip());
         it.setCustomerPosition(customerPosition.strip());
         Category category = null;
-        if (!newCategory.isBlank()) {
+        boolean admin = auth.getAuthorities().stream().anyMatch(g -> "ROLE_ADMIN".equals(g.getAuthority()));
+        if (admin && !newCategory.isBlank()) {
             category = categories.findByNameIgnoreCase(newCategory.strip())
                     .orElseGet(() -> categories.save(new Category(newCategory.strip())));
         } else if (!categoryId.isBlank()) {

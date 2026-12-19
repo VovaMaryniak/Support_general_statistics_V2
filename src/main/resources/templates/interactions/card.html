@@ -27,10 +27,10 @@
           <label class="field"><span>Категорія</span>
             <select name="categoryId">
               <option value="">— не вибрано —</option>
-              <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+              <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name + (c.active ? '' : ' (вимкнена)')}"
                       th:selected="${it.category != null and it.category.id == c.id}"></option>
             </select></label>
-          <label class="field"><span>…або нова категорія</span>
+          <label class="field" th:if="${isAdmin}"><span>…або нова категорія</span>
             <input type="text" name="newCategory" placeholder="Назва нової категорії"></label>
           <label class="field full"><span>Коментар</span>
             <textarea name="comment" style="min-height:70px" placeholder="Що зроблено, домовленості" th:text="${it.comment}"></textarea></label>

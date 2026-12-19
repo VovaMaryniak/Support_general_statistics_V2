@@ -74,5 +74,7 @@ class WebTest extends IntegrationTestBase {
         var saved = repo.findById(it.getId()).orElseThrow();
         org.assertj.core.api.Assertions.assertThat(saved.getQuestion()).isEqualTo("Не друкує чек");
         org.assertj.core.api.Assertions.assertThat(saved.isCardMissing()).isFalse();
+        // Звичайний користувач не створює категорії з картки — лише адміністратор у довіднику
+        org.assertj.core.api.Assertions.assertThat(saved.getCategory()).isNull();
     }
 }

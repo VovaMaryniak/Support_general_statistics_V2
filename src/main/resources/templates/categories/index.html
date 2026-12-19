@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Категорії питань', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div><h1>Категорії питань</h1><p>Довідник, з якого менеджери вибирають категорію в картці звернення.</p></div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Категорія</th><th class="r">Звернень</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="row : ${rows}" th:with="c=${row.category}">
+            <td class="cell-main" th:text="${c.name}"></td>
+            <td class="r num">
+              <a th:if="${row.used > 0}" th:href="@{/interactions(from='2000-01-01',category=${c.id})}" th:text="${@fmt.num(row.used)}" title="Показати звернення"></a>
+              <span th:if="${row.used == 0}" class="muted">0</span></td>
+            <td><span th:if="${c.active}" class="badge ok"><span class="dot"></span>Активна</span>
+              <span th:unless="${c.active}" class="badge"><span class="dot"></span>Вимкнена</span></td>
+            <td class="r nowrap">
+              <details class="more has-pop"><summary class="btn btn-sm">Змінити</summary>
+                <div class="card card-pad popover">
+                  <form method="post" th:action="@{/categories/{id}(id=${c.id})}" class="stack">
+                    <label class="field"><span>Назва</span><input type="text" name="name" th:value="${c.name}" required maxlength="200"></label>
+                    <label class="check"><input type="checkbox" name="active" value="true" th:checked="${c.active}"> Показувати в картці звернення</label>
+                    <button class="btn btn-primary btn-sm" type="submit">Зберегти</button>
+                  </form>
+                  <hr class="sep">
+                  <form method="post" th:action="@{/categories/{id}/delete(id=${c.id})}"
+                        th:attr="data-confirm=${row.used > 0
+                          ? 'Категорія «' + c.name + '» використовується у ' + row.used + ' зверненнях — у них вона стане порожньою. Краще вимкнути її. Все одно видалити?'
+                          : 'Видалити категорію «' + c.name + '»?'}">
+                    <button class="btn btn-sm btn-danger w-full" type="submit"><th:block th:replace="~{fragments/ui :: icon('trash')}"/>Видалити</button>
+                  </form>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr th:if="${rows.isEmpty()}"><td colspan="4">
+            <div class="empty"><th:block th:replace="~{fragments/ui :: icon('tag')}"/><strong>Категорій ще немає</strong>Додайте першу категорію у формі праворуч.</div>
+          </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <form class="card mb" method="post" th:action="@{/categories}">
+        <div class="card-head"><h2>Нова категорія</h2></div>
+        <div class="card-body stack">
+          <label class="field"><span>Назва</span><input type="text" name="name" required maxlength="200" placeholder="наприклад, Звіти та аналітика" autofocus></label>
+          <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Додати</button>
+        </div>
+      </form>
+      <div class="card card-pad small muted">
+        <p style="margin-top:0"><strong>Вимкнена</strong> категорія зникає зі списку в картці, але залишається в уже заповнених зверненнях і в статистиці.</p>
+        <p style="margin-bottom:0"><strong>Видалення</strong> прибирає категорію і з наявних звернень — використовуйте його лише для помилкових записів.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

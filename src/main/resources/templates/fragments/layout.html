@@ -15,9 +15,11 @@
       <a th:href="@{/}" th:classappend="${path == '/'} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('home')}"/>Огляд</a>
       <a th:href="@{/interactions}" th:classappend="${#strings.startsWith(path, '/interactions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('list')}"/>Звернення</a>
       <a th:href="@{/import}" th:classappend="${#strings.startsWith(path, '/import')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт Excel</a>
+      <a th:href="@{/requests}" th:classappend="${#strings.startsWith(path, '/requests')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('message')}"/>Запити до БА</a>
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Адміністрування</div>
         <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>
+        <a th:href="@{/categories}" th:classappend="${#strings.startsWith(path, '/categories')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('tag')}"/>Категорії питань</a>
         <a th:href="@{/users}" th:classappend="${#strings.startsWith(path, '/users')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('users')}"/>Користувачі</a>
       </th:block>
     </nav>
