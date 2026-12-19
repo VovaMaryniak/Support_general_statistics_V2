@@ -21,7 +21,10 @@ class DemoDataTest extends IntegrationTestBase {
         users.create("mariia.test", "Марія Пиндик", "password123", AppUser.Role.USER);
         try {
             assertThat(demo.generate(5)).isPositive();
-            assertThat(repo.distinctManagers()).containsExactlyInAnyOrder("Катерина Вітик", "Марія Пиндик");
+            assertThat(jdbc.queryForList("SELECT DISTINCT u.full_name FROM interactions i JOIN app_users u ON u.id = i.manager_id"
+                    + " WHERE i.external_id LIKE 'demo-%'", String.class)).containsExactlyInAnyOrder("Катерина Вітик", "Марія Пиндик");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM interactions WHERE external_id LIKE 'demo-%' AND manager_id IS NULL"
+                    + " AND manager <> ''", Integer.class)).isZero();
         } finally {
             jdbc.update("DELETE FROM app_users WHERE username IN ('kateryna.test', 'mariia.test')");
         }
