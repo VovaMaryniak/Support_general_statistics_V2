@@ -25,6 +25,9 @@ public class ManagerNameService {
     public record Unknown(String name, long count, AppUser suggestion) {
     }
 
+    /** Таблиці, де текстом записано, хто вніс запис (керівник відділу або менеджер). */
+    private static final List<String> AUTHOR_TABLES = List.of("workoffs", "absences", "direction_members");
+
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
 
@@ -37,8 +40,13 @@ public class ManagerNameService {
     public String resolve(String name) {
         if (name == null || name.isBlank()) return name;
         String n = name.strip();
-        for (AppUser u : users.findAllByOrderByUsername()) {
-            if (u.getDisplayName().equalsIgnoreCase(n)) return u.getDisplayName();
+        List<AppUser> all = users.findAllByOrderByUsername();
+        for (AppUser u : all) {
+            if (!u.getDisplayName().equalsIgnoreCase(n)) continue;
+            if (u.getRole() == AppUser.Role.USER) return u.getDisplayName();
+            // ім'я керівника відділу: якщо воно однозначно відповідає менеджеру — звернення його
+            AppUser m = suggestAmong(n, all.stream().filter(x -> x.getRole() == AppUser.Role.USER).toList());
+            return m != null ? m.getDisplayName() : u.getDisplayName();
         }
         List<Long> ids = jdbc.queryForList("SELECT user_id FROM manager_aliases WHERE lower(alias) = lower(?)", Long.class, n);
         if (ids.isEmpty()) return name;
@@ -51,6 +59,8 @@ public class ManagerNameService {
         String now = user.getDisplayName();
         if (oldName == null || oldName.isBlank() || oldName.equals(now)) return 0;
         int n = jdbc.update("UPDATE interactions SET manager = ? WHERE manager = ?", now, oldName);
+        for (String table : AUTHOR_TABLES) jdbc.update("UPDATE " + table + " SET created_by = ? WHERE created_by = ?", now, oldName);
+        jdbc.update("UPDATE ba_requests SET manager_name = ? WHERE manager_id = ?", now, user.getId());
         remember(oldName, user);
         return n;
     }
@@ -81,12 +91,21 @@ public class ManagerNameService {
     @Transactional(readOnly = true)
     public List<Unknown> unknown() {
         List<AppUser> all = users.findAllByOrderByUsername();
-        Set<String> known = new HashSet<>();
-        for (AppUser u : all) known.add(u.getDisplayName().toLowerCase(Locale.ROOT));
+        List<AppUser> managers = all.stream().filter(u -> u.getRole() == AppUser.Role.USER).toList();
+        Map<String, AppUser> byName = new HashMap<>();
+        for (AppUser u : all) byName.putIfAbsent(u.getDisplayName().toLowerCase(Locale.ROOT), u);
         List<Unknown> result = new ArrayList<>();
         jdbc.query("SELECT manager, count(*) FROM interactions WHERE manager <> '' GROUP BY manager", rs -> {
             String name = rs.getString(1);
-            if (!known.contains(name.toLowerCase(Locale.ROOT))) result.add(new Unknown(name, rs.getLong(2), suggest(name, all)));
+            AppUser owner = byName.get(name.toLowerCase(Locale.ROOT));
+            if (owner == null) {
+                result.add(new Unknown(name, rs.getLong(2), suggest(name, all)));
+            } else if (owner.getRole() != AppUser.Role.USER) {
+                // Ім'я збігається з керівником відділу, але звернення ведуть менеджери: якщо є менеджер,
+                // чиє ім'я однозначно відповідає (Оксана Кожушко → Оксана), — це його старе ім'я
+                AppUser m = suggestAmong(name, managers);
+                if (m != null && !m.getId().equals(owner.getId())) result.add(new Unknown(name, rs.getLong(2), m));
+            }
         });
         Collator uk = Collator.getInstance(Locale.of("uk", "UA"));
         result.sort(Comparator.comparing(Unknown::name, uk));
@@ -111,7 +130,24 @@ public class ManagerNameService {
             bind(x.name(), x.suggestion().getId());
             names++;
         }
-        return names;
+        return names + updateAuthors();
+    }
+
+    /** «Хто вніс» зі старим ПІБ → поточне ім'я користувача (якщо його однозначно впізнано). */
+    private int updateAuthors() {
+        List<AppUser> all = users.findAllByOrderByUsername();
+        Set<String> known = new HashSet<>();
+        for (AppUser u : all) known.add(u.getDisplayName().toLowerCase(Locale.ROOT));
+        int n = 0;
+        for (String table : AUTHOR_TABLES) {
+            for (String name : jdbc.queryForList("SELECT DISTINCT created_by FROM " + table + " WHERE created_by <> ''", String.class)) {
+                if (known.contains(name.toLowerCase(Locale.ROOT))) continue;
+                AppUser u = suggest(name, all);
+                if (u == null) continue;
+                n += jdbc.update("UPDATE " + table + " SET created_by = ? WHERE created_by = ?", u.getDisplayName(), name) > 0 ? 1 : 0;
+            }
+        }
+        return n;
     }
 
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
@@ -129,9 +165,13 @@ public class ManagerNameService {
         if (!ids.isEmpty()) {
             for (AppUser u : all) if (u.getId().equals(ids.getFirst())) return u;
         }
+        return suggestAmong(name, all);
+    }
+
+    private static AppUser suggestAmong(String name, List<AppUser> candidates) {
         String n = norm(name);
         AppUser found = null;
-        for (AppUser u : all) {
+        for (AppUser u : candidates) {
             if (matches(n, norm(u.getDisplayName())) || matches(n, norm(u.getUsername()))) {
                 if (found != null) return null; // неоднозначно — хай вирішить людина
                 found = u;
