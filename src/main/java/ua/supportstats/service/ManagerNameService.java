@@ -93,16 +93,31 @@ public class ManagerNameService {
         return result;
     }
 
-    /** Прив'язує всі імена, для яких є однозначна підказка. */
+    /**
+     * Автоматично переписує звернення зі старими іменами на поточні імена користувачів
+     * («Володимир Мариняк» → «Володимир»). Запускається при старті програми і після кожної зміни користувачів.
+     * Ім'я не чіпається, якщо підказка неоднозначна або на того самого користувача претендують кілька різних імен.
+     *
+     * @return скільки імен оновлено
+     */
     @Transactional
-    public int bindSuggested() {
+    public int autoUpdate() {
+        List<Unknown> list = unknown();
+        Map<Long, Long> perUser = new HashMap<>();
+        for (Unknown x : list) if (x.suggestion() != null) perUser.merge(x.suggestion().getId(), 1L, Long::sum);
         int names = 0;
-        for (Unknown x : unknown()) {
-            if (x.suggestion() == null) continue;
+        for (Unknown x : list) {
+            if (x.suggestion() == null || perUser.get(x.suggestion().getId()) > 1) continue;
             bind(x.name(), x.suggestion().getId());
             names++;
         }
         return names;
+    }
+
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void onStart() {
+        int n = autoUpdate();
+        if (n > 0) org.slf4j.LoggerFactory.getLogger(ManagerNameService.class).info("Оновлено імена менеджерів у зверненнях: {}", n);
     }
 
     /**

@@ -161,9 +161,8 @@ public class AdminController {
         all.forEach(u -> requestCounts.put(u.getId(), users.requestCount(u.getId())));
         model.addAttribute("requestCounts", requestCounts);
         model.addAttribute("absentNow", absences.currentByUser());
-        var unknown = names.unknown();
-        model.addAttribute("unknownNames", unknown);
-        model.addAttribute("suggestedCount", unknown.stream().filter(x -> x.suggestion() != null).count());
+        names.autoUpdate();
+        model.addAttribute("unknownNames", names.unknown());
         model.addAttribute("roles", AppUser.Role.values());
         model.addAttribute("minPassword", UserService.MIN_PASSWORD);
         return "users/index";
@@ -224,13 +223,6 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/users#names";
-    }
-
-    @PostMapping("/users/names/bind-suggested")
-    public String bindSuggested(RedirectAttributes flash) {
-        int n = names.bindSuggested();
-        flash.addFlashAttribute("success", n == 0 ? "Немає імен із підказкою" : "Прив'язано імен: " + n + ". Звернення оновлено.");
         return "redirect:/users#names";
     }
 

@@ -83,7 +83,9 @@ public class UserService implements UserDetailsService {
     public AppUser create(String username, String fullName, String password, AppUser.Role role) {
         String name = checkUsername(username, null);
         checkPassword(password);
-        return repo.save(new AppUser(name, fullName == null ? "" : fullName.strip(), encoder.encode(password), role));
+        AppUser u = repo.saveAndFlush(new AppUser(name, fullName == null ? "" : fullName.strip(), encoder.encode(password), role));
+        names.autoUpdate(); // звернення зі старим записом імені цього менеджера одразу отримують поточне ім'я
+        return u;
     }
 
     @Transactional
@@ -112,6 +114,7 @@ public class UserService implements UserDetailsService {
         repo.saveAndFlush(u);
         int n = names.renamed(u, oldDisplayName); // ім'я менеджера у зверненнях теж змінюється
         if (n > 0) log.info("«{}» → «{}»: оновлено звернень {}", oldDisplayName, u.getDisplayName(), n);
+        names.autoUpdate();
         return renamedSelf;
     }
 

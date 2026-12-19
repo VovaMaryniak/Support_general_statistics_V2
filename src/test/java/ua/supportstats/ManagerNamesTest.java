@@ -32,7 +32,7 @@ class ManagerNamesTest extends IntegrationTestBase {
     @AfterEach
     void cleanup() {
         jdbc.update("DELETE FROM manager_aliases");
-        jdbc.update("DELETE FROM app_users WHERE username IN ('maria', 'vova')");
+        jdbc.update("DELETE FROM app_users WHERE username IN ('maria', 'vova', 'olesia', 'olia')");
     }
 
     void call(String id, String manager) {
@@ -63,24 +63,32 @@ class ManagerNamesTest extends IntegrationTestBase {
         assertThat(count("Марія")).isEqualTo(3);
         assertThat(count("Марія Пиндик") + count("марія пиндик")).isZero();
 
-        // Користувача перейменували раніше (до цієї зміни): старе ім'я лишилося у зверненнях
-        AppUser vova = users.create("vova", "Володимир", "password123", AppUser.Role.USER);
+        // ПІБ змінили раніше (в обхід програми): старе ім'я лишилося у зверненнях — оновлюється автоматично
+        AppUser vova = users.create("vova", "Володимир Мариняк", "password123", AppUser.Role.USER);
         call("c5", "Володимир Мариняк");
         call("c6", "Володимир Мариняк");
-        var unknown = names.unknown();
-        assertThat(unknown).extracting(ManagerNameService.Unknown::name).containsExactly("Володимир Мариняк", "Іван Сірко");
-        assertThat(unknown.getFirst().suggestion().getId()).isEqualTo(vova.getId());
-        assertThat(unknown.get(1).suggestion()).isNull();
-        mvc.perform(get("/users").with(admin)).andExpect(content().string(containsString("Імена у зверненнях без користувача")))
-                .andExpect(content().string(containsString("Прив’язати всі за підказками (1)")));
-
-        mvc.perform(post("/users/names/bind-suggested").with(admin).with(csrf()))
-                .andExpect(flash().attribute("success", containsString("Прив'язано імен: 1")));
+        jdbc.update("UPDATE app_users SET full_name = 'Володимир' WHERE username = 'vova'");
+        names.onStart(); // як після деплою
         assertThat(count("Володимир")).isEqualTo(2);
+        assertThat(count("Володимир Мариняк")).isZero();
+
+        // Новий користувач: звернення з його повним ім'ям одразу отримують поточне ім'я
+        call("c7", "Олеся Іванішив");
+        users.create("olesia", "Олеся", "password123", AppUser.Role.USER);
+        assertThat(count("Олеся")).isEqualTo(1);
+
+        // Неоднозначно (два різні імена на одного користувача) — не чіпаємо, лишається для ручного вибору
+        call("c8", "Оля Петренко");
+        call("c9", "Оля Іванова");
+        users.create("olia", "Оля", "password123", AppUser.Role.USER);
+        assertThat(count("Оля Петренко") + count("Оля Іванова")).isEqualTo(2);
+        assertThat(names.unknown()).extracting(ManagerNameService.Unknown::name).containsExactly("Іван Сірко", "Оля Іванова", "Оля Петренко");
+        mvc.perform(get("/users").with(admin)).andExpect(content().string(containsString("Імена у зверненнях без користувача")));
+
+        // Ручна прив'язка
         mvc.perform(post("/users/names/bind").with(admin).with(csrf()).param("name", "Іван Сірко").param("userId", "" + vova.getId()))
                 .andExpect(flash().attribute("success", containsString("оновлено звернень 1")));
         assertThat(count("Володимир")).isEqualTo(3);
-        assertThat(names.unknown()).isEmpty();
         mvc.perform(post("/users/names/bind").with(user("maria").roles("USER")).with(csrf()).param("name", "x").param("userId", "1"))
                 .andExpect(status().isForbidden());
     }
