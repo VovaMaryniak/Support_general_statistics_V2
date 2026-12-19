@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: support-stats
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/support_stats}
+    username: ${POSTGRES_USER:support_stats}
+    password: ${POSTGRES_PASSWORD:support_stats}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  thymeleaf:
+    cache: true
+  web:
+    locale: uk
+    locale-resolver: fixed
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 12h
+    encoding:
+      charset: UTF-8
+      force: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  time-zone: ${TIME_ZONE:Europe/Kyiv}
+  demo-data: ${APP_DEMO_DATA:false}
+  admin:
+    username: ${APP_ADMIN_USERNAME:admin}
+    password: ${APP_ADMIN_PASSWORD:}
+  sync:
+    interval-minutes: ${SYNC_INTERVAL_MINUTES:10}
+    overlap-minutes: ${SYNC_OVERLAP_MINUTES:15}
+    initial-days: ${SYNC_INITIAL_DAYS:30}
+    chat-gap-hours: ${CHAT_NEW_INTERACTION_GAP_HOURS:12}
+  jira:
+    enabled: ${JIRA_ENABLED:false}
+    deployment: ${JIRA_DEPLOYMENT:cloud}
+    base-url: ${JIRA_BASE_URL:}
+    email: ${JIRA_EMAIL:}
+    api-token: ${JIRA_API_TOKEN:}
+    projects: ${JIRA_PROJECTS:}
+    extra-jql: ${JIRA_EXTRA_JQL:}
+  binotel:
+    enabled: ${BINOTEL_ENABLED:false}
+    key: ${BINOTEL_KEY:}
+    secret: ${BINOTEL_SECRET:}
+    api-url: ${BINOTEL_API_URL:https://api.binotel.com/api/4.0}
+
+logging:
+  level:
+    ua.supportstats: INFO

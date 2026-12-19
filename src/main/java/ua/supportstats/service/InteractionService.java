@@ -1,0 +1,71 @@
+package ua.supportstats.service;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import ua.supportstats.domain.Interaction;
+import ua.supportstats.domain.Source;
+import ua.supportstats.repo.InteractionRepository;
+
+/** Збереження звернень без дублів за (source, external_id). */
+@Service
+public class InteractionService {
+
+    public record UpsertResult(Interaction interaction, boolean created) {
+    }
+
+    private final InteractionRepository repo;
+
+    public InteractionService(InteractionRepository repo) {
+        this.repo = repo;
+    }
+
+    /**
+     * Створює або оновлює звернення.
+     *
+     * @param sourceFields поля, якими «володіє» джерело: застосовуються щоразу
+     * @param createOnly   поля, що задаються лише при створенні (далі їх може правити людина)
+     * @param autofillCustomer підтягнути ПІБ, заклад і посаду за телефоном з попередніх звернень
+     */
+    @Transactional
+    public UpsertResult upsert(Source source, String externalId, java.time.Instant createdAt,
+                               Consumer<Interaction> sourceFields, Consumer<Interaction> createOnly,
+                               boolean autofillCustomer) {
+        var existing = repo.findBySourceAndExternalId(source, externalId);
+        if (existing.isPresent()) {
+            Interaction it = existing.get();
+            it.setCreatedAt(createdAt);
+            sourceFields.accept(it);
+            it.setCustomerPhone(Phones.normalize(it.getCustomerPhone()));
+            return new UpsertResult(it, false);
+        }
+        Interaction it = new Interaction(source, externalId, createdAt);
+        sourceFields.accept(it);
+        if (createOnly != null) createOnly.accept(it);
+        it.setCustomerPhone(Phones.normalize(it.getCustomerPhone()));
+        if (autofillCustomer) autofill(it);
+        return new UpsertResult(repo.save(it), true);
+    }
+
+    public UpsertResult upsert(Source source, String externalId, java.time.Instant createdAt,
+                               Consumer<Interaction> sourceFields) {
+        return upsert(source, externalId, createdAt, sourceFields, null, false);
+    }
+
+    void autofill(Interaction it) {
+        if (it.getCustomerPhone().isBlank()) return;
+        List<Interaction> previous = repo.findWithCustomerDataByPhone(it.getCustomerPhone(), PageRequest.of(0, 20));
+        for (Interaction p : previous) {
+            if (it.getCustomerName().isBlank()) it.setCustomerName(p.getCustomerName());
+            if (it.getCustomerOrg().isBlank()) it.setCustomerOrg(p.getCustomerOrg());
+            if (it.getCustomerPosition().isBlank()) it.setCustomerPosition(p.getCustomerPosition());
+            if (!it.getCustomerName().isBlank() && !it.getCustomerOrg().isBlank() && !it.getCustomerPosition().isBlank()) {
+                break;
+            }
+        }
+    }
+}

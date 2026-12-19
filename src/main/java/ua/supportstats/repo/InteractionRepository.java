@@ -1,0 +1,38 @@
+package ua.supportstats.repo;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+import ua.supportstats.domain.Interaction;
+import ua.supportstats.domain.Source;
+
+public interface InteractionRepository extends JpaRepository<Interaction, Long>, JpaSpecificationExecutor<Interaction> {
+
+    Optional<Interaction> findBySourceAndExternalId(Source source, String externalId);
+
+    /** Попередні звернення з тим самим телефоном, де є хоч якісь дані клієнта. */
+    @Query("""
+            select i from Interaction i
+            where i.customerPhone = :phone
+              and (i.customerName <> '' or i.customerOrg <> '' or i.customerPosition <> '')
+            order by i.createdAt desc""")
+    List<Interaction> findWithCustomerDataByPhone(String phone, Pageable pageable);
+
+    @Query("select distinct i.channel from Interaction i where i.channel <> '' order by i.channel")
+    List<String> distinctChannels();
+
+    @Query("select distinct i.manager from Interaction i where i.manager <> '' order by i.manager")
+    List<String> distinctManagers();
+
+    @Modifying
+    @Query("delete from Interaction i where i.externalId like 'demo-%'")
+    int deleteDemo();
+
+    long countByExternalIdStartingWith(String prefix);
+}
