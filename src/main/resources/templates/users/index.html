@@ -81,6 +81,41 @@
       </div>
     </form>
   </div>
+
+  <div class="card mt" id="names" th:if="${!unknownNames.isEmpty()}">
+    <div class="card-head" style="flex-wrap:wrap">
+      <div><h2>Імена у зверненнях без користувача</h2>
+        <p class="small muted" style="margin:4px 0 0">Так записані менеджери у зверненнях (старі ПІБ, імена з Jira, Binotel, Excel), але такого користувача немає.
+          Прив'яжіть ім'я до користувача — звернення перейдуть на його поточне ім'я, а нові з цим іменем записуватимуться так само.</p></div>
+      <form method="post" th:action="@{/users/names/bind-suggested}" th:if="${suggestedCount > 0}"
+            th:attr="data-confirm=${'Прив’язати ' + suggestedCount + ' імен за підказками?'}">
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/><th:block th:text="${'Прив’язати всі за підказками (' + suggestedCount + ')'}"/></button>
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table class="stack-table">
+        <thead class="hide-mobile"><tr><th>Ім'я у зверненнях</th><th class="r">Звернень</th><th>Користувач</th></tr></thead>
+        <tbody>
+        <tr th:each="x : ${unknownNames}">
+          <td class="cell-main" th:text="${x.name}"></td>
+          <td class="r nowrap names-count" th:text="${@fmt.num(x.count)}"></td>
+          <td>
+            <form method="post" th:action="@{/users/names/bind}" class="names-bind">
+              <input type="hidden" name="name" th:value="${x.name}">
+              <select name="userId" required aria-label="Користувач">
+                <option value="">— оберіть —</option>
+                <option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}"
+                        th:selected="${x.suggestion != null and x.suggestion.id == u.id}"></option>
+              </select>
+              <button class="btn" type="submit">Прив'язати</button>
+              <span class="badge blue" th:if="${x.suggestion != null}" title="Ймовірно, це цей користувач"><span class="dot"></span>підказка</span>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>
 </body>
 </html>

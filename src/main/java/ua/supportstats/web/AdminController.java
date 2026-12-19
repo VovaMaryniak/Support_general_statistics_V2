@@ -41,10 +41,13 @@ public class AdminController {
     private final IntegrationState state;
     private final UserSessions sessions;
     private final ua.supportstats.service.AbsenceService absences;
+    private final ua.supportstats.service.ManagerNameService names;
 
     public AdminController(UserService users, SyncScheduler scheduler, SyncLogRepository logs,
                            DemoDataService demo, AppProperties props, ViberService viber, IntegrationState state,
-                           UserSessions sessions, ua.supportstats.service.AbsenceService absences) {
+                           UserSessions sessions, ua.supportstats.service.AbsenceService absences,
+                           ua.supportstats.service.ManagerNameService names) {
+        this.names = names;
         this.sessions = sessions;
         this.absences = absences;
         this.viber = viber;
@@ -158,6 +161,9 @@ public class AdminController {
         all.forEach(u -> requestCounts.put(u.getId(), users.requestCount(u.getId())));
         model.addAttribute("requestCounts", requestCounts);
         model.addAttribute("absentNow", absences.currentByUser());
+        var unknown = names.unknown();
+        model.addAttribute("unknownNames", unknown);
+        model.addAttribute("suggestedCount", unknown.stream().filter(x -> x.suggestion() != null).count());
         model.addAttribute("roles", AppUser.Role.values());
         model.addAttribute("minPassword", UserService.MIN_PASSWORD);
         return "users/index";
@@ -182,22 +188,50 @@ public class AdminController {
                              Principal principal, RedirectAttributes flash,
                              jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
         try {
-            AppUser before = users.byId(id);
+            // знімок значень до зміни (у межах запиту це той самий об'єкт, що й після)
+            AppUser current = users.byId(id);
+            String oldUsername = current.getUsername(), oldName = current.getDisplayName();
+            AppUser.Role oldRole = current.getRole();
             boolean renamedSelf = users.update(id, username, fullName, role, enabled, principal.getName());
             AppUser after = users.byId(id);
-            if (!before.getUsername().equals(after.getUsername()) || !after.isEnabled() || before.getRole() != after.getRole()) {
-                sessions.expire(before.getUsername()); // старі сесії більше не відповідають обліковому запису
+            if (!oldUsername.equals(after.getUsername()) || !after.isEnabled() || oldRole != after.getRole()) {
+                sessions.expire(oldUsername); // старі сесії більше не відповідають обліковому запису
             }
             if (renamedSelf) { // власний логін змінено: поточна сесія належить старому імені — входимо заново
                 new org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler()
                         .logout(request, response, org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
                 return "redirect:/login?renamed";
             }
-            flash.addFlashAttribute("success", "Зміни збережено");
+            flash.addFlashAttribute("success", oldName.equals(after.getDisplayName()) ? "Зміни збережено"
+                    : "Зміни збережено. У зверненнях «" + oldName + "» тепер «" + after.getDisplayName() + "»");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/users";
+    }
+
+    /** Прив'язати ім'я зі звернень до користувача. */
+    @PostMapping("/users/names/bind")
+    public String bindName(@RequestParam(defaultValue = "") String name, @RequestParam(defaultValue = "") String userId,
+                           RedirectAttributes flash) {
+        try {
+            if (userId.isBlank()) throw new IllegalArgumentException("Оберіть користувача");
+            int n = names.bind(name, Long.parseLong(userId));
+            flash.addFlashAttribute("success", "«" + name + "» → «" + users.byId(Long.parseLong(userId)).getDisplayName()
+                    + "»: оновлено звернень " + n);
+        } catch (NumberFormatException e) {
+            flash.addFlashAttribute("error", "Оберіть користувача");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/users#names";
+    }
+
+    @PostMapping("/users/names/bind-suggested")
+    public String bindSuggested(RedirectAttributes flash) {
+        int n = names.bindSuggested();
+        flash.addFlashAttribute("success", n == 0 ? "Немає імен із підказкою" : "Прив'язано імен: " + n + ". Звернення оновлено.");
+        return "redirect:/users#names";
     }
 
     @PostMapping("/users/{id}/delete")

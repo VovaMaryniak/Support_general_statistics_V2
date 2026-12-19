@@ -20,10 +20,17 @@ public class InteractionService {
 
     private final InteractionRepository repo;
     private final DirectionService directions;
+    private final ManagerNameService names;
 
-    public InteractionService(InteractionRepository repo, DirectionService directions) {
+    public InteractionService(InteractionRepository repo, DirectionService directions, ManagerNameService names) {
         this.repo = repo;
         this.directions = directions;
+        this.names = names;
+    }
+
+    /** Ім'я менеджера з джерела → поточне ім'я користувача, якщо це його інше (старе) ім'я. */
+    public String managerName(String raw) {
+        return names.resolve(raw);
     }
 
     /**
@@ -43,12 +50,14 @@ public class InteractionService {
             it.setCreatedAt(createdAt);
             sourceFields.accept(it);
             it.setCustomerPhone(Phones.normalize(it.getCustomerPhone()));
+            it.setManager(names.resolve(it.getManager()));
             return new UpsertResult(it, false);
         }
         Interaction it = new Interaction(source, externalId, createdAt);
         sourceFields.accept(it);
         if (createOnly != null) createOnly.accept(it);
         it.setCustomerPhone(Phones.normalize(it.getCustomerPhone()));
+        it.setManager(names.resolve(it.getManager())); // інше ім'я менеджера → поточне ім'я користувача
         if (autofillCustomer) autofill(it);
         directions.assignIfNeeded(it); // відповідальний за напрямок (Outlook, Jira), якщо увімкнено
         return new UpsertResult(repo.save(it), true);

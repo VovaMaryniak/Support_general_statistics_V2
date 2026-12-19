@@ -30,10 +30,12 @@ public class UserService implements UserDetailsService {
     private final AppProperties props;
     private final DemoDataService demo;
     private final ua.supportstats.repo.BaRequestRepository requests;
+    private final ManagerNameService names;
 
     public UserService(AppUserRepository repo, PasswordEncoder encoder, AppProperties props, DemoDataService demo,
-                       ua.supportstats.repo.BaRequestRepository requests) {
+                       ua.supportstats.repo.BaRequestRepository requests, ManagerNameService names) {
         this.requests = requests;
+        this.names = names;
         this.repo = repo;
         this.encoder = encoder;
         this.props = props;
@@ -102,10 +104,14 @@ public class UserService implements UserDetailsService {
             throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
         }
         boolean renamedSelf = self && !newName.equals(u.getUsername());
+        String oldDisplayName = u.getDisplayName();
         u.setUsername(newName);
         u.setFullName(fullName == null ? "" : fullName.strip());
         u.setRole(role);
         u.setEnabled(enabled);
+        repo.saveAndFlush(u);
+        int n = names.renamed(u, oldDisplayName); // ім'я менеджера у зверненнях теж змінюється
+        if (n > 0) log.info("«{}» → «{}»: оновлено звернень {}", oldDisplayName, u.getDisplayName(), n);
         return renamedSelf;
     }
 

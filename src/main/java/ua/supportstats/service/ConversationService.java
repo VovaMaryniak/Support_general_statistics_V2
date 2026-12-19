@@ -63,7 +63,7 @@ public class ConversationService {
                 if (!m.at().isAfter(last)) return false; // вже бачили (повтор вебхука / перекриття вікна)
                 it.setLastMessageAt(m.at());
                 if (m.fromStaff()) {
-                    if (it.getManager().isBlank()) it.setManager(m.senderName());
+                    if (it.getManager().isBlank()) it.setManager(interactions.managerName(m.senderName()));
                 } else {
                     if (it.getCustomerName().isBlank()) it.setCustomerName(m.senderName());
                     append(it, m);
