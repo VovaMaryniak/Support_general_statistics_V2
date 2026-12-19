@@ -28,7 +28,9 @@ jobs:
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          docker build -t "$IMAGE:latest" .
+          docker build -t "$IMAGE:latest" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.description=Support stats (Java 21, Spring Boot)" .
 
       # Публікація образу для тестового сервера (Render) — лише для робочої та основної гілки
       - name: Publish image to GitHub Container Registry
