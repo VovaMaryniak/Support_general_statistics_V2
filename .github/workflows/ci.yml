@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,5 +24,23 @@ jobs:
           cache: maven
       - name: Build and test (Testcontainers + PostgreSQL)
         run: mvn -B verify
-      - name: Docker image builds
-        run: docker build -t support-stats .
+      - name: Build Docker image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build -t "$IMAGE:latest" .
+
+      # Публікація образу для тестового сервера (Render) — лише для робочої та основної гілки
+      - name: Publish image to GitHub Container Registry
+        if: github.event_name == 'push' && (github.ref_name == 'claude/java-stage1' || github.ref_name == 'main')
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:latest"
+      - name: Trigger Render deploy
+        if: github.event_name == 'push' && (github.ref_name == 'claude/java-stage1' || github.ref_name == 'main')
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK" ]; then curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null && echo "Render deploy triggered"; else echo "RENDER_DEPLOY_HOOK не задано — пропускаю"; fi
