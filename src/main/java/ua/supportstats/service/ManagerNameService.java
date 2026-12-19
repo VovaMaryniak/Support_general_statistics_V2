@@ -87,6 +87,10 @@ public class ManagerNameService {
                 + "AND (SELECT count(*) FROM app_users v WHERE v.role = 'USER' AND lower(" + DISPLAY_V + ") = lower(i.manager)) = 1");
         n += linkDemo();
         for (String t : AUTHOR_TABLES) {
+            // ці записи вносить керівник відділу: спершу шукаємо серед керівників
+            n += jdbc.update("UPDATE " + t + " t SET created_by_id = u.id FROM app_users u "
+                    + "WHERE t.created_by_id IS NULL AND t.created_by <> '' AND u.role <> 'USER' AND lower(t.created_by) = lower(" + DISPLAY + ") "
+                    + "AND (SELECT count(*) FROM app_users v WHERE v.role <> 'USER' AND lower(" + DISPLAY_V + ") = lower(t.created_by)) = 1");
             n += jdbc.update("UPDATE " + t + " t SET created_by_id = u.id FROM app_users u "
                     + "WHERE t.created_by_id IS NULL AND t.created_by <> '' AND lower(t.created_by) = lower(" + DISPLAY + ") "
                     + "AND (SELECT count(*) FROM app_users v WHERE lower(" + DISPLAY_V + ") = lower(t.created_by)) = 1");

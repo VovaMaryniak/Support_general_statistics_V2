@@ -50,6 +50,7 @@ public class DirectionMember {
     public AppUser getUser() { return user; }
     public int getPosition() { return position; }
     public void setPosition(int v) { position = v; }
-    public String getCreatedBy() { return author != null ? author.getSignature() : createdBy; }
+    public String getCreatedBy() { // вносити ці записи може лише керівник відділу, тож і старий текстовий підпис — керівника
+        return author != null ? author.getSignature() : AppUser.headSignature(createdBy); }
     public Instant getCreatedAt() { return createdAt; }
 }

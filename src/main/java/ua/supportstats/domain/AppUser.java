@@ -57,9 +57,18 @@ public class AppUser {
         this.role = role;
     }
 
+    /** Примітка до імені керівника в записах, які він вносить: «Оксана(керівник відділу технічної підтримки)». */
+    public static final String HEAD_NOTE = "(керівник відділу технічної підтримки)";
+
     /** Підпис автора запису: для керівника відділу — з приміткою про посаду. */
     public String getSignature() {
-        return role == Role.USER ? getDisplayName() : getDisplayName() + " (керівник відділу технічної підтримки)";
+        return role == Role.USER ? getDisplayName() : headSignature(getDisplayName());
+    }
+
+    /** Ім'я керівника з приміткою (для записів, де автор збережений лише текстом). */
+    public static String headSignature(String name) {
+        if (name == null || name.isBlank() || name.endsWith(HEAD_NOTE)) return name;
+        return name.strip() + HEAD_NOTE;
     }
 
     public String getDisplayName() {

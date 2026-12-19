@@ -83,6 +83,7 @@ public class Workoff {
     public LocalDate getDate() { return date; }
     public int getMinutes() { return minutes; }
     public String getComment() { return comment; }
-    public String getCreatedBy() { return author != null ? author.getSignature() : createdBy; }
+    public String getCreatedBy() { // вносити ці записи може лише керівник відділу, тож і старий текстовий підпис — керівника
+        return author != null ? author.getSignature() : AppUser.headSignature(createdBy); }
     public Instant getCreatedAt() { return createdAt; }
 }

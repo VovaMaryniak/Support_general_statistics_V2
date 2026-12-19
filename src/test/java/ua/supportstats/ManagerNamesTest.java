@@ -125,7 +125,10 @@ class ManagerNamesTest extends IntegrationTestBase {
         assertThat(users.byId(head.getId()).getDisplayName()).isEqualTo("Оксана Кожушко");
         Workoff w = workoffs.create(oksana.getId(), Workoff.Kind.OWED, LocalDate.now(), 0, 30, "", head);
         assertThat(workoffRepo.findById(w.getId()).orElseThrow().getCreatedBy())
-                .isEqualTo("Оксана Кожушко (керівник відділу технічної підтримки)");
+                .isEqualTo("Оксана Кожушко(керівник відділу технічної підтримки)");
+        Long old = jdbc.queryForObject("INSERT INTO workoffs (user_id, kind, work_date, minutes, comment, created_by) "
+                + "VALUES (?, 'OWED', current_date, 30, '', 'Оксана') RETURNING id", Long.class, oksana.getId());
+        assertThat(workoffRepo.findById(old).orElseThrow().getCreatedBy()).isEqualTo("Оксана(керівник відділу технічної підтримки)");
 
         // якщо менеджер має таке ПІБ — звернення його, навіть коли так само звуть керівника
         users.update(oksana.getId(), null, "Оксана Кожушко", AppUser.Role.USER, true, "admin");
