@@ -39,6 +39,7 @@
         <a th:href="@{/profile}">Пароль</a>
         <form th:action="@{/logout}" method="post" style="flex:1;display:flex"><button type="submit">Вийти</button></form>
       </div>
+      <div class="app-version" th:text="${'Версія ' + appVersion}" title="Номер збірки на сервері">Версія dev</div>
     </div>
   </aside>
   <div class="main">

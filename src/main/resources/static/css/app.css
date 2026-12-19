@@ -410,3 +410,7 @@ tr.row-past td { opacity: .6; }
 .names-bind select { min-width: 220px; }
 @media (max-width: 860px) { table.stack-table td.names-count { position: absolute; top: 12px; right: 16px; width: auto; } }
 .mt { margin-top: 16px; }
+
+/* Номер збірки */
+.app-version { margin-top: 10px; font-size: 11px; color: #64748b; text-align: center; opacity: .8; }
+.login-card .app-version, .auth .app-version { color: #94a3b8; }

@@ -29,6 +29,7 @@ jobs:
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           docker build -t "$IMAGE:latest" \
+            --build-arg APP_VERSION="$(TZ=Europe/Kyiv date +%d.%m.%Y\ %H:%M) (${GITHUB_SHA::7})" \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.description=Support stats (Java 21, Spring Boot)" .
 

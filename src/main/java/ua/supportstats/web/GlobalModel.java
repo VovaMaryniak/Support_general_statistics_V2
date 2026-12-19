@@ -28,6 +28,19 @@ public class GlobalModel {
                 .collect(java.util.stream.Collectors.joining(", "));
     }
 
+    /** Версія збірки (коміт) — щоб бачити, що на сервері вже нова версія. */
+    @ModelAttribute("appVersion")
+    public String appVersion() {
+        return VERSION;
+    }
+
+    private static final String VERSION = buildVersion();
+
+    private static String buildVersion() {
+        String v = System.getenv("APP_VERSION");
+        return v == null || v.isBlank() ? "dev" : v.strip();
+    }
+
     @ModelAttribute("currentUser")
     public AppUser currentUser() {
         Authentication a = SecurityContextHolder.getContext().getAuthentication();

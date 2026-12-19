@@ -8,6 +8,8 @@ RUN mvn -B -q package -DskipTests
 
 # --- Запуск ---
 FROM eclipse-temurin:21-jre
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 RUN useradd --system --create-home app
 WORKDIR /app
 COPY --from=build /src/target/support-stats.jar app.jar
