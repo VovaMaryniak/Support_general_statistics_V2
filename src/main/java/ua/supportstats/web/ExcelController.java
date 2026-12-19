@@ -119,9 +119,8 @@ public class ExcelController {
         return ExcelHttp.file("synkhronizatsiia", excel.exportSyncLog(), zone);
     }
 
-    private String author(Authentication auth) {
-        AppUser u = users.byUsername(auth.getName());
-        return u == null ? auth.getName() : u.getDisplayName();
+    private AppUser author(Authentication auth) {
+        return users.byUsername(auth.getName());
     }
 
     private static Long id(String s) {

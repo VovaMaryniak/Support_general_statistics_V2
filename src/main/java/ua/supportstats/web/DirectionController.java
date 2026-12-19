@@ -40,7 +40,7 @@ public class DirectionController {
             Source s = source(source);
             if (userId.isBlank()) throw new IllegalArgumentException("Оберіть менеджера");
             var me = users.byUsername(principal.getName());
-            var u = service.add(s, Long.parseLong(userId), me == null ? principal.getName() : me.getDisplayName());
+            var u = service.add(s, Long.parseLong(userId), me);
             flash.addFlashAttribute("success", u.getDisplayName() + " — відповідальний за «" + s.getLabel() + "»");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

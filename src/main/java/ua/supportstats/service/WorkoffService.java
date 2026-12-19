@@ -45,7 +45,7 @@ public class WorkoffService {
     }
 
     @Transactional
-    public Workoff create(long userId, Workoff.Kind kind, LocalDate date, int hours, int minutes, String comment, String author) {
+    public Workoff create(long userId, Workoff.Kind kind, LocalDate date, int hours, int minutes, String comment, AppUser author) {
         AppUser u = users.findById(userId).orElseThrow(() -> new IllegalArgumentException("Оберіть менеджера"));
         if (kind == null) throw new IllegalArgumentException("Оберіть тип запису");
         if (date == null) throw new IllegalArgumentException("Вкажіть дату");

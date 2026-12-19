@@ -1,0 +1,33 @@
+package ua.supportstats.web;
+
+import org.springframework.stereotype.Component;
+import org.springframework.ui.Model;
+
+import ua.supportstats.domain.Source;
+import ua.supportstats.repo.CategoryRepository;
+import ua.supportstats.repo.InteractionRepository;
+import ua.supportstats.service.ManagerNameService;
+import ua.supportstats.service.People;
+
+/** Варіанти для панелі фільтрів (джерела, канали, менеджери, категорії). */
+@Component
+public class FilterOptions {
+    private final InteractionRepository interactions;
+    private final CategoryRepository categories;
+    private final ManagerNameService names;
+    private final People people;
+
+    public FilterOptions(InteractionRepository interactions, CategoryRepository categories, ManagerNameService names, People people) {
+        this.interactions = interactions;
+        this.categories = categories;
+        this.names = names;
+        this.people = people;
+    }
+
+    public void add(Model model) {
+        model.addAttribute("sources", Source.values());
+        model.addAttribute("channels", interactions.distinctChannels());
+        model.addAttribute("managers", names.filterOptions(people));
+        model.addAttribute("categories", categories.findAllByOrderByActiveDescNameAsc());
+    }
+}

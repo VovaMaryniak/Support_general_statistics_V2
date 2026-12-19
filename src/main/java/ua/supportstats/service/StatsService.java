@@ -26,6 +26,17 @@ public class StatsService {
     public record Row(String label, String sub, String extra, long n, String color) {
     }
 
+    /** Ключ фільтра «менеджер — користувач програми»: user:&lt;id&gt;. */
+    public static final String USER_KEY = "user:";
+
+    static long parseId(String key) {
+        try {
+            return Long.parseLong(key.substring(USER_KEY.length()));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     public record Series(String label, String color, List<Long> data) {
     }
 
@@ -51,9 +62,11 @@ public class StatsService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ZoneId zone;
+    private final People people;
 
-    public StatsService(NamedParameterJdbcTemplate jdbc, AppProperties props) {
+    public StatsService(NamedParameterJdbcTemplate jdbc, AppProperties props, People people) {
         this.jdbc = jdbc;
+        this.people = people;
         this.zone = props.timeZone();
     }
 
@@ -71,11 +84,15 @@ public class StatsService {
             w.append(" AND channel = :channel");
             p.addValue("channel", f.channel());
         }
-        if ("none".equals(f.manager())) {
-            w.append(" AND manager = ''");
-        } else if (!f.manager().isEmpty()) {
-            w.append(" AND manager = :manager");
-            p.addValue("manager", f.manager());
+        String m = f.manager();
+        if ("none".equals(m)) {
+            w.append(" AND manager_id IS NULL AND manager = ''");
+        } else if (m.startsWith(USER_KEY)) {
+            p.addValue("managerId", parseId(m));
+            w.append(" AND manager_id = :managerId");
+        } else if (!m.isEmpty()) {
+            w.append(" AND manager_id IS NULL AND manager = :manager");
+            p.addValue("manager", m);
         }
         if ("none".equals(f.category())) {
             w.append(" AND category_id IS NULL");
@@ -132,9 +149,18 @@ public class StatsService {
             Source s = Source.valueOf(rs.getString("source"));
             return new Row(rs.getString("channel"), rs.getString("chat_id"), s.getLabel(), rs.getLong("n"), s.getColor());
         });
-        List<Row> byManager = jdbc.query("SELECT manager, count(*) n FROM interactions WHERE " + wc
-                        + " GROUP BY manager ORDER BY n DESC, manager", p,
-                (rs, i) -> new Row(rs.getString("manager"), "", "", rs.getLong("n"), null));
+        // Групуємо за користувачем (id): двоє людей з однаковим ПІБ — окремі рядки; sub — ключ для фільтра
+        Map<Long, String> labels = people.labels();
+        List<Row> byManager = jdbc.query("SELECT manager_id, CASE WHEN manager_id IS NULL THEN manager ELSE '' END raw, count(*) n "
+                        + "FROM interactions WHERE " + wc + " GROUP BY manager_id, raw ORDER BY n DESC, raw", p,
+                (rs, i) -> {
+                    long id = rs.getLong("manager_id");
+                    boolean user = !rs.wasNull();
+                    String raw = rs.getString("raw");
+                    String label = user ? labels.getOrDefault(id, "—") : raw;
+                    String key = user ? USER_KEY + id : (raw.isEmpty() ? "none" : raw);
+                    return new Row(label, key, "", rs.getLong("n"), null);
+                });
         List<Row> byCategory = jdbc.query("SELECT x.category_id, coalesce(c.name, '') AS name, x.n FROM ("
                 + "SELECT category_id, count(*) n FROM interactions WHERE " + wc
                 + " GROUP BY category_id ORDER BY n DESC LIMIT 10) x LEFT JOIN categories c ON c.id = x.category_id"

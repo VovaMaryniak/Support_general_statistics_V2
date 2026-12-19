@@ -40,8 +40,9 @@ public class ExcelBlocksService {
     private final DirectionMemberRepository members;
     private final SyncLogRepository syncLogs;
     private final ZoneId zone;
+    private final People people;
 
-    public ExcelBlocksService(CategoryService categoryService, CategoryRepository categories, UserService userService,
+    public ExcelBlocksService(People people, CategoryService categoryService, CategoryRepository categories, UserService userService,
                               UserSessions sessions, AppUserRepository users, AbsenceService absenceService,
                               AbsenceRepository absences, WorkoffService workoffService, BaRequestService requestService,
                               BaRequestRepository requests, DirectionService directionService,
@@ -60,6 +61,7 @@ public class ExcelBlocksService {
         this.members = members;
         this.syncLogs = syncLogs;
         this.zone = props.timeZone();
+        this.people = people;
     }
 
     // ================================================================ Категорії питань
@@ -170,14 +172,9 @@ public class ExcelBlocksService {
         throw new IllegalArgumentException("невідома роль «" + text + "»");
     }
 
-    /** Користувач за логіном або ім'ям (як у списках програми). */
+    /** Користувач за логіном, «ПІБ (логін)» або однозначним ПІБ. */
     private AppUser person(String text) {
-        String t = norm(text);
-        if (t.isBlank()) throw new IllegalArgumentException("не вказано менеджера");
-        for (AppUser u : users.findAllByOrderByUsername()) {
-            if (norm(u.getUsername()).equals(t) || norm(u.getDisplayName()).equals(t) || norm(u.getFullName()).equals(t)) return u;
-        }
-        throw new IllegalArgumentException("користувача «" + text + "» не знайдено");
+        return people.find(text);
     }
 
     // ================================================================ Відсутність менеджерів
@@ -202,13 +199,13 @@ public class ExcelBlocksService {
                 from = LocalDateTime.ofInstant(a.getStartAt(), zone);
                 to = LocalDateTime.ofInstant(a.getEndAt(), zone);
             }
-            rows.add(new Object[]{a.getUser().getDisplayName(), a.getType().getLabel(), from, to, r.period(), a.getComment(), a.getCreatedBy()});
+            rows.add(new Object[]{people.label(a.getUser()), a.getType().getLabel(), from, to, r.period(), a.getComment(), a.getCreatedBy()});
         }
         return ExcelSheets.write(new SheetData("Відсутність", List.of(new Col("Менеджер", 26), new Col("Статус", 30),
                 new Col("З", 17), new Col("По", 17), new Col("Період", 30), new Col("Коментар", 36), new Col("Додав(-ла)", 22)), rows));
     }
 
-    public ExcelSheets.Report importAbsences(InputStream in, String author) throws Exception {
+    public ExcelSheets.Report importAbsences(InputStream in, AppUser author) throws Exception {
         Counter c = new Counter();
         for (Line l : ExcelSheets.read(in, ABSENCE_COLS, Set.of("manager", "type", "from"))) {
             try {
@@ -269,13 +266,13 @@ public class ExcelBlocksService {
     public byte[] exportWorkoffs(Long managerId) throws Exception {
         List<Object[]> rows = new ArrayList<>();
         for (Workoff w : workoffService.list(managerId)) {
-            rows.add(new Object[]{w.getDate(), w.getUser().getDisplayName(), w.getKind().getLabel(), w.getMinutes() / 60,
+            rows.add(new Object[]{w.getDate(), people.label(w.getUser()), w.getKind().getLabel(), w.getMinutes() / 60,
                     w.getMinutes() % 60, w.getComment(), w.getCreatedBy()});
         }
         List<Object[]> sum = new ArrayList<>();
         for (var b : workoffService.balances()) {
             if (managerId != null && !b.user().getId().equals(managerId)) continue;
-            sum.add(new Object[]{b.user().getDisplayName(), b.owedText(), b.workedText(), b.hasDebt() ? b.remainingText() : "—",
+            sum.add(new Object[]{people.label(b.user()), b.owedText(), b.workedText(), b.hasDebt() ? b.remainingText() : "—",
                     b.hasDebt() ? "Має години до відпрацювання" : "Немає боргу"});
         }
         return ExcelSheets.write(
@@ -285,7 +282,7 @@ public class ExcelBlocksService {
                         new Col("Залишилось", 14), new Col("Стан", 30)), sum));
     }
 
-    public ExcelSheets.Report importWorkoffs(InputStream in, String author) throws Exception {
+    public ExcelSheets.Report importWorkoffs(InputStream in, AppUser author) throws Exception {
         Counter c = new Counter();
         for (Line l : ExcelSheets.read(in, WORKOFF_COLS, Set.of("date", "manager", "kind"))) {
             try {
@@ -396,7 +393,7 @@ public class ExcelBlocksService {
         for (var d : directionService.all()) {
             int i = 1;
             for (var m : d.members()) {
-                rows.add(new Object[]{d.source().getLabel(), i, m.member().getUser().getDisplayName(), i == 1 ? "основний" : "заміна",
+                rows.add(new Object[]{d.source().getLabel(), i, people.label(m.member().getUser()), i == 1 ? "основний" : "заміна",
                         m.absence() == null ? "працює" : m.absence().getType().getLabel()});
                 i++;
             }
@@ -412,7 +409,7 @@ public class ExcelBlocksService {
     }
 
     /** Додає відповідальних у порядку з файлу; наявні призначення не змінює. */
-    public ExcelSheets.Report importDirections(InputStream in, String author) throws Exception {
+    public ExcelSheets.Report importDirections(InputStream in, AppUser author) throws Exception {
         Counter c = new Counter();
         List<Line> lines = new ArrayList<>(ExcelSheets.read(in, DIRECTION_COLS, Set.of("direction", "manager")));
         lines.sort(Comparator.comparingInt((Line l) -> {

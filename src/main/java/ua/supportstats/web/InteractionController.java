@@ -32,6 +32,12 @@ public class InteractionController {
     private final InteractionRepository repo;
     private final CategoryRepository categories;
     private final ZoneId zone;
+    private FilterOptions filterOptions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setFilterOptions(FilterOptions f) {
+        this.filterOptions = f;
+    }
 
     public InteractionController(InteractionQueryService query, InteractionRepository repo,
                                  CategoryRepository categories, AppProperties props) {
@@ -54,7 +60,7 @@ public class InteractionController {
         model.addAttribute("counts", Map.of(
                 "", query.count(f.withView("")), "counted", query.count(f.withView("counted")),
                 "missed", query.count(f.withView("missed")), "nocard", query.count(f.withView("nocard"))));
-        DashboardController.addFilterOptions(model, repo, categories);
+        filterOptions.add(model);
         return "interactions/list";
     }
 

@@ -78,7 +78,7 @@ class DirectionTest extends IntegrationTestBase {
 
         // Катерина у відпустці — береться наступна (Марія)
         LocalDate today = LocalDate.now(ZoneId.of("Europe/Kyiv"));
-        absences.create(k.getId(), Absence.Type.VACATION, today, today.plusDays(3), null, null, "", "test");
+        absences.create(k.getId(), Absence.Type.VACATION, today, today.plusDays(3), null, null, "", null);
         assertThat(newOutlook("a2")).isEqualTo("Марія Пиндик");
 
         // Переміщення: Оксана на перше місце

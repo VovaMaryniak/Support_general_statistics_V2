@@ -19,9 +19,16 @@ public class Fmt {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
     private final ZoneId zone;
+    private final ua.supportstats.service.People people;
 
-    public Fmt(AppProperties props) {
+    public Fmt(AppProperties props, ua.supportstats.service.People people) {
         this.zone = props.timeZone();
+        this.people = people;
+    }
+
+    /** Підпис людини: ПІБ, а якщо так звуть кількох — ПІБ і логін. */
+    public String person(ua.supportstats.domain.AppUser u) {
+        return people.label(u);
     }
 
     public String dt(Instant i) {

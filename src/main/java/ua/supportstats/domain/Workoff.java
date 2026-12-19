@@ -49,19 +49,25 @@ public class Workoff {
     @Column(name = "created_by", nullable = false, length = 200)
     private String createdBy = "";
 
+    /** Хто вніс запис (користувач); показується його поточне ПІБ. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "created_by_id")
+    private AppUser author;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     protected Workoff() {
     }
 
-    public Workoff(AppUser user, Kind kind, LocalDate date, int minutes, String comment, String createdBy) {
+    public Workoff(AppUser user, Kind kind, LocalDate date, int minutes, String comment, AppUser author) {
         this.user = user;
         this.kind = kind;
         this.date = date;
         this.minutes = minutes;
         this.comment = comment == null ? "" : comment.strip();
-        this.createdBy = createdBy == null ? "" : createdBy;
+        this.author = author;
+        this.createdBy = author == null ? "" : author.getDisplayName();
     }
 
     /** «2 год 30 хв». */
@@ -77,6 +83,6 @@ public class Workoff {
     public LocalDate getDate() { return date; }
     public int getMinutes() { return minutes; }
     public String getComment() { return comment; }
-    public String getCreatedBy() { return createdBy; }
+    public String getCreatedBy() { return author != null ? author.getDisplayName() : createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

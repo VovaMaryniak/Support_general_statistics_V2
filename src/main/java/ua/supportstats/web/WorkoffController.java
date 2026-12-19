@@ -67,8 +67,7 @@ public class WorkoffController {
             }
             if (userId.isBlank()) throw new IllegalArgumentException("Оберіть менеджера");
             var me = users.byUsername(principal.getName());
-            Workoff w = service.create(parseLong(userId), k, parseDate(date), parseInt(hours), parseInt(minutes), comment,
-                    me == null ? principal.getName() : me.getDisplayName());
+            Workoff w = service.create(parseLong(userId), k, parseDate(date), parseInt(hours), parseInt(minutes), comment, me);
             flash.addFlashAttribute("success", w.getUser().getDisplayName() + ": «" + k.getLabel() + "» — "
                     + WorkoffService.hm(w.getMinutes()) + " (" + w.getDate().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + ")");
         } catch (IllegalArgumentException e) {

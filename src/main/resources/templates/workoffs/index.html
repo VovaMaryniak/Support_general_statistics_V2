@@ -70,7 +70,7 @@
         <form method="get" action="/workoffs" class="actions">
           <select name="manager" onchange="this.form.requestSubmit()" aria-label="Менеджер">
             <option value="">Усі менеджери</option>
-            <option th:each="b : ${balances}" th:value="${b.user.id}" th:text="${b.user.displayName}" th:selected="${manager == '' + b.user.id}"></option>
+            <option th:each="b : ${balances}" th:value="${b.user.id}" th:text="${@fmt.person(b.user)}" th:selected="${manager == '' + b.user.id}"></option>
           </select>
         </form>
       </div>
@@ -112,7 +112,7 @@
         <label class="field"><span>Менеджер технічної підтримки</span>
           <select name="userId" required>
             <option value="">— оберіть —</option>
-            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}"
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}"
                     th:selected="${draft != null ? draft.userId == '' + m.id : manager == '' + m.id}"></option>
           </select></label>
         <div class="field"><span>Що фіксуємо</span>

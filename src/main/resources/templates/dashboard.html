@@ -109,7 +109,7 @@
       <div class="card-body">
         <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Немає даних</strong></div>
         <div class="bars">
-          <a class="bar-row" th:each="r : ${s.byManager}" th:href="${'/?' + f.queryWith('manager', r.label)}" style="color:inherit">
+          <a class="bar-row" th:each="r : ${s.byManager}" th:href="${'/?' + f.queryWith('manager', r.sub)}" style="color:inherit">
             <span class="bar-label" th:text="${#strings.isEmpty(r.label)} ? 'Не вказано' : ${r.label}"></span>
             <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
             <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:#16a34a|"></span></span>

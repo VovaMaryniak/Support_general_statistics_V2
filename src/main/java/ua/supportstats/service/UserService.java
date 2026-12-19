@@ -84,7 +84,7 @@ public class UserService implements UserDetailsService {
         String name = checkUsername(username, null);
         checkPassword(password);
         AppUser u = repo.saveAndFlush(new AppUser(name, fullName == null ? "" : fullName.strip(), encoder.encode(password), role));
-        names.autoUpdate(); // звернення зі старим записом імені цього менеджера одразу отримують поточне ім'я
+        names.linkPending(); // звернення, де вже стоїть саме це ім'я, прив'язуються до нового користувача
         return u;
     }
 
@@ -106,15 +106,13 @@ public class UserService implements UserDetailsService {
             throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
         }
         boolean renamedSelf = self && !newName.equals(u.getUsername());
-        String oldDisplayName = u.getDisplayName();
         u.setUsername(newName);
         u.setFullName(fullName == null ? "" : fullName.strip());
         u.setRole(role);
         u.setEnabled(enabled);
         repo.saveAndFlush(u);
-        int n = names.renamed(u, oldDisplayName); // ім'я менеджера у зверненнях теж змінюється
-        if (n > 0) log.info("«{}» → «{}»: оновлено звернень {}", oldDisplayName, u.getDisplayName(), n);
-        names.autoUpdate();
+        // звернення прив'язані до користувача за id — нове ПІБ показується всюди саме
+        names.linkPending();
         return renamedSelf;
     }
 
@@ -160,6 +158,7 @@ public class UserService implements UserDetailsService {
             throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
         }
         requests.rememberManagerName(u.getId(), u.getDisplayName());
+        names.beforeDelete(u);
         repo.delete(u);
         log.info("Видалено користувача «{}» (видалив {})", u.getUsername(), currentUser);
         return u;

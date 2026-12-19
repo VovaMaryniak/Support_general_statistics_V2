@@ -85,8 +85,8 @@
   <div class="card mt" id="names" th:if="${!unknownNames.isEmpty()}">
     <div class="card-head" style="flex-wrap:wrap">
       <div><h2>Імена у зверненнях без користувача</h2>
-        <p class="small muted" style="margin:4px 0 0">Зміни ПІБ оновлюються у зверненнях автоматично. Тут лишаються лише імена, які програма не змогла впізнати сама
-          (наприклад, ім'я з Jira чи Binotel записане зовсім інакше). Виберіть користувача — звернення перейдуть на його ім'я.</p></div>
+        <p class="small muted" style="margin:4px 0 0">Звернення прив'язані до облікових записів, тож зміни ПІБ видно всюди одразу. Тут — імена із джерел (Jira, Binotel, Excel),
+          які програма не може однозначно віднести до користувача: такого ПІБ немає або так звуть кількох людей. Виберіть, кому вони належать.</p></div>
     </div>
     <div class="table-wrap">
       <table class="stack-table">
@@ -100,8 +100,7 @@
               <input type="hidden" name="name" th:value="${x.name}">
               <select name="userId" required aria-label="Користувач">
                 <option value="">— оберіть —</option>
-                <option th:each="u : ${users}" th:value="${u.id}" th:text="${u.displayName}"
-                        th:selected="${x.suggestion != null and x.suggestion.id == u.id}"></option>
+                <option th:each="u : ${users}" th:value="${u.id}" th:text="${@fmt.person(u)}"></option>
               </select>
               <button class="btn" type="submit">Прив'язати</button>
             </form>

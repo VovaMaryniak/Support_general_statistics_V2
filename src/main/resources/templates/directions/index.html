@@ -56,7 +56,7 @@
         <form method="post" th:action="@{/directions/{s}/members(s=${#strings.toLowerCase(d.source.name())})}" class="dir-add" th:if="${!d.candidates.isEmpty()}">
           <select name="userId" required aria-label="Менеджер">
             <option value="">Додати менеджера…</option>
-            <option th:each="u : ${d.candidates}" th:value="${u.id}" th:text="${u.displayName}"></option>
+            <option th:each="u : ${d.candidates}" th:value="${u.id}" th:text="${@fmt.person(u)}"></option>
           </select>
           <button class="btn btn-primary btn-sm" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Призначити</button>
         </form>

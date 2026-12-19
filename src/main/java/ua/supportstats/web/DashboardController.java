@@ -32,6 +32,12 @@ public class DashboardController {
     private final SyncLogRepository syncLogs;
     private final JsonData json;
     private final ZoneId zone;
+    private FilterOptions filterOptions;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setFilterOptions(FilterOptions f) {
+        this.filterOptions = f;
+    }
 
     public DashboardController(StatsService stats, InteractionQueryService query, ExcelExportService export,
                                InteractionRepository interactions, CategoryRepository categories,
@@ -46,12 +52,6 @@ public class DashboardController {
         this.zone = props.timeZone();
     }
 
-    static void addFilterOptions(Model model, InteractionRepository interactions, CategoryRepository categories) {
-        model.addAttribute("sources", Source.values());
-        model.addAttribute("channels", interactions.distinctChannels());
-        model.addAttribute("managers", interactions.distinctManagers());
-        model.addAttribute("categories", categories.findAllByOrderByActiveDescNameAsc());
-    }
 
     @GetMapping("/")
     public String index(@RequestParam Map<String, String> params, Model model) {
@@ -62,7 +62,7 @@ public class DashboardController {
         model.addAttribute("presets", Presets.build(f, zone));
         model.addAttribute("noCard", query.page(f.withView("nocard"),
                 PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent());
-        addFilterOptions(model, interactions, categories);
+        filterOptions.add(model);
 
         Map<String, Object> chart = new LinkedHashMap<>();
         chart.put("labels", s.dayLabels());

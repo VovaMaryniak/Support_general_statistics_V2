@@ -161,7 +161,6 @@ public class AdminController {
         all.forEach(u -> requestCounts.put(u.getId(), users.requestCount(u.getId())));
         model.addAttribute("requestCounts", requestCounts);
         model.addAttribute("absentNow", absences.currentByUser());
-        names.autoUpdate();
         model.addAttribute("unknownNames", names.unknown());
         model.addAttribute("roles", AppUser.Role.values());
         model.addAttribute("minPassword", UserService.MIN_PASSWORD);

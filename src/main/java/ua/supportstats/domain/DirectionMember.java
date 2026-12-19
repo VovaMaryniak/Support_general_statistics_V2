@@ -26,17 +26,23 @@ public class DirectionMember {
     @Column(name = "created_by", nullable = false, length = 200)
     private String createdBy = "";
 
+    /** Хто вніс запис (користувач); показується його поточне ПІБ. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "created_by_id")
+    private AppUser author;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     protected DirectionMember() {
     }
 
-    public DirectionMember(Source source, AppUser user, int position, String createdBy) {
+    public DirectionMember(Source source, AppUser user, int position, AppUser author) {
         this.source = source;
         this.user = user;
         this.position = position;
-        this.createdBy = createdBy == null ? "" : createdBy;
+        this.author = author;
+        this.createdBy = author == null ? "" : author.getDisplayName();
     }
 
     public Long getId() { return id; }
@@ -44,6 +50,6 @@ public class DirectionMember {
     public AppUser getUser() { return user; }
     public int getPosition() { return position; }
     public void setPosition(int v) { position = v; }
-    public String getCreatedBy() { return createdBy; }
+    public String getCreatedBy() { return author != null ? author.getDisplayName() : createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

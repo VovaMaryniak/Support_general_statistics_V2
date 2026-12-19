@@ -53,19 +53,25 @@ public class Absence {
     @Column(name = "created_by", nullable = false, length = 200)
     private String createdBy = "";
 
+    /** Хто вніс запис (користувач); показується його поточне ПІБ. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "created_by_id")
+    private AppUser author;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     protected Absence() {
     }
 
-    public Absence(AppUser user, Type type, Instant startAt, Instant endAt, String comment, String createdBy) {
+    public Absence(AppUser user, Type type, Instant startAt, Instant endAt, String comment, AppUser author) {
         this.user = user;
         this.type = type;
         this.startAt = startAt;
         this.endAt = endAt;
         this.comment = comment == null ? "" : comment.strip();
-        this.createdBy = createdBy == null ? "" : createdBy;
+        this.author = author;
+        this.createdBy = author == null ? "" : author.getDisplayName();
     }
 
     public boolean covers(Instant t) {
@@ -78,6 +84,6 @@ public class Absence {
     public Instant getStartAt() { return startAt; }
     public Instant getEndAt() { return endAt; }
     public String getComment() { return comment; }
-    public String getCreatedBy() { return createdBy; }
+    public String getCreatedBy() { return author != null ? author.getDisplayName() : createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

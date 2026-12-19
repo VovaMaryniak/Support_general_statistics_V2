@@ -67,7 +67,7 @@ public class AbsenceController {
             if (userId.isBlank()) throw new IllegalArgumentException("Оберіть менеджера");
             var me = users.byUsername(principal.getName());
             Absence a = service.create(parseLong(userId), t, date(fromDate), date(toDate), dateTime(fromTime), dateTime(toTime),
-                    comment, me == null ? principal.getName() : me.getDisplayName());
+                    comment, me);
             flash.addFlashAttribute("success", a.getUser().getDisplayName() + ": «" + t.getLabel() + "» — " + service.period(a));
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

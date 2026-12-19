@@ -53,7 +53,8 @@ public class DemoDataService {
     public int generate(int days) {
         repo.deleteDemo();
         Random rnd = new Random(42);
-        List<String> managers = managers();
+        List<AppUser> managerUsers = users.findAllByOrderByUsername().stream()
+                .filter(u -> u.isEnabled() && u.getRole() == AppUser.Role.USER).toList();
         List<Category> cats = CATEGORIES.stream()
                 .map(n -> categories.findByNameIgnoreCase(n).orElseGet(() -> categories.save(new Category(n)))).toList();
         ZonedDateTime now = ZonedDateTime.now(zone);
@@ -69,7 +70,8 @@ public class DemoDataService {
                 if (ts.isAfter(now)) continue;
                 boolean call = rnd.nextInt(100) < 65;
                 Interaction it = new Interaction(call ? Source.BINOTEL : Source.JIRA, "demo-" + n, ts.toInstant());
-                it.setManager(pick(rnd, managers));
+                if (managerUsers.isEmpty()) it.setManager(pick(rnd, MANAGERS)); // менеджерів ще немає — вигадані імена
+                else it.setManagerUser(pick(rnd, managerUsers));
                 it.setCustomerOrg(pick(rnd, ORGS));
                 it.setCustomerName(pick(rnd, NAMES));
                 it.setCustomerPosition(pick(rnd, POSITIONS));
@@ -96,14 +98,6 @@ public class DemoDataService {
         }
         repo.saveAll(batch);
         return batch.size();
-    }
-
-    /** Менеджери для тестових даних: активні користувачі з роллю «Менеджер технічної підтримки», інакше — вигадані імена. */
-    List<String> managers() {
-        List<String> names = users.findAllByOrderByUsername().stream()
-                .filter(u -> u.isEnabled() && u.getRole() == AppUser.Role.USER)
-                .map(AppUser::getDisplayName).toList();
-        return names.isEmpty() ? MANAGERS : names;
     }
 
     private static <T> T pick(Random rnd, List<T> list) {

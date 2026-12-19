@@ -29,9 +29,6 @@ public interface InteractionRepository extends JpaRepository<Interaction, Long>,
     @Query("select distinct i.channel from Interaction i where i.channel <> '' order by i.channel")
     List<String> distinctChannels();
 
-    @Query("select distinct i.manager from Interaction i where i.manager <> '' order by i.manager")
-    List<String> distinctManagers();
-
     @Modifying
     @Query("delete from Interaction i where i.externalId like 'demo-%'")
     int deleteDemo();

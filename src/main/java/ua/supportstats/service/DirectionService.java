@@ -81,7 +81,7 @@ public class DirectionService {
             Long total = jdbc.queryForObject("SELECT count(*) FROM interactions WHERE source = ? AND created_at >= ?",
                     Long.class, s.name(), java.sql.Timestamp.from(since));
             Long unassigned = jdbc.queryForObject(
-                    "SELECT count(*) FROM interactions WHERE source = ? AND created_at >= ? AND manager = ''",
+                    "SELECT count(*) FROM interactions WHERE source = ? AND created_at >= ? AND manager_id IS NULL AND manager = ''",
                     Long.class, s.name(), java.sql.Timestamp.from(since));
             result.add(new Direction(s, description(s), members, isAutoAssign(s), mode(s), peekNext(s, absent),
                     total == null ? 0 : total, unassigned == null ? 0 : unassigned, candidates));
@@ -98,7 +98,7 @@ public class DirectionService {
     }
 
     @Transactional
-    public AppUser add(Source s, long userId, String author) {
+    public AppUser add(Source s, long userId, AppUser author) {
         check(s);
         AppUser u = users.findById(userId).orElseThrow(() -> new IllegalArgumentException("Менеджера не знайдено"));
         if (!u.isEnabled()) throw new IllegalArgumentException("Доступ цього користувача вимкнено");
@@ -157,7 +157,7 @@ public class DirectionService {
     public void assignIfNeeded(Interaction it) {
         if (!isDirection(it.getSource()) || !it.getManager().isBlank() || !isAutoAssign(it.getSource())) return;
         AppUser u = pick(it.getSource(), absences.currentByUser(), true);
-        if (u != null) it.setManager(u.getDisplayName());
+        if (u != null) it.setManagerUser(u);
     }
 
     private AppUser peekNext(Source s, Map<Long, Absence> absent) {

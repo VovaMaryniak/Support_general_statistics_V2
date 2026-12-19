@@ -49,8 +49,16 @@ public class InteractionQueryService {
             ps.add(cb.lessThan(root.get("createdAt"), f.toInstantExclusive(zone)));
             if (f.source() != null) ps.add(cb.equal(root.get("source"), f.source()));
             if (!f.channel().isEmpty()) ps.add(cb.equal(root.get("channel"), f.channel()));
-            if ("none".equals(f.manager())) ps.add(cb.equal(root.get("manager"), ""));
-            else if (!f.manager().isEmpty()) ps.add(cb.equal(root.get("manager"), f.manager()));
+            String m = f.manager();
+            if ("none".equals(m)) {
+                ps.add(cb.isNull(root.get("managerUser")));
+                ps.add(cb.equal(root.get("manager"), ""));
+            } else if (m.startsWith(StatsService.USER_KEY)) {
+                ps.add(cb.equal(root.get("managerUser").get("id"), StatsService.parseId(m)));
+            } else if (!m.isEmpty()) {
+                ps.add(cb.isNull(root.get("managerUser")));
+                ps.add(cb.equal(root.get("manager"), m));
+            }
             if ("none".equals(f.category())) {
                 ps.add(cb.isNull(root.get("category")));
             } else if (!f.category().isEmpty()) {
@@ -87,6 +95,9 @@ public class InteractionQueryService {
                 for (String field : List.of("customerName", "customerOrg", "question", "comment", "manager", "externalId")) {
                     any.add(cb.like(cb.lower(root.get(field)), like));
                 }
+                // пошук і за поточним ПІБ менеджера
+                var mu = root.join("managerUser", jakarta.persistence.criteria.JoinType.LEFT);
+                any.add(cb.like(cb.lower(mu.get("fullName")), like));
                 if (digits.length() >= 3) any.add(cb.like(root.get("customerPhone"), "%" + digits + "%"));
                 ps.add(cb.or(any.toArray(Predicate[]::new)));
             }

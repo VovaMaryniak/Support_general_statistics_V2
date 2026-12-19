@@ -13,7 +13,7 @@
       <select name="manager" th:if="${isAdmin}" onchange="this.form.requestSubmit()" aria-label="Менеджер">
         <option value="" th:selected="${#strings.isEmpty(manager)}">Усі менеджери</option>
         <option value="me" th:selected="${manager == 'me'}">Лише мої</option>
-        <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}" th:selected="${manager == '' + m.id}"></option>
+        <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}" th:selected="${manager == '' + m.id}"></option>
       </select>
       <input type="search" name="q" th:value="${q}" placeholder="Пошук: заклад, особа, текст…" style="width:260px">
       <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>

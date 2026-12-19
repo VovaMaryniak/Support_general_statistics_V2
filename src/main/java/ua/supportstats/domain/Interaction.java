@@ -44,8 +44,14 @@ public class Interaction {
     @Column(name = "customer_position", nullable = false, length = 200)
     private String customerPosition = "";
 
+    /** Ім'я менеджера як його передало джерело (або знімок імені, якщо користувача видалено). */
     @Column(nullable = false, length = 200)
     private String manager = "";
+
+    /** Менеджер — користувач програми. Якщо задано, показується його поточне ПІБ. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "manager_id")
+    private AppUser managerUser;
 
     @Column(nullable = false, columnDefinition = "text")
     private String question = "";
@@ -134,8 +140,26 @@ public class Interaction {
     public void setCustomerOrg(String v) { customerOrg = nn(v); }
     public String getCustomerPosition() { return customerPosition; }
     public void setCustomerPosition(String v) { customerPosition = nn(v); }
-    public String getManager() { return manager; }
-    public void setManager(String v) { manager = nn(v); }
+    /** Ім'я менеджера для показу: поточне ПІБ користувача, інакше ім'я із джерела. */
+    public String getManager() { return managerUser != null ? managerUser.getDisplayName() : manager; }
+    /** Ім'я із джерела як є. */
+    public String getManagerRaw() { return manager; }
+    public AppUser getManagerUser() { return managerUser; }
+    /** Ім'я із джерела; якщо воно змінилося — прив'язку до користувача буде визначено заново. */
+    public void setManager(String v) {
+        String n = nn(v);
+        if (!n.equals(manager)) {
+            manager = n;
+            managerUser = null;
+        }
+    }
+    /** Призначити менеджером користувача програми. */
+    public void setManagerUser(AppUser u) {
+        managerUser = u;
+        manager = u == null ? "" : u.getDisplayName();
+    }
+    /** Прив'язати ім'я із джерела до користувача (саме ім'я не змінюється). */
+    public void linkManager(AppUser u) { managerUser = u; }
     public String getQuestion() { return question; }
     public void setQuestion(String v) { question = nn(v); }
     public Category getCategory() { return category; }

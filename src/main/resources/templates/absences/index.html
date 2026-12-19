@@ -42,7 +42,7 @@
           <input type="hidden" name="month" th:value="${month}">
           <select name="manager" onchange="this.form.requestSubmit()" aria-label="Менеджер">
             <option value="">Усі менеджери</option>
-            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}" th:selected="${manager == '' + m.id}"></option>
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}" th:selected="${manager == '' + m.id}"></option>
           </select>
         </form>
       </div>
@@ -82,7 +82,7 @@
         <label class="field"><span>Менеджер технічної підтримки</span>
           <select name="userId" required>
             <option value="">— оберіть —</option>
-            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}"
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}"
                     th:selected="${draft != null ? draft.userId == '' + m.id : manager == '' + m.id}"></option>
           </select></label>
         <div class="field"><span>Статус</span>

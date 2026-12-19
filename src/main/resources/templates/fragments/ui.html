@@ -88,7 +88,7 @@
     <label class="field"><span>Менеджер</span>
       <select name="manager"><option value="">Усі менеджери</option>
         <option value="none" th:selected="${f.manager == 'none'}">Без менеджера</option>
-        <option th:each="m : ${managers}" th:value="${m}" th:text="${m}" th:selected="${f.manager == m}"></option>
+        <option th:each="m : ${managers}" th:value="${m.key}" th:text="${m.label}" th:selected="${f.manager == m.key}"></option>
       </select></label>
     <label class="field"><span>Категорія</span>
       <select name="category"><option value="">Усі категорії</option>

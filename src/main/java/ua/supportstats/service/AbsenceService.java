@@ -58,7 +58,7 @@ public class AbsenceService {
      */
     @Transactional
     public Absence create(long userId, Absence.Type type, LocalDate fromDate, LocalDate toDate,
-                          LocalDateTime fromTime, LocalDateTime toTime, String comment, String author) {
+                          LocalDateTime fromTime, LocalDateTime toTime, String comment, AppUser author) {
         AppUser u = users.findById(userId).orElseThrow(() -> new IllegalArgumentException("Менеджера не знайдено"));
         if (type == null) throw new IllegalArgumentException("Оберіть статус");
         Instant start;
