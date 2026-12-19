@@ -16,6 +16,16 @@ public class SecurityConfig {
     }
 
     @Bean
+    org.springframework.security.core.session.SessionRegistry sessionRegistry() {
+        return new org.springframework.security.core.session.SessionRegistryImpl();
+    }
+
+    @Bean
+    static org.springframework.security.web.session.HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new org.springframework.security.web.session.HttpSessionEventPublisher();
+    }
+
+    @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
@@ -25,6 +35,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", false).permitAll())
                 .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
+                // Реєстр сесій: щоб завершити вхід користувача, якому змінили логін/пароль або вимкнули доступ
+                .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(sessionRegistry()).expiredUrl("/login?expired"))
                 .rememberMe(rm -> rm.key("support-stats-remember").tokenValiditySeconds(14 * 24 * 3600))
                 // Вебхуки викликають зовнішні сервіси: замість CSRF — перевірка підпису
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/webhooks/**"))

@@ -16,6 +16,7 @@ import ua.supportstats.domain.SyncLog;
 import ua.supportstats.integration.SyncScheduler;
 import ua.supportstats.integration.ViberService;
 import ua.supportstats.service.IntegrationState;
+import ua.supportstats.service.UserSessions;
 import ua.supportstats.repo.SyncLogRepository;
 import ua.supportstats.service.DemoDataService;
 import ua.supportstats.service.UserService;
@@ -38,9 +39,12 @@ public class AdminController {
     private final AppProperties props;
     private final ViberService viber;
     private final IntegrationState state;
+    private final UserSessions sessions;
 
     public AdminController(UserService users, SyncScheduler scheduler, SyncLogRepository logs,
-                           DemoDataService demo, AppProperties props, ViberService viber, IntegrationState state) {
+                           DemoDataService demo, AppProperties props, ViberService viber, IntegrationState state,
+                           UserSessions sessions) {
+        this.sessions = sessions;
         this.viber = viber;
         this.state = state;
         this.users = users;
@@ -165,11 +169,23 @@ public class AdminController {
     }
 
     @PostMapping("/users/{id}")
-    public String updateUser(@PathVariable long id, @RequestParam(defaultValue = "") String fullName,
+    public String updateUser(@PathVariable long id, @RequestParam(defaultValue = "") String username,
+                             @RequestParam(defaultValue = "") String fullName,
                              @RequestParam AppUser.Role role, @RequestParam(defaultValue = "false") boolean enabled,
-                             Principal principal, RedirectAttributes flash) {
+                             Principal principal, RedirectAttributes flash,
+                             jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
         try {
-            users.update(id, fullName, role, enabled, principal.getName());
+            AppUser before = users.byId(id);
+            boolean renamedSelf = users.update(id, username, fullName, role, enabled, principal.getName());
+            AppUser after = users.byId(id);
+            if (!before.getUsername().equals(after.getUsername()) || !after.isEnabled() || before.getRole() != after.getRole()) {
+                sessions.expire(before.getUsername()); // старі сесії більше не відповідають обліковому запису
+            }
+            if (renamedSelf) { // власний логін змінено: поточна сесія належить старому імені — входимо заново
+                new org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler()
+                        .logout(request, response, org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
+                return "redirect:/login?renamed";
+            }
             flash.addFlashAttribute("success", "Зміни збережено");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -178,10 +194,16 @@ public class AdminController {
     }
 
     @PostMapping("/users/{id}/password")
-    public String resetPassword(@PathVariable long id, @RequestParam String password, RedirectAttributes flash) {
+    public String resetPassword(@PathVariable long id, @RequestParam String password,
+                                @RequestParam(defaultValue = "") String passwordConfirm, Principal principal,
+                                RedirectAttributes flash) {
         try {
+            if (!passwordConfirm.isEmpty() && !password.equals(passwordConfirm)) {
+                throw new IllegalArgumentException("Паролі не збігаються");
+            }
             users.setPassword(id, password);
-            flash.addFlashAttribute("success", "Пароль змінено");
+            if (!users.byId(id).getUsername().equalsIgnoreCase(principal.getName())) sessions.expire(users.byId(id).getUsername());
+            flash.addFlashAttribute("success", "Пароль змінено. Користувач увійде з новим паролем; запам'ятований вхід на його пристроях скинуто.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

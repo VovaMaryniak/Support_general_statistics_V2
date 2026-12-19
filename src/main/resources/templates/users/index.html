@@ -3,7 +3,7 @@
 <body>
 <section>
   <div class="page-head">
-    <div><h1>Користувачі</h1><p>Хто має доступ до системи. Адміністратори також керують користувачами та синхронізацією.</p></div>
+    <div><h1>Користувачі</h1><p>Хто має доступ до системи. Керівник відділу технічної підтримки також керує користувачами та синхронізацією.</p></div>
   </div>
 
   <div class="grid grid-3-1">
@@ -22,18 +22,22 @@
               <span th:unless="${u.enabled}" class="badge"><span class="dot"></span>Вимкнений</span></td>
             <td class="muted nowrap" th:text="${@fmt.ago(u.lastLoginAt)}"></td>
             <td class="r">
-              <details class="more"><summary class="btn btn-sm">Змінити</summary>
-                <div class="card card-pad" style="position:absolute;right:28px;z-index:5;width:320px;text-align:left">
+              <details class="more has-pop"><summary class="btn btn-sm">Змінити</summary>
+                <div class="card card-pad popover">
                   <form method="post" th:action="@{/users/{id}(id=${u.id})}" style="display:flex;flex-direction:column;gap:10px">
+                    <label class="field"><span>Логін</span><input type="text" name="username" th:value="${u.username}" required pattern="[A-Za-z0-9._@\-]{3,100}" autocomplete="off"
+                      title="3–100 символів: латиниця, цифри та . _ @ -"></label>
                     <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" th:value="${u.fullName}"></label>
                     <label class="field"><span>Роль</span><select name="role">
                       <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label}" th:selected="${u.role == r}"></option></select></label>
                     <label class="check"><input type="checkbox" name="enabled" value="true" th:checked="${u.enabled}"> Доступ дозволено</label>
                     <button class="btn btn-primary btn-sm" type="submit">Зберегти</button>
                   </form>
-                  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+                  <hr class="sep">
                   <form method="post" th:action="@{/users/{id}/password(id=${u.id})}" style="display:flex;flex-direction:column;gap:10px">
                     <label class="field"><span>Новий пароль</span><input type="password" name="password" th:minlength="${minPassword}" required autocomplete="new-password"></label>
+                    <label class="field"><span>Повторіть пароль</span><input type="password" name="passwordConfirm" th:minlength="${minPassword}" required autocomplete="new-password"></label>
+                    <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Повідомте пароль користувачу особисто.'}"></span>
                     <button class="btn btn-sm" type="submit">Встановити пароль</button>
                   </form>
                 </div>
@@ -55,8 +59,9 @@
         <label class="field"><span>Пароль</span><input type="password" name="password" required th:minlength="${minPassword}" autocomplete="new-password">
           <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Користувач зможе змінити його сам.'}"></span></label>
         <label class="field"><span>Роль</span><select name="role">
-          <option value="USER" selected>Користувач — перегляд і заповнення карток</option>
-          <option value="ADMIN">Адміністратор — ще й користувачі та синхронізація</option></select></label>
+          <option value="USER" selected>Користувач</option>
+          <option value="ADMIN">Керівник відділу технічної підтримки</option></select>
+          <span class="hint">Користувач — звернення, картки, імпорт, запити до БА. Керівник відділу — ще й користувачі, категорії питань і синхронізація.</span></label>
         <button class="btn btn-primary" type="submit">Додати</button>
       </div>
     </form>

@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 @Table(name = "app_users")
 public class AppUser {
     public enum Role {
-        ADMIN("Адміністратор"), USER("Користувач");
+        ADMIN("Керівник відділу технічної підтримки"), USER("Користувач");
 
         private final String label;
 
@@ -64,6 +64,7 @@ public class AppUser {
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public String getFullName() { return fullName; }
+    public void setUsername(String v) { username = v; }
     public void setFullName(String v) { fullName = v == null ? "" : v; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String v) { passwordHash = v; }

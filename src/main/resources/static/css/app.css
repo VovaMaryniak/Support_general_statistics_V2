@@ -327,3 +327,5 @@ details.more.has-pop { position: relative; }
 .src-hint { margin-top: auto; padding-top: 14px; }
 .src-vars { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+/* Відкрита форма «Змінити» в таблиці не обрізається контейнером прокрутки */
+.table-wrap:has(details[open]) { overflow: visible; }

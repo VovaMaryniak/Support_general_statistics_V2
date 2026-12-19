@@ -55,7 +55,7 @@ public class UserService implements UserDetailsService {
             if (pwd == null || pwd.isBlank()) {
                 log.warn("Користувачів немає, а APP_ADMIN_PASSWORD не задано: увійти буде неможливо. Задайте його в .env");
             } else {
-                repo.save(new AppUser(props.admin().username(), "Адміністратор", encoder.encode(pwd), AppUser.Role.ADMIN));
+                repo.save(new AppUser(props.admin().username(), "Керівник відділу", encoder.encode(pwd), AppUser.Role.ADMIN));
                 log.info("Створено адміністратора «{}»", props.admin().username());
             }
         }
@@ -76,35 +76,53 @@ public class UserService implements UserDetailsService {
 
     @Transactional
     public AppUser create(String username, String fullName, String password, AppUser.Role role) {
-        String name = username == null ? "" : username.strip();
-        if (!name.matches("[A-Za-z0-9._@-]{3,100}")) {
-            throw new IllegalArgumentException("Логін: 3–100 символів, латиниця, цифри та . _ @ -");
-        }
-        if (repo.findByUsernameIgnoreCase(name).isPresent()) throw new IllegalArgumentException("Такий логін уже існує");
+        String name = checkUsername(username, null);
         checkPassword(password);
         return repo.save(new AppUser(name, fullName == null ? "" : fullName.strip(), encoder.encode(password), role));
     }
 
     @Transactional
-    public void update(long id, String fullName, AppUser.Role role, boolean enabled, String currentUser) {
-        AppUser u = repo.findById(id).orElseThrow();
+    /**
+     * Змінює дані користувача.
+     *
+     * @return true, якщо змінено логін поточного користувача (йому треба увійти заново)
+     */
+    public boolean update(long id, String username, String fullName, AppUser.Role role, boolean enabled, String currentUser) {
+        AppUser u = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Користувача не знайдено"));
+        String newName = username == null || username.isBlank() ? u.getUsername() : checkUsername(username, u.getId());
         boolean self = u.getUsername().equalsIgnoreCase(currentUser);
         if (self && (!enabled || role != AppUser.Role.ADMIN) && u.getRole() == AppUser.Role.ADMIN) {
-            throw new IllegalArgumentException("Не можна вимкнути себе або зняти з себе права адміністратора");
+            throw new IllegalArgumentException("Не можна вимкнути себе або зняти з себе роль керівника відділу");
         }
         if (u.getRole() == AppUser.Role.ADMIN && (role != AppUser.Role.ADMIN || !enabled)
                 && repo.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
-            throw new IllegalArgumentException("Має залишитися хоча б один активний адміністратор");
+            throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
         }
+        boolean renamedSelf = self && !newName.equals(u.getUsername());
+        u.setUsername(newName);
         u.setFullName(fullName == null ? "" : fullName.strip());
         u.setRole(role);
         u.setEnabled(enabled);
+        return renamedSelf;
+    }
+
+    /** Перевіряє формат і унікальність логіна; exceptId — користувач, якого перейменовують. */
+    private String checkUsername(String username, Long exceptId) {
+        String name = username == null ? "" : username.strip();
+        if (!name.matches("[A-Za-z0-9._@-]{3,100}")) {
+            throw new IllegalArgumentException("Логін: 3–100 символів, латиниця, цифри та . _ @ -");
+        }
+        repo.findByUsernameIgnoreCase(name).filter(o -> !o.getId().equals(exceptId)).ifPresent(o -> {
+            throw new IllegalArgumentException("Логін «" + name + "» уже зайнятий");
+        });
+        return name;
     }
 
     @Transactional
     public void setPassword(long id, String password) {
         checkPassword(password);
-        repo.findById(id).orElseThrow().setPasswordHash(encoder.encode(password));
+        repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Користувача не знайдено"))
+                .setPasswordHash(encoder.encode(password));
     }
 
     @Transactional
@@ -113,6 +131,10 @@ public class UserService implements UserDetailsService {
         if (!encoder.matches(current, u.getPasswordHash())) throw new IllegalArgumentException("Поточний пароль невірний");
         checkPassword(next);
         u.setPasswordHash(encoder.encode(next));
+    }
+
+    public AppUser byId(long id) {
+        return repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Користувача не знайдено"));
     }
 
     public AppUser byUsername(String username) {
