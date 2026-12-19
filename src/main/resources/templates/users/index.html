@@ -40,6 +40,16 @@
                     <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Повідомте пароль користувачу особисто.'}"></span>
                     <button class="btn btn-sm" type="submit">Встановити пароль</button>
                   </form>
+                  <th:block th:if="${currentUser == null or currentUser.id != u.id}">
+                    <hr class="sep">
+                    <form method="post" th:action="@{/users/{id}/delete(id=${u.id})}"
+                          th:attr="data-confirm=${'Видалити користувача «' + u.displayName + '»? Він більше не зможе увійти.'
+                            + (requestCounts[u.id] > 0 ? ' Його запити до БА (' + requestCounts[u.id] + ' шт.) залишаться з його ім’ям.' : '')
+                            + ' Звернення і статистика не зміняться. Дію не можна скасувати.'}">
+                      <button class="btn btn-sm btn-danger w-full" type="submit"><th:block th:replace="~{fragments/ui :: icon('trash')}"/>Видалити користувача</button>
+                    </form>
+                    <span class="hint">Якщо людина може повернутися — краще зніміть «Доступ дозволено».</span>
+                  </th:block>
                 </div>
               </details>
             </td>
@@ -59,9 +69,9 @@
         <label class="field"><span>Пароль</span><input type="password" name="password" required th:minlength="${minPassword}" autocomplete="new-password">
           <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Користувач зможе змінити його сам.'}"></span></label>
         <label class="field"><span>Роль</span><select name="role">
-          <option value="USER" selected>Користувач</option>
+          <option value="USER" selected>Менеджер технічної підтримки</option>
           <option value="ADMIN">Керівник відділу технічної підтримки</option></select>
-          <span class="hint">Користувач — звернення, картки, імпорт, запити до БА. Керівник відділу — ще й користувачі, категорії питань і синхронізація.</span></label>
+          <span class="hint">Менеджер — звернення, картки, імпорт, запити до БА. Керівник відділу — ще й користувачі, категорії питань і синхронізація.</span></label>
         <button class="btn btn-primary" type="submit">Додати</button>
       </div>
     </form>

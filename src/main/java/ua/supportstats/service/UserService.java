@@ -29,8 +29,11 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder encoder;
     private final AppProperties props;
     private final DemoDataService demo;
+    private final ua.supportstats.repo.BaRequestRepository requests;
 
-    public UserService(AppUserRepository repo, PasswordEncoder encoder, AppProperties props, DemoDataService demo) {
+    public UserService(AppUserRepository repo, PasswordEncoder encoder, AppProperties props, DemoDataService demo,
+                       ua.supportstats.repo.BaRequestRepository requests) {
+        this.requests = requests;
         this.repo = repo;
         this.encoder = encoder;
         this.props = props;
@@ -131,6 +134,30 @@ public class UserService implements UserDetailsService {
         if (!encoder.matches(current, u.getPasswordHash())) throw new IllegalArgumentException("Поточний пароль невірний");
         checkPassword(next);
         u.setPasswordHash(encoder.encode(next));
+    }
+
+    /**
+     * Видаляє користувача. Його запити до БА лишаються з ім'ям автора; звернення не змінюються.
+     *
+     * @return видалений користувач (для повідомлення і завершення його сесій)
+     */
+    @Transactional
+    public AppUser delete(long id, String currentUser) {
+        AppUser u = byId(id);
+        if (u.getUsername().equalsIgnoreCase(currentUser)) {
+            throw new IllegalArgumentException("Не можна видалити власний обліковий запис");
+        }
+        if (u.getRole() == AppUser.Role.ADMIN && u.isEnabled() && repo.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
+            throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
+        }
+        requests.rememberManagerName(u.getId(), u.getDisplayName());
+        repo.delete(u);
+        log.info("Видалено користувача «{}» (видалив {})", u.getUsername(), currentUser);
+        return u;
+    }
+
+    public long requestCount(long userId) {
+        return requests.countByManagerId(userId);
     }
 
     public AppUser byId(long id) {

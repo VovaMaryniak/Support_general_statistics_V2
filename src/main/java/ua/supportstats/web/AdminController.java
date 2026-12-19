@@ -150,7 +150,11 @@ public class AdminController {
 
     @GetMapping("/users")
     public String users(Model model) {
-        model.addAttribute("users", users.all());
+        var all = users.all();
+        model.addAttribute("users", all);
+        var requestCounts = new java.util.HashMap<Long, Long>();
+        all.forEach(u -> requestCounts.put(u.getId(), users.requestCount(u.getId())));
+        model.addAttribute("requestCounts", requestCounts);
         model.addAttribute("roles", AppUser.Role.values());
         model.addAttribute("minPassword", UserService.MIN_PASSWORD);
         return "users/index";
@@ -187,6 +191,18 @@ public class AdminController {
                 return "redirect:/login?renamed";
             }
             flash.addFlashAttribute("success", "Зміни збережено");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/users";
+    }
+
+    @PostMapping("/users/{id}/delete")
+    public String deleteUser(@PathVariable long id, Principal principal, RedirectAttributes flash) {
+        try {
+            AppUser u = users.delete(id, principal.getName());
+            sessions.expire(u.getUsername());
+            flash.addFlashAttribute("success", "Користувача «" + u.getDisplayName() + "» видалено");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

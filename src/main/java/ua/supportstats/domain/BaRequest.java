@@ -27,9 +27,13 @@ public class BaRequest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    /** Автор запиту; null, якщо користувача видалено (ім'я лишається в managerName). */
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "manager_id")
     private AppUser manager;
+
+    @Column(name = "manager_name", nullable = false, length = 200)
+    private String managerName = "";
 
     @Column(nullable = false, length = 200)
     private String establishment = "";
@@ -61,10 +65,18 @@ public class BaRequest {
 
     public BaRequest(AppUser manager) {
         this.manager = manager;
+        this.managerName = manager.getDisplayName();
     }
 
     public Long getId() { return id; }
     public AppUser getManager() { return manager; }
+
+    /** Ім'я менеджера, який зафіксував запит (актуальне або збережене, якщо користувача видалено). */
+    public String getManagerName() { return manager != null ? manager.getDisplayName() : managerName; }
+
+    public boolean isManagerDeleted() { return manager == null; }
+
+    public boolean isOwnedBy(AppUser u) { return manager != null && u != null && manager.getId().equals(u.getId()); }
     public String getEstablishment() { return establishment; }
     public void setEstablishment(String v) { this.establishment = v == null ? "" : v.strip(); }
     public String getContactPerson() { return contactPerson; }

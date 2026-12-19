@@ -60,7 +60,7 @@ public class BaRequestExportService {
                 text(row, 2, wrap).setCellValue(q.getEstablishment());
                 text(row, 3, wrap).setCellValue(q.getContactPerson());
                 text(row, 4, wrap).setCellValue(q.getText());
-                text(row, 5, wrap).setCellValue(q.getManager().getDisplayName());
+                text(row, 5, wrap).setCellValue(q.getManagerName());
                 text(row, 6, wrap).setCellValue(q.getStatus().getLabel());
                 dateCell(row, 7, date, q.getDecidedAt());
                 text(row, 8, wrap).setCellValue(q.getDecisionComment());
@@ -82,7 +82,7 @@ public class BaRequestExportService {
             Map<String, long[]> by = new LinkedHashMap<>();
             long[] total = new long[4];
             for (BaRequest q : rows) {
-                long[] v = by.computeIfAbsent(q.getManager().getDisplayName(), k -> new long[4]);
+                long[] v = by.computeIfAbsent(q.getManagerName(), k -> new long[4]);
                 int idx = q.getStatus().ordinal() + 1;
                 v[0]++; v[idx]++;
                 total[0]++; total[idx]++;

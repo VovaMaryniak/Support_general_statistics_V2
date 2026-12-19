@@ -46,8 +46,9 @@
               <div class="cell-sub" th:if="${!#strings.isEmpty(r.contactPerson)}" th:text="${'Від кого: ' + r.contactPerson}"></div>
               <div class="req-meta">
                 <span class="req-author" title="Менеджер, який зафіксував запит">
-                  <span class="avatar xs" th:text="${#strings.toUpperCase(#strings.substring(r.manager.displayName, 0, 1))}"></span>
-                  <span>Зафіксував(-ла): <strong th:text="${r.manager.displayName}"></strong></span></span>
+                  <span class="avatar xs" th:text="${#strings.isEmpty(r.managerName) ? '?' : #strings.toUpperCase(#strings.substring(r.managerName, 0, 1))}"></span>
+                  <span>Зафіксував(-ла): <strong th:text="${#strings.isEmpty(r.managerName) ? '—' : r.managerName}"></strong>
+                    <span class="muted" th:if="${r.managerDeleted}">(користувача видалено)</span></span></span>
                 <span class="muted" th:text="${@fmt.dt(r.createdAt)}"></span>
               </div>
             </div>
@@ -58,7 +59,7 @@
             <strong th:if="${r.decidedAt != null}" th:text="${r.status.label + ' ' + @fmt.dt(r.decidedAt)}"></strong>
             <span th:if="${!#strings.isEmpty(r.decisionComment)}" th:text="${(r.decidedAt != null ? ' — ' : '') + r.decisionComment}"></span>
           </div>
-          <div class="req-actions" th:if="${isAdmin or r.manager.id == me.id}">
+          <div class="req-actions" th:if="${isAdmin or r.isOwnedBy(me)}">
             <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() != 'ACCEPTED'}">
               <input type="hidden" name="status" value="ACCEPTED"><input type="hidden" name="back" th:value="${back}">
               <button class="btn btn-sm btn-ok" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Прийнято</button>

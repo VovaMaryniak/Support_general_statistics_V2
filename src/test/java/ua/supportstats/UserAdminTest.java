@@ -27,6 +27,7 @@ class UserAdminTest extends IntegrationTestBase {
 
     @AfterEach
     void cleanup() {
+        jdbc.update("DELETE FROM ba_requests");
         jdbc.update("DELETE FROM app_users WHERE username IN ('olena', 'olena.koval', 'boss2', 'taken')");
         jdbc.update("UPDATE app_users SET username = 'admin' WHERE username = 'chief'");
     }
@@ -75,6 +76,39 @@ class UserAdminTest extends IntegrationTestBase {
         mvc.perform(post("/login").with(csrf()).param("username", "olena.koval").param("password", "password123"))
                 .andExpect(redirectedUrl("/login?error"));
         login("olena.koval", "newpass123");
+    }
+
+    @Test
+    void adminDeletesUserButKeepsTheirRequests() throws Exception {
+        AppUser u = users.create("olena", "Олена Коваль", "password123", AppUser.Role.USER);
+        MockHttpSession olenaSession = login("olena", "password123");
+        mvc.perform(post("/requests").session(olenaSession).with(csrf())
+                .param("establishment", "Амбулаторія №2").param("text", "Звіт по вакцинації"))
+                .andExpect(status().is3xxRedirection());
+        var admin = user("admin").roles("ADMIN");
+        AppUser me = users.byUsername("admin");
+
+        mvc.perform(get("/users").with(admin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Менеджер технічної підтримки")))
+                .andExpect(content().string(containsString("Його запити до БА (1 шт.)")));
+        mvc.perform(post("/users/" + u.getId() + "/delete").with(user("olena").roles("USER")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/users/" + me.getId() + "/delete").with(admin).with(csrf()))
+                .andExpect(flash().attribute("error", containsString("власний")));
+
+        mvc.perform(post("/users/" + u.getId() + "/delete").with(admin).with(csrf()))
+                .andExpect(flash().attribute("success", "Користувача «Олена Коваль» видалено"));
+        assertThat(repo.findById(u.getId())).isEmpty();
+        mvc.perform(get("/").session(olenaSession)).andExpect(redirectedUrl("/login?expired"));
+        mvc.perform(post("/login").with(csrf()).param("username", "olena").param("password", "password123"))
+                .andExpect(redirectedUrl("/login?error"));
+
+        // запит лишився, автор показується з позначкою
+        mvc.perform(get("/requests").with(admin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Звіт по вакцинації")))
+                .andExpect(content().string(containsString("Олена Коваль")))
+                .andExpect(content().string(containsString("користувача видалено")));
+        mvc.perform(get("/requests/export.xlsx").with(admin)).andExpect(status().isOk());
     }
 
     @Test

@@ -90,7 +90,7 @@ public class BaRequestService {
 
     private BaRequest editable(long id, AppUser actor, boolean admin) {
         BaRequest r = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Запит не знайдено"));
-        if (!admin && !r.getManager().getId().equals(actor.getId())) {
+        if (!admin && !r.isOwnedBy(actor)) {
             throw new IllegalArgumentException("Можна змінювати лише власні запити");
         }
         return r;

@@ -98,7 +98,7 @@ public class DemoDataService {
         return batch.size();
     }
 
-    /** Менеджери для тестових даних: активні користувачі з роллю «Користувач», інакше — вигадані імена. */
+    /** Менеджери для тестових даних: активні користувачі з роллю «Менеджер технічної підтримки», інакше — вигадані імена. */
     List<String> managers() {
         List<String> names = users.findAllByOrderByUsername().stream()
                 .filter(u -> u.isEnabled() && u.getRole() == AppUser.Role.USER)

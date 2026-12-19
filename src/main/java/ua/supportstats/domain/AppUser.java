@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 @Table(name = "app_users")
 public class AppUser {
     public enum Role {
-        ADMIN("Керівник відділу технічної підтримки"), USER("Користувач");
+        ADMIN("Керівник відділу технічної підтримки"), USER("Менеджер технічної підтримки");
 
         private final String label;
 
