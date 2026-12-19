@@ -28,6 +28,11 @@ public class Fmt {
         return i == null ? "" : DT.format(i.atZone(zone));
     }
 
+    /** Хвилини → «2 год 30 хв». */
+    public String hm(int minutes) {
+        return ua.supportstats.service.WorkoffService.hm(minutes);
+    }
+
     public String date(LocalDate d) {
         return d == null ? "" : DATE.format(d);
     }

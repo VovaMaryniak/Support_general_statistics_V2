@@ -16,6 +16,7 @@
       <a th:href="@{/interactions}" th:classappend="${#strings.startsWith(path, '/interactions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('list')}"/>Звернення</a>
       <a th:href="@{/import}" th:classappend="${#strings.startsWith(path, '/import')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт Excel</a>
       <a th:href="@{/requests}" th:classappend="${#strings.startsWith(path, '/requests')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('message')}"/>Запити до БА</a>
+      <a th:href="@{/workoffs}" th:classappend="${#strings.startsWith(path, '/workoffs')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('clock')}"/>Відпрацювання</a>
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Керування</div>
         <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>
