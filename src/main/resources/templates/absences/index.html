@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Відсутність менеджерів', ~{::section}, ~{::script})}">
+<body>
+<section th:with="back=${'/absences?month=' + month + (#strings.isEmpty(manager) ? '' : '&manager=' + manager)}">
+  <div class="page-head">
+    <div><h1>Відсутність менеджерів</h1>
+      <p>Вихідні, відпустки та періоди, коли менеджера технічної підтримки не було на місці.</p></div>
+  </div>
+
+  <h2 class="section-title">Зараз</h2>
+  <div class="status-grid mb">
+    <a class="card status-card" th:each="s : ${statuses}" th:href="@{/absences(manager=${s.user.id},month=${month})}"
+       th:classappend="${manager == '' + s.user.id} ? 'selected'">
+      <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(s.user.displayName, 0, 1))}"></div>
+      <div style="min-width:0">
+        <div class="cell-main truncate" th:text="${s.user.displayName}"></div>
+        <div style="margin-top:4px">
+          <span th:if="${s.absence == null}" class="badge ok"><span class="dot"></span>Працює</span>
+          <span th:if="${s.absence != null}" class="badge" th:classappend="${s.absence.type.css}"><span class="dot"></span><th:block th:text="${s.absence.type.name() == 'ABSENT' ? 'Відсутній' : s.absence.type.label}"/></span>
+          <span th:if="${s.absence != null}" class="small muted" th:text="${s.until}"></span>
+        </div>
+        <div class="small muted truncate" style="margin-top:4px" th:if="${s.next != null}"
+             th:text="${'Далі: ' + s.next.type.label + ', ' + s.nextPeriod}" th:title="${s.next.type.label + ', ' + s.nextPeriod}"></div>
+      </div>
+    </a>
+    <div class="card card-pad muted" th:if="${statuses.isEmpty()}">Немає активних менеджерів технічної підтримки. Додайте їх у розділі «Користувачі».</div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div class="card">
+      <div class="card-head" style="flex-wrap:wrap">
+        <div class="month-nav">
+          <a class="btn btn-sm btn-ghost" th:href="@{/absences(month=${prevMonth},manager=${manager})}" aria-label="Попередній місяць">‹</a>
+          <h2 th:text="${monthLabel}"></h2>
+          <a class="btn btn-sm btn-ghost" th:href="@{/absences(month=${nextMonth},manager=${manager})}" aria-label="Наступний місяць">›</a>
+          <a class="btn btn-sm" th:if="${month != thisMonth}" th:href="@{/absences(manager=${manager})}">Поточний місяць</a>
+        </div>
+        <form method="get" action="/absences" class="actions">
+          <input type="hidden" name="month" th:value="${month}">
+          <select name="manager" onchange="this.form.requestSubmit()" aria-label="Менеджер">
+            <option value="">Усі менеджери</option>
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}" th:selected="${manager == '' + m.id}"></option>
+          </select>
+        </form>
+      </div>
+      <div class="card-body" style="padding:12px 0 0">
+        <div class="table-wrap">
+          <table class="stack-table">
+            <thead class="hide-mobile"><tr><th>Менеджер</th><th>Статус і період</th><th>Коментар</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows}" th:with="a=${r.absence}" th:classappend="${r.when == 'past'} ? 'row-past'">
+              <td class="cell-main" th:text="${a.user.displayName}"></td>
+              <td><span class="badge" th:classappend="${a.type.css}"><span class="dot"></span><th:block th:text="${a.type.label}"/></span>
+                <span class="badge blue" th:if="${r.when == 'now'}">зараз</span>
+                <div class="cell-sub" style="margin-top:4px;font-size:13px;color:var(--text-2)" th:text="${r.period}"></div></td>
+              <td><div th:text="${#strings.isEmpty(a.comment) ? '—' : a.comment}"></div>
+                <div class="cell-sub" th:text="${'додав(-ла) ' + a.createdBy + ', ' + @fmt.smart(a.createdAt)}"></div></td>
+              <td class="r">
+                <form method="post" th:action="@{/absences/{id}/delete(id=${a.id})}"
+                      th:attr="data-confirm=${'Видалити запис «' + a.type.label + '» для ' + a.user.displayName + ' (' + r.period + ')?'}">
+                  <input type="hidden" name="back" th:value="${back}">
+                  <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Видалити"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${rows.isEmpty()}"><td colspan="4">
+              <div class="empty"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/><strong>За цей місяць записів немає</strong>Додайте відсутність у формі праворуч.</div>
+            </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <form class="card req-form" method="post" th:action="@{/absences}" id="absence-form">
+      <input type="hidden" name="back" th:value="${back}">
+      <div class="card-head"><h2>Позначити відсутність</h2></div>
+      <div class="card-body stack">
+        <label class="field"><span>Менеджер технічної підтримки</span>
+          <select name="userId" required>
+            <option value="">— оберіть —</option>
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${m.displayName}"
+                    th:selected="${draft != null ? draft.userId == '' + m.id : manager == '' + m.id}"></option>
+          </select></label>
+        <div class="field"><span>Статус</span>
+          <div class="type-choice">
+            <label th:each="t, st : ${types}" class="type-option">
+              <input type="radio" name="type" th:value="${t.name()}" th:attr="data-whole=${t.wholeDays}"
+                     th:checked="${draft != null ? draft.type == t.name() : st.first}">
+              <span><span class="badge" th:classappend="${t.css}"><span class="dot"></span><th:block th:text="${t.label}"/></span></span>
+            </label>
+          </div>
+        </div>
+        <div class="form-grid" data-when="whole">
+          <label class="field"><span>З дати</span><input type="date" name="fromDate" th:value="${draft != null ? draft.fromDate : today}"></label>
+          <label class="field"><span>По дату (включно)</span><input type="date" name="toDate" th:value="${draft != null ? draft.toDate : ''}"></label>
+          <span class="hint full">Для одного дня залиште «По дату» порожнім.</span>
+        </div>
+        <div class="form-grid" data-when="time" hidden>
+          <label class="field full"><span>Не було з</span><input type="datetime-local" name="fromTime" th:value="${draft != null ? draft.fromTime : ''}"></label>
+          <label class="field full"><span>Не було до</span><input type="datetime-local" name="toTime" th:value="${draft != null ? draft.toTime : ''}"></label>
+        </div>
+        <label class="field"><span>Коментар</span>
+          <input type="text" name="comment" maxlength="500" placeholder="Необов'язково: причина, заміна тощо" th:value="${draft != null ? draft.comment : ''}"></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Зберегти</button>
+      </div>
+    </form>
+  </div>
+</section>
+<script>
+  // Показуємо дати або дату-час залежно від статусу
+  (() => {
+    const form = document.getElementById('absence-form');
+    if (!form) return;
+    const sync = () => {
+      const checked = form.querySelector('input[name=type]:checked');
+      const whole = !checked || checked.dataset.whole === 'true';
+      form.querySelector('[data-when=whole]').hidden = !whole;
+      form.querySelector('[data-when=time]').hidden = whole;
+      form.querySelector('[name=fromDate]').required = whole;
+      form.querySelector('[name=fromTime]').required = !whole;
+      form.querySelector('[name=toTime]').required = !whole;
+    };
+    form.querySelectorAll('input[name=type]').forEach(r => r.addEventListener('change', sync));
+    sync();
+  })();
+</script>
+</body>
+</html>

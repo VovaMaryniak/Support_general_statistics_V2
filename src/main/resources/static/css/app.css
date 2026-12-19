@@ -119,7 +119,7 @@ a.kpi:hover { text-decoration: none; border-color: #bfdbfe; transform: translate
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field > span { font-size: 12px; color: var(--muted); font-weight: 500; }
 .field.grow { flex: 1; min-width: 220px; }
-input[type=text], input[type=search], input[type=password], input[type=date], select, textarea {
+input[type=text], input[type=search], input[type=password], input[type=date], input[type=datetime-local], select, textarea {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 10px; min-height: 38px; outline: none; transition: border-color .15s, box-shadow .15s;
 }
@@ -329,3 +329,26 @@ details.more.has-pop { position: relative; }
 input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 /* Відкрита форма «Змінити» в таблиці не обрізається контейнером прокрутки */
 .table-wrap:has(details[open]) { overflow: visible; }
+
+/* ---------- Відсутність менеджерів ---------- */
+.section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 10px; }
+.status-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.status-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; color: inherit; transition: border-color .15s; }
+.status-card:hover { border-color: #cbd5e1; text-decoration: none; }
+.status-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.status-card .avatar { background: var(--accent-soft); color: var(--accent); }
+.month-nav { display: flex; align-items: center; gap: 6px; }
+.month-nav h2 { margin: 0 4px; min-width: 130px; text-align: center; }
+.type-choice { display: flex; flex-direction: column; gap: 6px; }
+.type-option { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.type-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.type-option .badge { white-space: normal; }
+tr.row-past td { opacity: .6; }
+[hidden] { display: none !important; }
+@media (max-width: 860px) {
+  .hide-mobile { display: none; }
+  table.stack-table, table.stack-table tbody, table.stack-table tr, table.stack-table td { display: block; width: 100%; }
+  table.stack-table tr { position: relative; padding: 12px 16px; border-bottom: 1px solid var(--line-2); }
+  table.stack-table td { border: 0; padding: 2px 44px 2px 0; }
+  table.stack-table td.r { position: absolute; top: 10px; right: 8px; width: auto; padding: 0; }
+}

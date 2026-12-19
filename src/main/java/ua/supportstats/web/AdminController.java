@@ -40,11 +40,13 @@ public class AdminController {
     private final ViberService viber;
     private final IntegrationState state;
     private final UserSessions sessions;
+    private final ua.supportstats.service.AbsenceService absences;
 
     public AdminController(UserService users, SyncScheduler scheduler, SyncLogRepository logs,
                            DemoDataService demo, AppProperties props, ViberService viber, IntegrationState state,
-                           UserSessions sessions) {
+                           UserSessions sessions, ua.supportstats.service.AbsenceService absences) {
         this.sessions = sessions;
+        this.absences = absences;
         this.viber = viber;
         this.state = state;
         this.users = users;
@@ -155,6 +157,7 @@ public class AdminController {
         var requestCounts = new java.util.HashMap<Long, Long>();
         all.forEach(u -> requestCounts.put(u.getId(), users.requestCount(u.getId())));
         model.addAttribute("requestCounts", requestCounts);
+        model.addAttribute("absentNow", absences.currentByUser());
         model.addAttribute("roles", AppUser.Role.values());
         model.addAttribute("minPassword", UserService.MIN_PASSWORD);
         return "users/index";

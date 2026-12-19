@@ -19,7 +19,9 @@
               <div><div class="cell-main" th:text="${u.displayName}"></div><div class="cell-sub" th:text="${u.username}"></div></div></div></td>
             <td><span class="badge" th:classappend="${u.role.name() == 'ADMIN'} ? 'blue'" th:text="${u.role.label}"></span></td>
             <td><span th:if="${u.enabled}" class="badge ok"><span class="dot"></span>Активний</span>
-              <span th:unless="${u.enabled}" class="badge"><span class="dot"></span>Вимкнений</span></td>
+              <span th:unless="${u.enabled}" class="badge"><span class="dot"></span>Вимкнений</span>
+              <a th:if="${absentNow[u.id] != null}" th:href="@{/absences(manager=${u.id})}" class="badge" style="margin-top:4px"
+                 th:classappend="${absentNow[u.id].type.css}" th:text="${absentNow[u.id].type.name() == 'ABSENT' ? 'Відсутній зараз' : absentNow[u.id].type.label}"></a></td>
             <td class="muted nowrap" th:text="${@fmt.ago(u.lastLoginAt)}"></td>
             <td class="r">
               <details class="more has-pop"><summary class="btn btn-sm">Змінити</summary>
