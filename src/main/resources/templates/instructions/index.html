@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Інструкції МІС', ~{::section}, ~{})}">
+<body>
+<section th:with="filterQuery=${'q=' + #uris.escapeQueryParam(q) + '&responsible=' + responsible}">
+  <div class="page-head">
+    <div><h1>Робота з інструкціями для користувачів МІС</h1>
+      <p>Посилання на інструкції, відповідальні, дата редагування та технічні вимоги ЕСОЗ, до яких інструкцію оновлено.</p></div>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: excel(${'/instructions/export.xlsx?' + filterQuery}, '/instructions/import', 'Колонки: «Назва», «Посилання», «Відповідальний» (ПІБ або логін), «Дата редагування», «Технічні вимоги ЕСОЗ».')}"/>
+      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Нова інструкція</a>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb wo-kpis">
+    <div class="card kpi">
+      <div class="label">Усього інструкцій</div>
+      <div class="value" th:text="${total}">0</div>
+      <div class="foot">для користувачів МІС</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">Відредаговано за 30 днів</div>
+      <div class="value" th:text="${recent}">0</div>
+      <div class="foot">за датою редагування інструкції</div>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div class="card">
+      <div class="card-head" style="flex-wrap:wrap;gap:10px">
+        <h2>Інструкції</h2>
+        <form method="get" action="/instructions" class="actions ins-filter">
+          <input type="search" name="q" th:value="${q}" placeholder="Пошук: назва, вимоги ЕСОЗ…" aria-label="Пошук">
+          <select name="responsible" onchange="this.form.requestSubmit()" aria-label="Відповідальний">
+            <option value="">Усі відповідальні</option>
+            <option th:each="u : ${people}" th:value="${u.id}" th:text="${@fmt.person(u)}" th:selected="${responsible == '' + u.id}"></option>
+          </select>
+          <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
+          <a class="btn btn-ghost" th:if="${!#strings.isEmpty(q) or !#strings.isEmpty(responsible)}" href="/instructions">Скинути</a>
+        </form>
+      </div>
+      <div class="card-body" style="padding:12px 0 0">
+        <div class="table-wrap">
+          <table class="stack-table ins-table">
+            <thead class="hide-mobile"><tr><th>Інструкція</th><th>Відповідальний</th><th>Дата редагування</th><th>Технічні вимоги ЕСОЗ</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="i : ${rows}" th:classappend="${editId != null and editId == i.id} ? 'selected'">
+              <td>
+                <a class="ins-link" th:href="${i.url}" target="_blank" rel="noopener noreferrer">
+                  <th:block th:replace="~{fragments/ui :: icon('external')}"/><span th:text="${i.title}"></span></a>
+                <div class="cell-sub truncate" th:text="${i.host}"></div>
+              </td>
+              <td class="nowrap"><span class="ins-lbl">Відповідальний: </span><span class="cell-main" th:text="${i.responsible != null ? @fmt.person(i.responsible) : i.responsibleLabel}"></span></td>
+              <td class="nowrap"><span class="ins-lbl">Дата редагування: </span><span th:text="${@fmt.date(i.editedOn)}"></span></td>
+              <td><span class="ins-lbl">Технічні вимоги ЕСОЗ:</span><div class="ins-esoz" th:text="${#strings.isEmpty(i.esozRequirements) ? '—' : i.esozRequirements}"></div></td>
+              <td class="r nowrap ins-actions">
+                <a class="btn btn-sm btn-ghost" th:href="@{/instructions(edit=${i.id})} + '#new'" title="Редагувати"><th:block th:replace="~{fragments/ui :: icon('edit')}"/></a>
+                <form th:if="${isAdmin}" method="post" th:action="@{/instructions/{id}/delete(id=${i.id})}" style="display:inline"
+                      th:attr="data-confirm=${'Видалити інструкцію «' + i.title + '»?'}">
+                  <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Видалити"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${rows.isEmpty()}"><td colspan="5">
+              <div class="empty"><th:block th:replace="~{fragments/ui :: icon('book')}"/>
+                <strong th:text="${total == 0 ? 'Інструкцій поки немає' : 'Нічого не знайдено'}"></strong>
+                <th:block th:text="${total == 0 ? 'Додайте першу інструкцію у формі праворуч.' : 'Змініть пошук або відповідального.'}"/></div>
+            </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <form class="card req-form" id="new" method="post" th:action="@{/instructions}">
+      <input type="hidden" name="id" th:if="${editId != null}" th:value="${editId}">
+      <div class="card-head"><h2 th:text="${editId != null ? 'Редагування інструкції' : 'Нова інструкція'}">Нова інструкція</h2>
+        <a class="btn btn-sm btn-ghost" th:if="${editId != null}" href="/instructions">Скасувати</a></div>
+      <div class="card-body stack">
+        <label class="field"><span>Назва інструкції *</span>
+          <input type="text" name="title" required maxlength="300" placeholder="Напр.: Створення електронного направлення"
+                 th:value="${draft != null ? draft.title : ''}"></label>
+        <label class="field"><span>Посилання на інструкцію *</span>
+          <input type="text" name="url" required maxlength="2000" inputmode="url" placeholder="https://…"
+                 th:value="${draft != null ? draft.url : ''}"></label>
+        <label class="field"><span>Відповідальний за інструкцію *</span>
+          <select name="responsibleId" required>
+            <option value="">— оберіть —</option>
+            <option th:each="u : ${people}" th:value="${u.id}" th:text="${@fmt.person(u)}"
+                    th:selected="${draft != null and draft.responsibleId == '' + u.id}"></option>
+          </select></label>
+        <label class="field"><span>Дата редагування інструкції *</span>
+          <input type="date" name="editedOn" required th:value="${draft != null ? draft.editedOn : today}"></label>
+        <label class="field"><span>До яких технічних вимог ЕСОЗ оновлено</span>
+          <textarea name="esoz" maxlength="2000" placeholder="Напр.: ТВ ЕСОЗ v2.3 від 01.12.2026 — електронні направлення, рецепти"
+                    th:text="${draft != null ? draft.esoz : ''}"></textarea></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon(${editId != null ? 'check' : 'plus'})}"/>
+          <th:block th:text="${editId != null ? 'Зберегти зміни' : 'Додати інструкцію'}"/></button>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

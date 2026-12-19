@@ -146,6 +146,8 @@ public class ManagerNameService {
     public void beforeDelete(AppUser u) {
         jdbc.update("UPDATE interactions SET manager = ? WHERE manager_id = ?", u.getDisplayName(), u.getId());
         for (String t : AUTHOR_TABLES) jdbc.update("UPDATE " + t + " SET created_by = ? WHERE created_by_id = ?", u.getDisplayName(), u.getId());
+        jdbc.update("UPDATE instructions SET responsible_name = ? WHERE responsible_id = ?", u.getDisplayName(), u.getId());
+        jdbc.update("UPDATE instructions SET created_by = ? WHERE created_by_id = ?", u.getDisplayName(), u.getId());
     }
 
     /** Варіант фільтра «Менеджер»: ключ (user:&lt;id&gt; або ім'я без прив'язки) і підпис. */

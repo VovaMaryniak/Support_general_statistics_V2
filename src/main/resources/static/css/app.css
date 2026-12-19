@@ -414,3 +414,22 @@ tr.row-past td { opacity: .6; }
 /* Номер збірки */
 .app-version { margin-top: 10px; font-size: 11px; color: #64748b; text-align: center; opacity: .8; }
 .login-card .app-version, .auth .app-version { color: #94a3b8; }
+
+/* Інструкції МІС */
+.ins-filter input[type=search] { width: 230px; }
+.ins-link { display: inline-flex; align-items: flex-start; gap: 6px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.ins-link:hover span { text-decoration: underline; }
+.ins-link svg { width: 14px; height: 14px; flex: none; margin-top: 3px; }
+.ins-esoz { white-space: pre-line; max-width: 360px; font-size: 13px; }
+.ins-table tr.selected td { background: #eff6ff; }
+.ins-actions form { margin: 0; }
+@media (max-width: 760px) {
+  .ins-filter { width: 100%; }
+  .ins-filter input[type=search] { width: 100%; flex: 1 1 100%; }
+  .ins-esoz { max-width: none; }
+}
+.ins-lbl { display: none; color: var(--muted); font-size: 12px; }
+@media (max-width: 860px) {
+  .ins-lbl { display: inline; }
+  .ins-table td:first-child { padding-right: 96px; }
+}
