@@ -1,5 +1,7 @@
 package ua.supportstats.service;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -8,7 +10,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.springframework.web.util.UriComponentsBuilder;
 
 import ua.supportstats.domain.Source;
 
@@ -86,10 +87,23 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
     }
 
     public String query() {
-        UriComponentsBuilder b = UriComponentsBuilder.newInstance();
-        asParams().forEach(b::queryParam);
-        String s = b.encode().build().getQuery();
-        return s == null ? "" : s;
+        return toQuery(asParams());
+    }
+
+    static String toQuery(Map<String, String> m) {
+        StringBuilder sb = new StringBuilder();
+        m.forEach((k, v) -> {
+            if (!sb.isEmpty()) sb.append('&');
+            sb.append(k).append('=').append(URLEncoder.encode(v, StandardCharsets.UTF_8));
+        });
+        return sb.toString();
+    }
+
+    /** Рядок запиту з заміненим (або доданим) параметром. */
+    public String queryWith(String key, String value) {
+        Map<String, String> m = asParams();
+        m.put(key, value);
+        return toQuery(m);
     }
 
     public boolean hasExtraFilters() {

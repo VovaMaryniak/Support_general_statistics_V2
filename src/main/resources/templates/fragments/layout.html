@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content, scripts)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · Статистика звернень'">Статистика звернень</title>
+  <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><img th:src="@{/favicon.svg}" alt=""><div>Звернення<small>статистика техпідтримки</small></div></div>
+    <nav class="nav">
+      <a th:href="@{/}" th:classappend="${path == '/'} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('home')}"/>Огляд</a>
+      <a th:href="@{/interactions}" th:classappend="${#strings.startsWith(path, '/interactions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('list')}"/>Звернення</a>
+      <a th:href="@{/import}" th:classappend="${#strings.startsWith(path, '/import')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт Excel</a>
+      <th:block th:if="${isAdmin}">
+        <div class="nav-label">Адміністрування</div>
+        <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>
+        <a th:href="@{/users}" th:classappend="${#strings.startsWith(path, '/users')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('users')}"/>Користувачі</a>
+      </th:block>
+    </nav>
+    <div class="sidebar-foot" th:if="${currentUser != null}">
+      <div class="user-box">
+        <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(currentUser.displayName, 0, 1))}">A</div>
+        <div style="min-width:0">
+          <div class="name" th:text="${currentUser.displayName}"></div>
+          <div class="role" th:text="${currentUser.role.label}"></div>
+        </div>
+      </div>
+      <div class="user-actions">
+        <a th:href="@{/profile}">Пароль</a>
+        <form th:action="@{/logout}" method="post" style="flex:1;display:flex"><button type="submit">Вийти</button></form>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar"><button type="button" data-menu-toggle aria-label="Меню"><th:block th:replace="~{fragments/ui :: icon('menu')}"/></button><strong>Звернення</strong></div>
+    <div class="content">
+      <th:block th:replace="~{fragments/ui :: flash}"/>
+      <th:block th:replace="${content}"/>
+    </div>
+  </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+<th:block th:replace="${scripts}"/>
+</body>
+</html>

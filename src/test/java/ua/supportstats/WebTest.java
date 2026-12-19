@@ -1,0 +1,69 @@
+package ua.supportstats;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+import ua.supportstats.domain.CallStatus;
+import ua.supportstats.domain.Source;
+import ua.supportstats.repo.InteractionRepository;
+import ua.supportstats.service.InteractionService;
+
+@AutoConfigureMockMvc
+class WebTest extends IntegrationTestBase {
+    @Autowired MockMvc mvc;
+    @Autowired InteractionService interactions;
+    @Autowired InteractionRepository repo;
+
+    @Test
+    void anonymousIsRedirectedToLogin() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void bootstrapAdminCanLogIn() throws Exception {
+        mvc.perform(formLogin("/login").user("admin").password("test-admin-pass"))
+                .andExpect(authenticated().withUsername("admin"));
+    }
+
+    @Test
+    void pagesRenderForUser() throws Exception {
+        var it = interactions.upsert(Source.BINOTEL, "1", Instant.now(), i -> i.setStatus(CallStatus.ANSWERED)).interaction();
+        for (String url : new String[]{"/", "/interactions", "/interactions?view=nocard", "/interactions/" + it.getId(), "/import", "/profile"}) {
+            mvc.perform(get(url).with(user("u").roles("USER"))).andExpect(status().isOk());
+        }
+        mvc.perform(get("/export.xlsx").with(user("u").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".xlsx")));
+    }
+
+    @Test
+    void adminPagesForbiddenForUser() throws Exception {
+        mvc.perform(get("/users").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/sync").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/users").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/sync").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void fillingCardRemovesCallFromNoCardList() throws Exception {
+        var it = interactions.upsert(Source.BINOTEL, "1", Instant.now(), i -> i.setStatus(CallStatus.ANSWERED)).interaction();
+        mvc.perform(post("/interactions/" + it.getId()).with(user("u").roles("USER")).with(csrf())
+                        .param("question", "Не друкує чек").param("newCategory", "Налаштування"))
+                .andExpect(status().is3xxRedirection());
+        var saved = repo.findById(it.getId()).orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(saved.getQuestion()).isEqualTo("Не друкує чек");
+        org.assertj.core.api.Assertions.assertThat(saved.isCardMissing()).isFalse();
+    }
+}

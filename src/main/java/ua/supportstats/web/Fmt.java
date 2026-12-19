@@ -1,0 +1,76 @@
+package ua.supportstats.web;
+
+import java.text.NumberFormat;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+import org.springframework.stereotype.Component;
+
+import ua.supportstats.config.AppProperties;
+import ua.supportstats.service.Formats;
+import ua.supportstats.service.Phones;
+
+/** Форматування для шаблонів: ${@fmt.dt(...)} тощо. */
+@Component("fmt")
+public class Fmt {
+    private static final DateTimeFormatter DT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("dd.MM HH:mm");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private final ZoneId zone;
+
+    public Fmt(AppProperties props) {
+        this.zone = props.timeZone();
+    }
+
+    public String dt(Instant i) {
+        return i == null ? "" : DT.format(i.atZone(zone));
+    }
+
+    public String date(LocalDate d) {
+        return d == null ? "" : DATE.format(d);
+    }
+
+    /** «сьогодні 14:05», «вчора 09:12» або «18.12 10:00». */
+    public String smart(Instant i) {
+        if (i == null) return "";
+        ZonedDateTime z = i.atZone(zone);
+        LocalDate today = LocalDate.now(zone);
+        if (z.toLocalDate().equals(today)) return "сьогодні " + TIME.format(z);
+        if (z.toLocalDate().equals(today.minusDays(1))) return "вчора " + TIME.format(z);
+        if (z.getYear() == today.getYear()) return SHORT.format(z);
+        return DT.format(z);
+    }
+
+    public String ago(Instant i) {
+        if (i == null) return "ніколи";
+        long min = Duration.between(i, Instant.now()).toMinutes();
+        if (min < 1) return "щойно";
+        if (min < 60) return min + " хв тому";
+        if (min < 24 * 60) return (min / 60) + " год тому";
+        return smart(i);
+    }
+
+    public String phone(String p) {
+        return Phones.pretty(p);
+    }
+
+    public String duration(Integer sec) {
+        return Formats.duration(sec);
+    }
+
+    public String num(Number n) {
+        return n == null ? "0" : NumberFormat.getIntegerInstance(Locale.forLanguageTag("uk")).format(n);
+    }
+
+    public String dec(double d) {
+        NumberFormat f = NumberFormat.getNumberInstance(Locale.forLanguageTag("uk"));
+        f.setMaximumFractionDigits(1);
+        return f.format(d);
+    }
+
+    public long pct(long part, long max) {
+        return max <= 0 ? 0 : Math.round(part * 100.0 / max);
+    }
+}

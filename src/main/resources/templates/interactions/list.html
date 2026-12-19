@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Звернення', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div>
+      <h1>Звернення</h1>
+      <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span></p>
+    </div>
+    <div class="actions">
+      <form method="get" action="/interactions" class="actions">
+        <input type="hidden" th:each="e : ${f.asParams()}" th:if="${e.key != 'q'}" th:name="${e.key}" th:value="${e.value}">
+        <input type="search" name="q" th:value="${f.q}" placeholder="Пошук: клієнт, телефон, питання, ID…" style="width:300px">
+        <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
+      </form>
+      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Excel</a>
+    </div>
+  </div>
+
+  <th:block th:replace="~{fragments/ui :: filters('/interactions')}"/>
+
+  <div class="card">
+    <div class="tabs">
+      <a th:each="t : ${tabs}" class="tab" th:classappend="${f.view == t[0]} ? 'active'"
+         th:href="${'/interactions?' + f.queryWith('view', t[0])}">
+        <th:block th:text="${t[1]}"/>
+        <span class="badge" th:classappend="${t[0] == 'nocard' and counts[t[0]] > 0} ? 'warn' : (${t[0] == 'missed' and counts[t[0]] > 0} ? 'danger')"
+              th:text="${@fmt.num(counts[t[0]])}"></span>
+      </a>
+    </div>
+    <div class="alert info" style="margin:14px 16px 0" th:if="${f.view == 'nocard' and page.totalElements > 0}">
+      <th:block th:replace="~{fragments/ui :: icon('edit')}"/>
+      <span>Відкрийте дзвінок і заповніть питання та категорію. Кнопка «Зберегти і до наступного» одразу відкриє наступний дзвінок без картки.</span>
+    </div>
+    <div class="alert info" style="margin:14px 16px 0" th:if="${!#strings.isEmpty(f.q)}">
+      <th:block th:replace="~{fragments/ui :: icon('search')}"/>
+      <span>Результати пошуку «<strong th:text="${f.q}"></strong>» · <a th:href="${'/interactions?' + f.queryWith('q', '')}">скинути пошук</a></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Час</th><th>Джерело</th><th>Клієнт</th><th>Питання</th><th>Категорія</th><th>Менеджер</th><th>Статус</th></tr></thead>
+        <tbody>
+        <tr th:each="it : ${page.content}" class="clickable"
+            th:attr="data-href=@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}">
+          <td class="nowrap"><div class="cell-main" th:text="${@fmt.smart(it.createdAt)}"></div>
+            <div class="cell-sub" th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec)}"></div></td>
+          <td><th:block th:replace="~{fragments/ui :: source(${it.source})}"/>
+            <div class="cell-sub" th:text="${it.chatId}"></div></td>
+          <td>
+            <div class="cell-main" th:text="${#strings.isEmpty(it.customerName) ? (#strings.isEmpty(it.customerPhone) ? '—' : @fmt.phone(it.customerPhone)) : it.customerName}"></div>
+            <div class="cell-sub"><th:block th:text="${it.customerOrg}"/><th:block th:if="${!#strings.isEmpty(it.customerName) and !#strings.isEmpty(it.customerPhone)}" th:text="${(#strings.isEmpty(it.customerOrg) ? '' : ' · ') + @fmt.phone(it.customerPhone)}"/></div>
+          </td>
+          <td><div class="truncate" th:text="${#strings.isEmpty(it.question)} ? '—' : ${it.question}" th:title="${it.question}"></div></td>
+          <td><span th:if="${it.category != null}" class="badge blue" th:text="${it.category.name}"></span><span th:if="${it.category == null}" class="muted">—</span></td>
+          <td th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></td>
+          <td><th:block th:replace="~{fragments/ui :: status(${it})}"/></td>
+        </tr>
+        <tr th:if="${page.content.isEmpty()}"><td colspan="7">
+          <div class="empty"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/><strong>Нічого не знайдено</strong>Спробуйте інший період або скиньте фільтри.</div>
+        </td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" th:if="${page.totalElements > 0}">
+      <span class="muted">Показано <th:block th:text="${page.number * page.size + 1}"/>–<th:block th:text="${page.number * page.size + page.numberOfElements}"/>
+        з <th:block th:text="${@fmt.num(page.totalElements)}"/></span>
+      <div class="actions">
+        <a class="btn btn-sm" th:if="${page.hasPrevious()}" th:href="${'/interactions?' + f.query() + '&page=' + (page.number - 1)}">← Попередні</a>
+        <span class="muted small">Сторінка <th:block th:text="${page.number + 1}"/> з <th:block th:text="${page.totalPages}"/></span>
+        <a class="btn btn-sm" th:if="${page.hasNext()}" th:href="${'/interactions?' + f.query() + '&page=' + (page.number + 1)}">Наступні →</a>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -38,6 +38,10 @@ public class InteractionQueryService {
         return page;
     }
 
+    public long count(Filters f) {
+        return repo.count(spec(f));
+    }
+
     public Specification<Interaction> spec(Filters f) {
         return (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();

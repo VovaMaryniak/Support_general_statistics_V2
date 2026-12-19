@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Огляд', ~{::section}, ~{::script})}">
+<body>
+<section>
+  <div class="page-head">
+    <div>
+      <h1>Огляд звернень</h1>
+      <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span>
+        · <span th:text="${f.days()}"></span> дн.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" th:href="${'/interactions?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('list')}"/>Список звернень</a>
+      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт в Excel</a>
+    </div>
+  </div>
+
+  <th:block th:replace="~{fragments/ui :: filters('/')}"/>
+
+  <div class="grid grid-4 mb">
+    <a class="card kpi" th:href="${'/interactions?' + f.withView('counted').query()}">
+      <div class="label"><span class="icon blue"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/></span>Звернень за період</div>
+      <div class="value" th:text="${@fmt.num(s.total)}">0</div>
+      <div class="foot">
+        <th:block th:if="${s.changePercent() != null}">
+          <span class="trend" th:classappend="${s.changePercent() >= 0} ? 'up' : 'down'"
+                th:text="${(s.changePercent() >= 0 ? '▲ +' : '▼ ') + s.changePercent() + '%'}"></span>
+          до попереднього періоду (<span th:text="${@fmt.num(s.previousTotal)}"></span>)
+        </th:block>
+        <th:block th:if="${s.changePercent() == null}">немає даних для порівняння</th:block>
+      </div>
+    </a>
+    <div class="card kpi">
+      <div class="label"><span class="icon green"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/></span>Середньо на день</div>
+      <div class="value" th:text="${@fmt.dec(s.avgPerDay)}">0</div>
+      <div class="foot">за <span th:text="${f.days()}"></span> дн.</div>
+    </div>
+    <a class="card kpi" th:classappend="${s.missed > 0} ? 'attention'" th:href="${'/interactions?' + f.withView('missed').query()}">
+      <div class="label"><span class="icon red"><th:block th:replace="~{fragments/ui :: icon('phone-missed')}"/></span>Пропущені дзвінки</div>
+      <div class="value" th:text="${@fmt.num(s.missed)}">0</div>
+      <div class="foot">не входять у кількість звернень</div>
+    </a>
+    <a class="card kpi" th:classappend="${s.withoutCard > 0} ? 'attention'" th:href="${'/interactions?' + f.withView('nocard').query()}">
+      <div class="label"><span class="icon amber"><th:block th:replace="~{fragments/ui :: icon('edit')}"/></span>Дзвінки без картки</div>
+      <div class="value" th:text="${@fmt.num(s.withoutCard)}">0</div>
+      <div class="foot" th:text="${s.withoutCard > 0} ? 'натисніть, щоб заповнити' : 'усі картки заповнені'"></div>
+    </a>
+  </div>
+
+  <div class="card mb">
+    <div class="card-head"><h2>Динаміка по днях</h2><span class="muted small">стовпці — звернення за джерелами, лінія — пропущені дзвінки</span></div>
+    <div class="card-body"><div class="chart-box"><canvas id="daily"></canvas></div></div>
+  </div>
+
+  <div class="grid grid-2 mb">
+    <div class="card">
+      <div class="card-head"><h2>За джерелом</h2></div>
+      <div class="card-body">
+        <div th:if="${s.bySource.isEmpty()}" class="empty"><strong>Немає даних за період</strong></div>
+        <div th:unless="${s.bySource.isEmpty()}" style="display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center">
+          <div class="chart-box sm" style="height:200px"><canvas id="bySource"></canvas></div>
+          <div class="legend">
+            <a class="legend-item" th:each="r : ${s.bySource}" th:href="${'/?' + f.queryWith('source', r.sub)}" style="color:inherit">
+              <span class="sw" th:style="|background:${r.color}|"></span><span th:text="${r.label}"></span>
+              <span class="v"><th:block th:text="${@fmt.num(r.n)}"/> <span class="muted small" th:text="${'(' + @fmt.pct(r.n, s.total) + '%)'}"></span></span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Топ категорій</h2></div>
+      <div class="card-body">
+        <div th:if="${s.byCategory.isEmpty()}" class="empty"><strong>Немає даних за період</strong></div>
+        <div class="bars">
+          <a class="bar-row" th:each="r : ${s.byCategory}" th:href="${'/?' + f.queryWith('category', r.sub)}" style="color:inherit">
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label)} ? 'Без категорії' : ${r.label}"></span>
+            <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxCategory())}%;${#strings.isEmpty(r.label) ? 'background:#94a3b8' : ''}|"></span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1 mb">
+    <div class="card">
+      <div class="card-head"><h2>За каналом і чатом</h2></div>
+      <div class="card-body" style="padding:12px 0 0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Джерело</th><th>Канал</th><th>Чат / черга / лінія</th><th class="r">Звернень</th><th class="r">Частка</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${s.byChannelChat}">
+              <td><span class="badge" th:style="|background:${r.color}14;color:${r.color}|"><span class="dot"></span><th:block th:text="${r.extra}"/></span></td>
+              <td th:text="${#strings.isEmpty(r.label)} ? '—' : ${r.label}"></td>
+              <td th:text="${#strings.isEmpty(r.sub)} ? '—' : ${r.sub}"></td>
+              <td class="r num" th:text="${@fmt.num(r.n)}"></td>
+              <td class="r num muted" th:text="${@fmt.pct(r.n, s.total) + '%'}"></td>
+            </tr>
+            <tr th:if="${s.byChannelChat.isEmpty()}"><td colspan="5"><div class="empty"><strong>Немає даних за період</strong></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>За менеджером</h2></div>
+      <div class="card-body">
+        <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Немає даних</strong></div>
+        <div class="bars">
+          <a class="bar-row" th:each="r : ${s.byManager}" th:href="${'/?' + f.queryWith('manager', r.label)}" style="color:inherit">
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label)} ? 'Не вказано' : ${r.label}"></span>
+            <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:#16a34a|"></span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1 mb">
+    <div class="card">
+      <div class="card-head">
+        <h2>Дзвінки без заповненої картки</h2>
+        <a class="btn btn-sm" th:if="${s.withoutCard > 0}" th:href="${'/interactions?' + f.withView('nocard').query()}">Усі (<th:block th:text="${s.withoutCard}"/>)</a>
+      </div>
+      <div class="card-body" style="padding:12px 0 0">
+        <div th:if="${noCard.isEmpty()}" class="empty"><th:block th:replace="~{fragments/ui :: icon('check')}"/><strong>Усі картки заповнені</strong>Нових дзвінків, що потребують опису, немає.</div>
+        <div class="table-wrap" th:unless="${noCard.isEmpty()}">
+          <table>
+            <thead><tr><th>Час</th><th>Клієнт</th><th>Менеджер</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="it : ${noCard}" class="clickable" th:attr="data-href=@{/interactions/{id}(id=${it.id},back='/')}">
+              <td class="nowrap" th:text="${@fmt.smart(it.createdAt)}"></td>
+              <td>
+                <div class="cell-main" th:text="${#strings.isEmpty(it.customerName)} ? ${@fmt.phone(it.customerPhone)} : ${it.customerName}"></div>
+                <div class="cell-sub"><th:block th:text="${it.customerOrg}"/><th:block th:if="${!#strings.isEmpty(it.customerName)}" th:text="${' · ' + @fmt.phone(it.customerPhone)}"/></div>
+              </td>
+              <td th:text="${it.manager}"></td>
+              <td class="r"><a class="btn btn-sm btn-primary" th:href="@{/interactions/{id}(id=${it.id},back='/')}">Заповнити</a></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>По місяцях</h2></div>
+      <div class="card-body" style="padding:12px 0 0">
+        <table>
+          <tbody>
+          <tr th:each="r : ${s.monthly}"><td th:text="${r.label}"></td><td class="r num" th:text="${@fmt.num(r.n)}"></td></tr>
+          <tr th:if="${s.monthly.isEmpty()}"><td><div class="empty"><strong>Немає даних</strong></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="muted small" style="display:flex;gap:18px;flex-wrap:wrap">
+    <span><strong>Остання синхронізація:</strong></span>
+    <span th:if="${lastSyncs.isEmpty()}">ще не запускалась (джерела підключаються в налаштуваннях)</span>
+    <span th:each="e : ${lastSyncs}">
+      <th:block th:text="${e.key + ': ' + @fmt.ago(e.value.startedAt)}"/>
+      <span th:if="${e.value.status.name() == 'ERROR'}" class="badge danger" th:title="${e.value.error}">помилка</span>
+    </span>
+  </div>
+</section>
+
+<script th:src="@{/js/chart.umd.min.js}"></script>
+<script id="chart-data" type="application/json" th:utext="${chartJson}"></script>
+<script>
+  (function () {
+    const D = JSON.parse(document.getElementById('chart-data').textContent);
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.color = '#64748b';
+    const fmtDay = (d) => d.slice(8, 10) + '.' + d.slice(5, 7);
+    new Chart(document.getElementById('daily'), {
+      type: 'bar',
+      data: {
+        labels: D.labels.map(fmtDay),
+        datasets: [
+          ...D.series.map((s) => ({ label: s.label, data: s.data, backgroundColor: s.color, borderRadius: 3, stack: 'a', maxBarThickness: 36 })),
+          { type: 'line', label: 'Пропущені дзвінки', data: D.missed, borderColor: '#dc2626', backgroundColor: '#dc2626',
+            borderWidth: 2, pointRadius: 2, tension: .3, order: -1 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                   tooltip: { callbacks: { footer: (items) => 'Разом звернень: ' + items.filter(i => i.dataset.stack === 'a').reduce((a, i) => a + i.raw, 0) } } },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } },
+      },
+    });
+    const src = document.getElementById('bySource');
+    if (src) new Chart(src, {
+      type: 'doughnut',
+      data: { labels: D.bySource.map(r => r.label), datasets: [{ data: D.bySource.map(r => r.n), backgroundColor: D.bySource.map(r => r.color), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } },
+    });
+  })();
+</script>
+</body>
+</html>

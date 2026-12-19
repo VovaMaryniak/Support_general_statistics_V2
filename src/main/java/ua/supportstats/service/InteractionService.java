@@ -51,6 +51,7 @@ public class InteractionService {
         return new UpsertResult(repo.save(it), true);
     }
 
+    @Transactional
     public UpsertResult upsert(Source source, String externalId, java.time.Instant createdAt,
                                Consumer<Interaction> sourceFields) {
         return upsert(source, externalId, createdAt, sourceFields, null, false);

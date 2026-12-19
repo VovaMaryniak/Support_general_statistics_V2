@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Користувачі', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div><h1>Користувачі</h1><p>Хто має доступ до системи. Адміністратори також керують користувачами та синхронізацією.</p></div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Користувач</th><th>Роль</th><th>Статус</th><th>Останній вхід</th><th></th></tr></thead>
+          <tbody>
+          <th:block th:each="u : ${users}">
+          <tr>
+            <td><div style="display:flex;gap:10px;align-items:center">
+              <div class="avatar" style="background:#e2e8f0;color:#334155" th:text="${#strings.toUpperCase(#strings.substring(u.displayName, 0, 1))}"></div>
+              <div><div class="cell-main" th:text="${u.displayName}"></div><div class="cell-sub" th:text="${u.username}"></div></div></div></td>
+            <td><span class="badge" th:classappend="${u.role.name() == 'ADMIN'} ? 'blue'" th:text="${u.role.label}"></span></td>
+            <td><span th:if="${u.enabled}" class="badge ok"><span class="dot"></span>Активний</span>
+              <span th:unless="${u.enabled}" class="badge"><span class="dot"></span>Вимкнений</span></td>
+            <td class="muted nowrap" th:text="${@fmt.ago(u.lastLoginAt)}"></td>
+            <td class="r">
+              <details class="more"><summary class="btn btn-sm">Змінити</summary>
+                <div class="card card-pad" style="position:absolute;right:28px;z-index:5;width:320px;text-align:left">
+                  <form method="post" th:action="@{/users/{id}(id=${u.id})}" style="display:flex;flex-direction:column;gap:10px">
+                    <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" th:value="${u.fullName}"></label>
+                    <label class="field"><span>Роль</span><select name="role">
+                      <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label}" th:selected="${u.role == r}"></option></select></label>
+                    <label class="check"><input type="checkbox" name="enabled" value="true" th:checked="${u.enabled}"> Доступ дозволено</label>
+                    <button class="btn btn-primary btn-sm" type="submit">Зберегти</button>
+                  </form>
+                  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+                  <form method="post" th:action="@{/users/{id}/password(id=${u.id})}" style="display:flex;flex-direction:column;gap:10px">
+                    <label class="field"><span>Новий пароль</span><input type="password" name="password" th:minlength="${minPassword}" required autocomplete="new-password"></label>
+                    <button class="btn btn-sm" type="submit">Встановити пароль</button>
+                  </form>
+                </div>
+              </details>
+            </td>
+          </tr>
+          </th:block>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <form class="card" method="post" action="/users">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <div class="card-head"><h2>Додати користувача</h2></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+        <label class="field"><span>Логін</span><input type="text" name="username" required pattern="[A-Za-z0-9._@\-]{3,100}" placeholder="наприклад, olena.koval"></label>
+        <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" placeholder="Олена Коваль"></label>
+        <label class="field"><span>Пароль</span><input type="password" name="password" required th:minlength="${minPassword}" autocomplete="new-password">
+          <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Користувач зможе змінити його сам.'}"></span></label>
+        <label class="field"><span>Роль</span><select name="role">
+          <option value="USER" selected>Користувач — перегляд і заповнення карток</option>
+          <option value="ADMIN">Адміністратор — ще й користувачі та синхронізація</option></select></label>
+        <button class="btn btn-primary" type="submit">Додати</button>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

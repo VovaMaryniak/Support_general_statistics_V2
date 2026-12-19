@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Імпорт Excel', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div><h1>Імпорт Excel із дзвінками</h1>
+      <p>Завантажте журнал дзвінків, щоб перенести історію в систему. Повторне завантаження того самого файлу не створить дублів.</p></div>
+    <div class="actions"><a class="btn" href="/import/template.xlsx"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Шаблон файлу</a></div>
+  </div>
+
+  <div class="alert err" th:if="${error}"><th:block th:replace="~{fragments/ui :: icon('alert')}"/><span th:text="${error}"></span></div>
+
+  <div class="card mb" th:if="${result}">
+    <div class="card-head"><h2>Результат імпорту <span class="muted" th:text="${'«' + fileName + '»'}"></span></h2></div>
+    <div class="card-body">
+      <div class="grid grid-4" style="margin-bottom:12px">
+        <div class="card kpi"><div class="label">Додано нових</div><div class="value" style="color:var(--ok)" th:text="${result.created}"></div></div>
+        <div class="card kpi"><div class="label">Вже були в системі</div><div class="value" th:text="${result.updated}"></div></div>
+        <div class="card kpi" th:classappend="${result.skipped > 0} ? 'attention'"><div class="label">Пропущено рядків</div><div class="value" th:text="${result.skipped}"></div></div>
+        <div class="card kpi" style="display:flex;align-items:center;justify-content:center"><a class="btn btn-primary" href="/interactions?source=EXCEL&from=2000-01-01">Переглянути звернення</a></div>
+      </div>
+      <details class="more" th:if="${!result.errors.isEmpty()}" open>
+        <summary>Проблемні рядки (<th:block th:text="${result.errors.size()}"/>)</summary>
+        <ul style="margin:0;padding-left:18px;max-height:260px;overflow:auto">
+          <li th:each="e, st : ${result.errors}" th:if="${st.index < 200}" th:text="${e}"></li>
+        </ul>
+      </details>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <form class="card card-pad" method="post" action="/import" enctype="multipart/form-data">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <label class="dropzone">
+        <input type="file" name="file" accept=".xlsx,.xls" required>
+        <th:block th:replace="~{fragments/ui :: icon('file')}"/>
+        <strong>Перетягніть файл сюди або натисніть, щоб вибрати</strong>
+        <span class="muted">Excel (.xlsx, .xls), до 20 МБ</span>
+        <div class="file-name"></div>
+      </label>
+      <div class="filter-row" style="margin-top:16px">
+        <label class="field"><span>Дата для рядків без дати (необов'язково)</span><input type="date" name="defaultDate"></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпортувати</button>
+      </div>
+    </form>
+    <div class="card">
+      <div class="card-head"><h2>Які колонки розпізнаються</h2></div>
+      <div class="card-body">
+        <p class="muted" style="margin-top:0">Порядок колонок не важливий — система шукає їх за назвою в рядку заголовків.</p>
+        <dl class="props" style="grid-template-columns:120px 1fr">
+          <dt>Дата</dt><dd>дата, дата дзвінка, дата звернення</dd>
+          <dt>Час</dt><dd>час (необов'язково)</dd>
+          <dt>Заклад</dt><dd>заклад, організація, клієнт</dd>
+          <dt>Посада</dt><dd>посада</dd>
+          <dt>ПІБ</dt><dd>ПІБ, контактна особа</dd>
+          <dt>Телефон</dt><dd>номер телефону, телефон</dd>
+          <dt>Менеджер</dt><dd>менеджер, співробітник</dd>
+          <dt>Питання</dt><dd>питання, суть звернення</dd>
+          <dt>Категорія</dt><dd>категорія, тема</dd>
+          <dt>Коментар</dt><dd>коментар, примітка</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

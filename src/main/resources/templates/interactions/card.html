@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Звернення', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div>
+      <a class="btn btn-ghost btn-sm" th:href="${#strings.isEmpty(back)} ? '/interactions' : ${back}" style="margin-bottom:8px;padding-left:4px">
+        <th:block th:replace="~{fragments/ui :: icon('back')}"/>Назад до списку</a>
+      <h1 th:text="${it.source.name() == 'BINOTEL' or it.source.name() == 'EXCEL'} ? 'Дзвінок' : 'Звернення'">Звернення</h1>
+      <p><th:block th:text="${@fmt.dt(it.createdAt)}"/> · <th:block th:replace="~{fragments/ui :: source(${it.source})}"/>
+        <th:block th:replace="~{fragments/ui :: status(${it})}"/></p>
+    </div>
+    <div class="actions" th:if="${!#strings.isEmpty(it.url)}">
+      <a class="btn" th:href="${it.url}" target="_blank" rel="noopener"><th:block th:replace="~{fragments/ui :: icon('external')}"/>Відкрити в джерелі</a>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <form class="card" method="post" th:action="@{/interactions/{id}(id=${it.id})}">
+      <input type="hidden" name="back" th:value="${back}">
+      <div class="card-head"><h2>Картка звернення</h2>
+        <span class="muted small" th:if="${it.cardMissing}">Заповніть питання і категорію</span></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <label class="field full"><span>Питання клієнта</span>
+            <textarea name="question" placeholder="Коротко: з чим звернувся клієнт" th:text="${it.question}" th:autofocus="${it.cardMissing}"></textarea></label>
+          <label class="field"><span>Категорія</span>
+            <select name="categoryId">
+              <option value="">— не вибрано —</option>
+              <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                      th:selected="${it.category != null and it.category.id == c.id}"></option>
+            </select></label>
+          <label class="field"><span>…або нова категорія</span>
+            <input type="text" name="newCategory" placeholder="Назва нової категорії"></label>
+          <label class="field full"><span>Коментар</span>
+            <textarea name="comment" style="min-height:70px" placeholder="Що зроблено, домовленості" th:text="${it.comment}"></textarea></label>
+          <label class="field"><span>ПІБ клієнта</span><input type="text" name="customerName" th:value="${it.customerName}"></label>
+          <label class="field"><span>Посада</span><input type="text" name="customerPosition" th:value="${it.customerPosition}"></label>
+          <label class="field full"><span>Заклад</span><input type="text" name="customerOrg" th:value="${it.customerOrg}"></label>
+        </div>
+        <div class="hint" style="margin-top:10px" th:if="${it.source.name() == 'BINOTEL'}">ПІБ, посада і заклад підставляються автоматично з попередніх звернень з цього номера.</div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Зберегти</button>
+          <button class="btn" type="submit" name="next" value="1" th:if="${it.source.name() == 'BINOTEL'}">Зберегти і до наступного без картки →</button>
+          <a class="btn btn-ghost" th:href="${#strings.isEmpty(back)} ? '/interactions' : ${back}">Скасувати</a>
+        </div>
+      </div>
+    </form>
+
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <div class="card-head"><h2>Деталі</h2></div>
+        <div class="card-body">
+          <dl class="props">
+            <dt>Телефон</dt><dd th:text="${#strings.isEmpty(it.customerPhone)} ? '—' : ${@fmt.phone(it.customerPhone)}"></dd>
+            <dt>Менеджер</dt><dd th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></dd>
+            <dt>Канал</dt><dd th:text="${#strings.isEmpty(it.channel)} ? '—' : ${it.channel}"></dd>
+            <dt>Чат / лінія</dt><dd th:text="${#strings.isEmpty(it.chatId)} ? '—' : ${it.chatId}"></dd>
+            <th:block th:if="${it.durationSec != null}"><dt>Тривалість</dt><dd th:text="${it.durationSec == 0 ? '—' : @fmt.duration(it.durationSec)}"></dd></th:block>
+            <dt>Напрям</dt><dd th:text="${it.direction.label}"></dd>
+            <dt>ID у джерелі</dt><dd class="small" th:text="${it.externalId}"></dd>
+          </dl>
+          <div th:if="${!#strings.isEmpty(it.rawText)}" style="margin-top:14px">
+            <div class="muted small" style="margin-bottom:6px">Текст звернення</div>
+            <div style="white-space:pre-wrap;background:var(--surface-2);border-radius:8px;padding:10px 12px" th:text="${it.rawText}"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" th:if="${!history.isEmpty()}">
+        <div class="card-head"><h2>Попередні звернення з цього номера</h2></div>
+        <div class="card-body" style="padding:10px 0 0">
+          <table><tbody>
+          <tr th:each="h : ${history}" class="clickable" th:attr="data-href=@{/interactions/{id}(id=${h.id},back=${back})}">
+            <td class="nowrap small" th:text="${@fmt.smart(h.createdAt)}"></td>
+            <td><div class="truncate" style="max-width:200px" th:text="${#strings.isEmpty(h.question)} ? '—' : ${h.question}"></div>
+              <div class="cell-sub" th:text="${h.category != null} ? ${h.category.name} : ''"></div></td>
+          </tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,129 @@
+package ua.supportstats.web;
+
+import java.time.ZoneId;
+import java.util.Map;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import ua.supportstats.config.AppProperties;
+import ua.supportstats.domain.Category;
+import ua.supportstats.domain.Interaction;
+import ua.supportstats.repo.CategoryRepository;
+import ua.supportstats.repo.InteractionRepository;
+import ua.supportstats.service.Filters;
+import ua.supportstats.service.InteractionQueryService;
+
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+
+@Controller
+@RequestMapping("/interactions")
+public class InteractionController {
+    static final int PAGE_SIZE = 50;
+
+    private final InteractionQueryService query;
+    private final InteractionRepository repo;
+    private final CategoryRepository categories;
+    private final ZoneId zone;
+
+    public InteractionController(InteractionQueryService query, InteractionRepository repo,
+                                 CategoryRepository categories, AppProperties props) {
+        this.query = query;
+        this.repo = repo;
+        this.categories = categories;
+        this.zone = props.timeZone();
+    }
+
+    @GetMapping
+    public String list(@RequestParam Map<String, String> params, @RequestParam(defaultValue = "0") int page, Model model) {
+        Filters f = Filters.of(params, zone);
+        Page<Interaction> result = query.page(f, PageRequest.of(Math.max(page, 0), PAGE_SIZE,
+                Sort.by(Sort.Direction.DESC, "createdAt")));
+        model.addAttribute("f", f);
+        model.addAttribute("page", result);
+        model.addAttribute("presets", Presets.build(f, zone));
+        model.addAttribute("tabs", new String[][]{
+                {"", "Усі"}, {"counted", "Враховані"}, {"missed", "Пропущені дзвінки"}, {"nocard", "Без картки"}});
+        model.addAttribute("counts", Map.of(
+                "", query.count(f.withView("")), "counted", query.count(f.withView("counted")),
+                "missed", query.count(f.withView("missed")), "nocard", query.count(f.withView("nocard"))));
+        DashboardController.addFilterOptions(model, repo, categories);
+        return "interactions/list";
+    }
+
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    public String card(@PathVariable long id, @RequestParam(defaultValue = "") String back, Model model) {
+        Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        if (it.getCategory() != null) it.getCategory().getName();
+        model.addAttribute("it", it);
+        model.addAttribute("back", safeBack(back));
+        model.addAttribute("categories", categories.findByActiveTrueOrderByName());
+        var history = repo.findAll(
+                (root, q, cb) -> it.getCustomerPhone().isBlank() ? cb.disjunction()
+                        : cb.and(cb.equal(root.get("customerPhone"), it.getCustomerPhone()), cb.notEqual(root.get("id"), it.getId())),
+                PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+        history.forEach(h -> { if (h.getCategory() != null) h.getCategory().getName(); });
+        model.addAttribute("history", history);
+        return "interactions/card";
+    }
+
+    @PostMapping("/{id}")
+    @Transactional
+    public String save(@PathVariable long id,
+                       @RequestParam(defaultValue = "") String question,
+                       @RequestParam(defaultValue = "") String categoryId,
+                       @RequestParam(defaultValue = "") String newCategory,
+                       @RequestParam(defaultValue = "") String comment,
+                       @RequestParam(defaultValue = "") String customerName,
+                       @RequestParam(defaultValue = "") String customerOrg,
+                       @RequestParam(defaultValue = "") String customerPosition,
+                       @RequestParam(defaultValue = "") String back,
+                       @RequestParam(defaultValue = "") String next,
+                       RedirectAttributes flash) {
+        Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        it.setQuestion(question.strip());
+        it.setComment(comment.strip());
+        it.setCustomerName(customerName.strip());
+        it.setCustomerOrg(customerOrg.strip());
+        it.setCustomerPosition(customerPosition.strip());
+        Category category = null;
+        if (!newCategory.isBlank()) {
+            category = categories.findByNameIgnoreCase(newCategory.strip())
+                    .orElseGet(() -> categories.save(new Category(newCategory.strip())));
+        } else if (!categoryId.isBlank()) {
+            category = categories.findById(Long.parseLong(categoryId)).orElse(null);
+        }
+        it.setCategory(category);
+        repo.flush();
+        flash.addFlashAttribute("success", "Картку збережено");
+
+        if (!next.isBlank()) {
+            var nextCall = query.page(Filters.of(Map.of("from", "2000-01-01"), zone).withView("nocard"),
+                    PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt")));
+            if (nextCall.hasContent()) {
+                return "redirect:/interactions/" + nextCall.getContent().get(0).getId() + "?back=" + urlEncode(safeBack(back));
+            }
+            flash.addFlashAttribute("success", "Картку збережено. Дзвінків без картки більше немає 🎉");
+        }
+        String b = safeBack(back);
+        return "redirect:" + (b.isEmpty() ? "/interactions?view=nocard" : b);
+    }
+
+    /** Дозволяємо повертатися лише на внутрішні сторінки. */
+    static String safeBack(String back) {
+        if (back == null || back.isBlank()) return "";
+        return back.startsWith("/") && !back.startsWith("//") ? back : "";
+    }
+
+    static String urlEncode(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
+    }
+}
