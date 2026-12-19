@@ -64,7 +64,7 @@ public class BaRequestController {
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
 
         Map<String, String> base = new LinkedHashMap<>();
-        if (admin && !manager.isBlank()) base.put("manager", manager);
+        if (!manager.isBlank()) base.put("manager", manager);
         if (!q.isBlank()) base.put("q", q.strip());
 
         model.addAttribute("page", result);
@@ -77,7 +77,7 @@ public class BaRequestController {
         model.addAttribute("base", query(base));
         model.addAttribute("current", query(with(base, "status", st == null ? "" : st.name())));
         model.addAttribute("me", me);
-        if (admin) model.addAttribute("managers", service.managers());
+        model.addAttribute("managers", service.managers());
         return "requests/index";
     }
 
@@ -95,10 +95,12 @@ public class BaRequestController {
                 .body(body);
     }
 
-    /** Менеджер бачить лише свої запити; адміністратор — усі або вибраного менеджера. */
+    /**
+     * Запити всіх менеджерів відділу бачать усі (можна вибрати менеджера або «Лише мої»).
+     * Змінювати запит може лише менеджер, який його зафіксував, або керівник відділу.
+     */
     private static BaRequestService.Query query(AppUser me, boolean admin, BaRequest.Status st, String manager, String q) {
-        Long managerId = me.getId();
-        if (admin) managerId = manager.isBlank() ? null : (manager.equals("me") ? me.getId() : parseLong(manager));
+        Long managerId = manager.isBlank() ? null : (manager.equals("me") ? me.getId() : parseLong(manager));
         return new BaRequestService.Query(managerId, st, q);
     }
 

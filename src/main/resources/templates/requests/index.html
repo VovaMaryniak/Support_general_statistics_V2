@@ -6,11 +6,11 @@
     <div>
       <h1>Запити на обговорення з бізнес-аналітиками</h1>
       <p th:if="${isAdmin}">Запити від закладів, які менеджери передають на обговорення з БА. Ви бачите запити всіх менеджерів.</p>
-      <p th:unless="${isAdmin}">Ваші запити від закладів на обговорення з БА. Після обговорення позначте, чи запит прийнято.</p>
+      <p th:unless="${isAdmin}">Запити від закладів на обговорення з БА від усіх менеджерів відділу. Змінювати можна лише власні запити.</p>
     </div>
     <form method="get" action="/requests" class="actions">
       <input type="hidden" name="status" th:if="${status != null}" th:value="${status.name()}">
-      <select name="manager" th:if="${isAdmin}" onchange="this.form.requestSubmit()" aria-label="Менеджер">
+      <select name="manager" onchange="this.form.requestSubmit()" aria-label="Менеджер">
         <option value="" th:selected="${#strings.isEmpty(manager)}">Усі менеджери</option>
         <option value="me" th:selected="${manager == 'me'}">Лише мої</option>
         <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}" th:selected="${manager == '' + m.id}"></option>
@@ -52,6 +52,7 @@
                   <span>Зафіксував(-ла): <strong th:text="${#strings.isEmpty(r.managerName) ? '—' : r.managerName}"></strong>
                     <span class="muted" th:if="${r.managerDeleted}">(користувача видалено)</span></span></span>
                 <span class="muted" th:text="${@fmt.dt(r.createdAt)}"></span>
+                <span class="badge blue" th:if="${!isAdmin and r.isOwnedBy(me)}">Ваш запит</span>
               </div>
             </div>
             <span class="badge" th:classappend="${r.status.css}"><span class="dot"></span><th:block th:text="${r.status.label}"/></span>

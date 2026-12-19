@@ -23,7 +23,7 @@ import ua.supportstats.repo.BaRequestRepository;
  */
 @Service
 public class BaRequestService {
-    /** Фільтр списку: managerId == null — усі менеджери (лише для адміна). */
+    /** Фільтр списку: managerId == null — запити всіх менеджерів. */
     public record Query(Long managerId, BaRequest.Status status, String q) {
     }
 

@@ -69,7 +69,7 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
     }
 
     @Test
-    void managerWorksWithOwnRequestsOnly() throws Exception {
+    void managersSeeAllRequestsButChangeOnlyOwn() throws Exception {
         users.create("mgr.one", "Катерина Вітик", "password123", AppUser.Role.USER);
         users.create("mgr.two", "Марія Пиндик", "password123", AppUser.Role.USER);
         var one = user("mgr.one").roles("USER");
@@ -86,7 +86,12 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
 
         mvc.perform(get("/requests").with(one)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Додати звіт по відвідуваннях")));
+        // інший менеджер відділу бачить запит, але без кнопок зміни
         mvc.perform(get("/requests").with(two)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Додати звіт по відвідуваннях")))
+                .andExpect(content().string(containsString("Катерина Вітик")))
+                .andExpect(content().string(not(containsString("/requests/" + r.getId() + "/status"))));
+        mvc.perform(get("/requests?manager=me").with(two)).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Додати звіт по відвідуваннях"))));
         mvc.perform(post("/requests/" + r.getId() + "/status").with(two).with(csrf()).param("status", "REJECTED"))
                 .andExpect(flash().attribute("error", containsString("власні")));
@@ -108,10 +113,10 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
         // Менеджер бачить, хто зафіксував запит
         mvc.perform(get("/requests").with(one)).andExpect(content().string(containsString("Зафіксував(-ла)")));
 
-        // Excel: менеджер отримує лише свої запити, адміністратор — усі
+        // Excel: «Лише мої» — свої запити, без фільтра — усі
         mvc.perform(post("/requests").with(two).with(csrf()).param("establishment", "Амбулаторія с. Зелене").param("text", "Друк направлень"))
                 .andExpect(status().is3xxRedirection());
-        var xlsOne = mvc.perform(get("/requests/export.xlsx").with(one)).andExpect(status().isOk())
+        var xlsOne = mvc.perform(get("/requests/export.xlsx?manager=me").with(one)).andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString(".xlsx"))).andReturn().getResponse().getContentAsByteArray();
         try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsOne))) {
             var sh = wb.getSheet("Запити");
