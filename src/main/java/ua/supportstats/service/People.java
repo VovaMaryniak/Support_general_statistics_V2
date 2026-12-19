@@ -35,9 +35,10 @@ public class People {
     }
 
     /**
-     * Користувач за текстом з файлу: логін, підпис «ПІБ (логін)» або ПІБ, якщо таке ПІБ лише в одного.
+     * Користувач за текстом з файлу: логін, підпис «ПІБ (логін)» або ПІБ. Однакові ПІБ дозволені:
+     * якщо так звуть кількох, береться активний менеджер (точніше — вкажіть «ПІБ (логін)», як в експорті).
      *
-     * @throws IllegalArgumentException якщо не знайдено або ПІБ неоднозначне
+     * @throws IllegalArgumentException якщо не знайдено
      */
     public AppUser find(String text) {
         String t = text == null ? "" : text.replaceAll("\\s+", " ").strip();
@@ -49,10 +50,11 @@ public class People {
             for (AppUser u : all) if (u.getUsername().equalsIgnoreCase(login)) return u;
         }
         List<AppUser> byName = all.stream().filter(u -> u.getDisplayName().equalsIgnoreCase(t)).toList();
-        if (byName.size() == 1) return byName.getFirst();
-        if (byName.size() > 1) {
-            throw new IllegalArgumentException("«" + text + "» — так звуть кількох користувачів, вкажіть логін (наприклад, «"
-                    + byName.getFirst().getDisplayName() + " (" + byName.getFirst().getUsername() + ")»)");
+        if (!byName.isEmpty()) {
+            return byName.stream().sorted(java.util.Comparator
+                            .comparing((AppUser u) -> !(u.isEnabled() && u.getRole() == AppUser.Role.USER))
+                            .thenComparing(AppUser::getId))
+                    .findFirst().orElseThrow();
         }
         throw new IllegalArgumentException("користувача «" + text + "» не знайдено");
     }

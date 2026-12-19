@@ -85,10 +85,40 @@ public class ManagerNameService {
         n += jdbc.update("UPDATE interactions i SET manager_id = u.id FROM app_users u "
                 + "WHERE i.manager_id IS NULL AND i.manager <> '' AND u.role = 'USER' AND lower(i.manager) = lower(" + DISPLAY + ") "
                 + "AND (SELECT count(*) FROM app_users v WHERE v.role = 'USER' AND lower(" + DISPLAY_V + ") = lower(i.manager)) = 1");
+        n += linkDemo();
         for (String t : AUTHOR_TABLES) {
             n += jdbc.update("UPDATE " + t + " t SET created_by_id = u.id FROM app_users u "
                     + "WHERE t.created_by_id IS NULL AND t.created_by <> '' AND lower(t.created_by) = lower(" + DISPLAY + ") "
                     + "AND (SELECT count(*) FROM app_users v WHERE lower(" + DISPLAY_V + ") = lower(t.created_by)) = 1");
+        }
+        return n;
+    }
+
+    /**
+     * Демонстраційні звернення, створені ще до прив'язки за id (ім'я збережене текстом і нікому однозначно
+     * не належить), розподіляються між активними менеджерами: кожне таке ім'я — менеджеру з найменшою
+     * кількістю звернень. Справжні звернення із джерел не зачіпаються.
+     */
+    private int linkDemo() {
+        List<Map<String, Object>> pending = jdbc.queryForList("""
+                SELECT manager, count(*) AS n FROM interactions
+                WHERE manager_id IS NULL AND manager <> '' AND external_id LIKE 'demo-%'
+                GROUP BY manager ORDER BY count(*) DESC, manager""");
+        if (pending.isEmpty()) return 0;
+        Map<Long, Long> load = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT u.id, (SELECT count(*) FROM interactions i WHERE i.manager_id = u.id) FROM app_users u
+                WHERE u.role = 'USER' AND u.enabled ORDER BY u.id""", rs -> {
+            load.put(rs.getLong(1), rs.getLong(2));
+        });
+        if (load.isEmpty()) return 0;
+        int n = 0;
+        for (Map<String, Object> p : pending) {
+            long userId = Collections.min(load.entrySet(), Map.Entry.comparingByValue()).getKey();
+            int k = jdbc.update("UPDATE interactions SET manager_id = ? WHERE manager_id IS NULL AND manager = ? AND external_id LIKE 'demo-%'",
+                    userId, p.get("manager"));
+            load.merge(userId, (long) k, Long::sum);
+            n += k;
         }
         return n;
     }

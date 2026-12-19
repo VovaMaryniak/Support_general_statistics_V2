@@ -42,6 +42,7 @@ class ManagerNamesTest extends IntegrationTestBase {
     @AfterEach
     void cleanup() {
         jdbc.update("DELETE FROM workoffs");
+        jdbc.update("DELETE FROM interactions WHERE external_id LIKE 'demo-old%'");
         jdbc.update("DELETE FROM manager_aliases");
         jdbc.update("DELETE FROM app_users WHERE username IN ('maria', 'okh', 'oksana', 'head2')");
     }
@@ -128,5 +129,19 @@ class ManagerNamesTest extends IntegrationTestBase {
         jdbc.update("DELETE FROM manager_aliases");
         call("h2", "Оксана Кожушко");
         assertThat(repo.findBySourceAndExternalId(Source.BINOTEL, "h2").orElseThrow().getManagerUser().getId()).isEqualTo(oksana.getId());
+    }
+
+    @Test
+    void sameNamesAreAllowedAndOldDemoDataIsLinked(@Autowired People people) {
+        AppUser a = users.create("oksana", "Оксана К.", "password123", AppUser.Role.USER);
+        AppUser b = users.create("okh", "Оксана К.", "password123", AppUser.Role.USER);
+        assertThat(people.find("Оксана К. (okh)").getId()).isEqualTo(b.getId());
+        assertThat(people.find("Оксана К.").getId()).isEqualTo(a.getId()); // однакове ПІБ — без помилки
+        assertThat(people.label(a)).isEqualTo("Оксана К. (oksana)");
+
+        // старі демозвернення з ім'ям, яке нікому не належить, розподіляються між менеджерами
+        interactions.upsert(Source.BINOTEL, "demo-old-1", Instant.now(), it -> it.setManager("Оксана Кожушко"));
+        names.linkPending();
+        assertThat(repo.findBySourceAndExternalId(Source.BINOTEL, "demo-old-1").orElseThrow().getManagerUser()).isNotNull();
     }
 }
