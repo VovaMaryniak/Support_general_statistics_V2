@@ -62,6 +62,13 @@ class ManagerNamesTest extends IntegrationTestBase {
         call("c1", "Марія Пиндик");
         Workoff w = workoffs.create(maria.getId(), Workoff.Kind.OWED, LocalDate.now(), 1, 0, "", maria);
 
+        // старий запис, де автор (керівник) збережений лише текстом зі старим ПІБ, — показує поточне ПІБ керівника
+        Long legacy = jdbc.queryForObject("INSERT INTO workoffs (user_id, kind, work_date, minutes, comment, created_by) "
+                + "VALUES (?, 'OWED', current_date, 30, '', 'Оксана Кожушко') RETURNING id", Long.class, maria.getId());
+        names.linkPending();
+        assertThat(workoffRepo.findById(legacy).orElseThrow().getCreatedBy())
+                .isEqualTo(users.byUsername("admin").getDisplayName() + "(керівник відділу технічної підтримки)");
+
         // Зміна ПІБ — нове ім'я всюди: у зверненнях і в «вніс(-ла)»
         mvc.perform(post("/users/" + maria.getId()).with(admin).with(csrf()).param("username", "maria")
                 .param("fullName", "Марія").param("role", "USER").param("enabled", "true")).andExpect(status().is3xxRedirection());

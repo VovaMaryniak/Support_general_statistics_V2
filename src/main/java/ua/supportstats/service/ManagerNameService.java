@@ -86,6 +86,14 @@ public class ManagerNameService {
                 + "WHERE i.manager_id IS NULL AND i.manager <> '' AND u.role = 'USER' AND lower(i.manager) = lower(" + DISPLAY + ") "
                 + "AND (SELECT count(*) FROM app_users v WHERE v.role = 'USER' AND lower(" + DISPLAY_V + ") = lower(i.manager)) = 1");
         n += linkDemo();
+        // Відпрацювання, відсутності й напрямки вносить лише керівник відділу. Якщо керівник один —
+        // записи зі старим текстовим підписом (ПІБ на момент внесення) — його, і показують поточне ПІБ.
+        List<Long> heads = jdbc.queryForList("SELECT id FROM app_users WHERE role <> 'USER'", Long.class);
+        if (heads.size() == 1) {
+            for (String t : AUTHOR_TABLES) {
+                n += jdbc.update("UPDATE " + t + " SET created_by_id = ? WHERE created_by_id IS NULL AND created_by <> ''", heads.getFirst());
+            }
+        }
         for (String t : AUTHOR_TABLES) {
             // ці записи вносить керівник відділу: спершу шукаємо серед керівників
             n += jdbc.update("UPDATE " + t + " t SET created_by_id = u.id FROM app_users u "
