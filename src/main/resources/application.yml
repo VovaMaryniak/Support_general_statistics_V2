@@ -69,6 +69,25 @@ app:
     key: ${BINOTEL_KEY:}
     secret: ${BINOTEL_SECRET:}
     api-url: ${BINOTEL_API_URL:https://api.binotel.com/api/4.0}
+  telegram:
+    enabled: ${TELEGRAM_ENABLED:false}
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    staff-usernames: ${TELEGRAM_STAFF_USERNAMES:}
+  outlook:
+    enabled: ${OUTLOOK_ENABLED:false}
+    tenant-id: ${OUTLOOK_TENANT_ID:}
+    client-id: ${OUTLOOK_CLIENT_ID:}
+    client-secret: ${OUTLOOK_CLIENT_SECRET:}
+    mailboxes: ${OUTLOOK_MAILBOXES:}
+    staff-domains: ${OUTLOOK_STAFF_DOMAINS:}
+  viber:
+    enabled: ${VIBER_ENABLED:false}
+    auth-token: ${VIBER_AUTH_TOKEN:}
+    bot-name: ${VIBER_BOT_NAME:Viber-бот}
+  whatsapp:
+    enabled: ${WHATSAPP_ENABLED:false}
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:}
+    app-secret: ${WHATSAPP_APP_SECRET:}
 
 logging:
   level:

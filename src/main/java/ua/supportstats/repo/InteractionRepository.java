@@ -16,6 +16,8 @@ public interface InteractionRepository extends JpaRepository<Interaction, Long>,
 
     Optional<Interaction> findBySourceAndExternalId(Source source, String externalId);
 
+    Optional<Interaction> findFirstBySourceAndThreadKeyOrderByCreatedAtDesc(Source source, String threadKey);
+
     /** Попередні звернення з тим самим телефоном, де є хоч якісь дані клієнта. */
     @Query("""
             select i from Interaction i

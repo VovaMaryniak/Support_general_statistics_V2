@@ -7,35 +7,61 @@
       <p>Нові звернення підтягуються автоматично кожні <strong th:text="${interval}"></strong> хв. Тут можна перевірити стан і запустити вручну.</p></div>
   </div>
 
-  <div class="grid grid-2 mb">
-    <div class="card card-pad" th:each="c : ${cards}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div>
+  <div class="grid src-grid mb">
+    <div class="card card-pad src-card" th:each="c : ${cards}">
+      <div class="src-top">
+        <div class="src-title">
+          <span class="src-dot" th:style="|background:${c.source.color}|"></span>
           <h2 th:text="${c.source.label}"></h2>
-          <div style="margin-top:6px">
-            <span class="badge ok" th:if="${c.enabled}"><span class="dot"></span>Увімкнено</span>
-            <span class="badge" th:unless="${c.enabled}"><span class="dot"></span>Не підключено</span>
-          </div>
         </div>
-        <form method="post" th:action="@{/sync/{s}(s=${#strings.toLowerCase(c.source.name())})}" th:if="${c.enabled}">
+        <span class="badge ok" th:if="${c.enabled}"><span class="dot"></span>Підключено</span>
+        <span class="badge" th:unless="${c.enabled}"><span class="dot"></span>Не підключено</span>
+      </div>
+      <p class="muted small src-about" th:text="${c.about}"></p>
+      <div class="small src-mode">
+        <span class="badge" th:text="${c.polled} ? 'Програма забирає дані сама' : 'Джерело надсилає дані на вебхук'"></span>
+      </div>
+
+      <!-- Джерела з опитуванням -->
+      <th:block th:if="${c.polled}">
+        <dl class="props" style="margin-top:12px" th:if="${c.last != null}">
+          <dt>Останній запуск</dt><dd th:text="${@fmt.dt(c.last.startedAt) + ' (' + @fmt.ago(c.last.startedAt) + ')'}"></dd>
+          <dt>Результат</dt>
+          <dd>
+            <span th:if="${c.last.status.name() == 'SUCCESS'}" class="badge ok">Успішно</span>
+            <span th:if="${c.last.status.name() == 'ERROR'}" class="badge danger">Помилка</span>
+            <span th:if="${c.last.status.name() == 'RUNNING'}" class="badge blue">Виконується</span>
+            <span class="muted" th:text="${' нових ' + c.last.createdCount + ', оновлених ' + c.last.updatedCount}"></span>
+          </dd>
+          <th:block th:if="${!#strings.isEmpty(c.last.error)}"><dt>Помилка</dt><dd style="color:var(--danger)" th:text="${c.last.error}"></dd></th:block>
+        </dl>
+        <p class="muted small" style="margin:12px 0 0" th:if="${c.last == null and c.enabled}">Ще не запускалась. Перший автоматичний запуск — протягом хвилини після старту.</p>
+        <form method="post" th:action="@{/sync/{s}(s=${#strings.toLowerCase(c.source.name())})}" th:if="${c.enabled}" style="margin-top:12px">
           <button class="btn btn-primary btn-sm" type="submit"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Запустити зараз</button>
         </form>
+      </th:block>
+
+      <!-- Джерела з вебхуком -->
+      <th:block th:unless="${c.polled}">
+        <label class="field" style="margin-top:12px"><span>Адреса вебхука</span>
+          <input type="text" readonly th:value="${c.webhookUrl}" onclick="this.select()" class="mono"></label>
+        <dl class="props" style="margin-top:10px" th:if="${c.enabled}">
+          <dt>Остання подія</dt>
+          <dd th:text="${c.lastEvent != null} ? ${@fmt.dt(c.lastEvent) + ' (' + @fmt.ago(c.lastEvent) + ')'} : 'ще не надходили'"></dd>
+        </dl>
+        <form method="post" th:action="@{/sync/viber/webhook}" th:if="${c.enabled and c.source.name() == 'VIBER'}" style="margin-top:12px">
+          <button class="btn btn-primary btn-sm" type="submit"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Зареєструвати вебхук у Viber</button>
+        </form>
+        <p class="hint" style="margin:10px 0 0" th:if="${c.source.name() == 'WHATSAPP'}">Адресу і WHATSAPP_VERIFY_TOKEN вкажіть у Meta for Developers → ваш застосунок → WhatsApp → Configuration → Webhook, підписка на поле <span class="kbd">messages</span>.</p>
+      </th:block>
+
+      <div class="src-hint" th:unless="${c.enabled}">
+        <div class="hint">Щоб підключити, задайте змінні середовища (Render → Environment, на сервері — файл <span class="kbd">.env</span>) і перезапустіть застосунок:</div>
+        <div class="src-vars"><span class="kbd" th:each="v : ${#strings.arraySplit(c.hint, ', ')}" th:text="${v}"></span></div>
       </div>
-      <dl class="props" style="margin-top:14px" th:if="${c.last != null}">
-        <dt>Останній запуск</dt><dd th:text="${@fmt.dt(c.last.startedAt) + ' (' + @fmt.ago(c.last.startedAt) + ')'}"></dd>
-        <dt>Результат</dt>
-        <dd>
-          <span th:if="${c.last.status.name() == 'SUCCESS'}" class="badge ok">Успішно</span>
-          <span th:if="${c.last.status.name() == 'ERROR'}" class="badge danger">Помилка</span>
-          <span th:if="${c.last.status.name() == 'RUNNING'}" class="badge blue">Виконується</span>
-          <span class="muted" th:text="${' нових ' + c.last.createdCount + ', оновлених ' + c.last.updatedCount}"></span>
-        </dd>
-        <th:block th:if="${!#strings.isEmpty(c.last.error)}"><dt>Помилка</dt><dd style="color:var(--danger)" th:text="${c.last.error}"></dd></th:block>
-      </dl>
-      <p class="muted" style="margin:14px 0 0" th:if="${c.last == null and c.enabled}">Ще не запускалась. Перший автоматичний запуск — протягом хвилини після старту.</p>
-      <p class="hint" style="margin:14px 0 0" th:unless="${c.enabled}">Щоб підключити, задайте у файлі <span class="kbd">.env</span>: <span th:text="${c.hint}"></span> і перезапустіть застосунок.</p>
     </div>
   </div>
+  <p class="hint mb" th:text="${'Для месенджерів і пошти одна розмова = одне звернення. Нове звернення в тому самому чаті починається після паузи понад ' + gapHours + ' год (CHAT_NEW_INTERACTION_GAP_HOURS).'}"></p>
 
   <div class="card mb">
     <div class="card-head"><h2>Журнал запусків</h2><span class="muted small">останні 50</span></div>

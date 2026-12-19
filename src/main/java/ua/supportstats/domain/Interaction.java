@@ -69,6 +69,13 @@ public class Interaction {
     @Column(name = "raw_text", nullable = false, columnDefinition = "text")
     private String rawText = "";
 
+    /** Ключ розмови в джерелі (чат, тред листів); порожній для дзвінків і заявок. */
+    @Column(name = "thread_key", nullable = false, length = 255)
+    private String threadKey = "";
+
+    @Column(name = "last_message_at")
+    private Instant lastMessageAt;
+
     @Column(name = "synced_at", nullable = false, updatable = false)
     private Instant syncedAt;
 
@@ -144,4 +151,8 @@ public class Interaction {
     public String getRawText() { return rawText; }
     public void setRawText(String v) { rawText = nn(v); }
     public Instant getUpdatedAt() { return updatedAt; }
+    public String getThreadKey() { return threadKey; }
+    public void setThreadKey(String v) { threadKey = nn(v); }
+    public Instant getLastMessageAt() { return lastMessageAt; }
+    public void setLastMessageAt(Instant v) { lastMessageAt = v; }
 }

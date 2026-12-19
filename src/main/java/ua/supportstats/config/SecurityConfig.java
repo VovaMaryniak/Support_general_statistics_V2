@@ -20,12 +20,14 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/favicon.svg", "/favicon.ico", "/login", "/error",
-                                "/actuator/health", "/actuator/health/**").permitAll()
+                                "/actuator/health", "/actuator/health/**", "/webhooks/**").permitAll()
                         .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", false).permitAll())
                 .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
                 .rememberMe(rm -> rm.key("support-stats-remember").tokenValiditySeconds(14 * 24 * 3600))
+                // Вебхуки викликають зовнішні сервіси: замість CSRF — перевірка підпису
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/webhooks/**"))
                 .headers(h -> h.frameOptions(f -> f.deny()));
         return http.build();
     }

@@ -7,6 +7,7 @@ public enum Source {
     OUTLOOK("Outlook", "#0891b2"),
     TELEGRAM("Telegram", "#0ea5e9"),
     VIBER("Viber", "#7c3aed"),
+    WHATSAPP("WhatsApp", "#15803d"),
     EXCEL("Дзвінки (Excel)", "#ca8a04"),
     MANUAL("Ручна фіксація", "#db2777");
 

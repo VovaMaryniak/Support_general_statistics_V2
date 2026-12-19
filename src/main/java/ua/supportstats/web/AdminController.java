@@ -14,13 +14,21 @@ import ua.supportstats.domain.AppUser;
 import ua.supportstats.domain.Source;
 import ua.supportstats.domain.SyncLog;
 import ua.supportstats.integration.SyncScheduler;
+import ua.supportstats.integration.ViberService;
+import ua.supportstats.service.IntegrationState;
 import ua.supportstats.repo.SyncLogRepository;
 import ua.supportstats.service.DemoDataService;
 import ua.supportstats.service.UserService;
 
 @Controller
 public class AdminController {
-    public record SourceCard(Source source, boolean enabled, SyncLog last, String hint) {
+    /**
+     * @param polled     програма сама забирає дані (інакше джерело надсилає їх на вебхук)
+     * @param webhookUrl адреса вебхука для Viber / WhatsApp
+     * @param lastEvent  коли вебхук востаннє отримав подію
+     */
+    public record SourceCard(Source source, boolean enabled, boolean polled, SyncLog last, String hint,
+                             String about, String webhookUrl, java.time.Instant lastEvent) {
     }
 
     private final UserService users;
@@ -28,9 +36,13 @@ public class AdminController {
     private final SyncLogRepository logs;
     private final DemoDataService demo;
     private final AppProperties props;
+    private final ViberService viber;
+    private final IntegrationState state;
 
     public AdminController(UserService users, SyncScheduler scheduler, SyncLogRepository logs,
-                           DemoDataService demo, AppProperties props) {
+                           DemoDataService demo, AppProperties props, ViberService viber, IntegrationState state) {
+        this.viber = viber;
+        this.state = state;
         this.users = users;
         this.scheduler = scheduler;
         this.logs = logs;
@@ -42,25 +54,71 @@ public class AdminController {
 
     @GetMapping("/sync")
     public String sync(Model model) {
+        String base = org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
+                .build().toUriString();
         List<SourceCard> cards = new ArrayList<>();
-        cards.add(new SourceCard(Source.JIRA, scheduler.isEnabled(Source.JIRA),
-                logs.findFirstBySourceOrderByStartedAtDesc(Source.JIRA).orElse(null),
-                "JIRA_ENABLED, JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECTS"));
-        cards.add(new SourceCard(Source.BINOTEL, scheduler.isEnabled(Source.BINOTEL),
-                logs.findFirstBySourceOrderByStartedAtDesc(Source.BINOTEL).orElse(null),
-                "BINOTEL_ENABLED, BINOTEL_KEY, BINOTEL_SECRET"));
+        cards.add(polled(Source.JIRA, "JIRA_ENABLED, JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECTS",
+                "Заявки з обраних проєктів Service Management."));
+        cards.add(polled(Source.BINOTEL, "BINOTEL_ENABLED, BINOTEL_KEY, BINOTEL_SECRET",
+                "Вхідні дзвінки: прийняті й пропущені, тривалість, менеджер."));
+        cards.add(polled(Source.OUTLOOK, "OUTLOOK_ENABLED, OUTLOOK_TENANT_ID, OUTLOOK_CLIENT_ID, OUTLOOK_CLIENT_SECRET, OUTLOOK_MAILBOXES, OUTLOOK_STAFF_DOMAINS",
+                "Листи у «Вхідних» скриньок підтримки (Microsoft 365). Один ланцюжок листів = одне звернення."));
+        cards.add(polled(Source.TELEGRAM, "TELEGRAM_ENABLED, TELEGRAM_BOT_TOKEN, TELEGRAM_STAFF_USERNAMES",
+                "Бот у чатах підтримки та особисті повідомлення боту. Одна розмова = одне звернення."));
+        cards.add(webhook(Source.VIBER, "VIBER_ENABLED, VIBER_AUTH_TOKEN, VIBER_BOT_NAME",
+                "Повідомлення клієнтів Viber-боту. Одна розмова = одне звернення.", base + "/webhooks/viber", "viber"));
+        cards.add(webhook(Source.WHATSAPP, "WHATSAPP_ENABLED, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET",
+                "Повідомлення на номер WhatsApp Business (Cloud API). Одна розмова = одне звернення.", base + "/webhooks/whatsapp", "whatsapp"));
         model.addAttribute("cards", cards);
+        model.addAttribute("gapHours", props.sync().chatGapHours());
         model.addAttribute("logs", logs.findTop50ByOrderByStartedAtDesc());
         model.addAttribute("interval", props.sync().intervalMinutes());
         model.addAttribute("hasDemo", demo.hasDemo());
         return "sync/index";
     }
 
+    private SourceCard polled(Source s, String hint, String about) {
+        return new SourceCard(s, scheduler.isEnabled(s), true,
+                logs.findFirstBySourceOrderByStartedAtDesc(s).orElse(null), hint, about, null, null);
+    }
+
+    private SourceCard webhook(Source s, String hint, String about, String url, String key) {
+        return new SourceCard(s, scheduler.isEnabled(s), false, null, hint, about, url,
+                state.lastEvent(key).orElse(null));
+    }
+
+    @PostMapping("/sync/viber/webhook")
+    public String registerViber(RedirectAttributes flash) {
+        if (!viber.isEnabled()) {
+            flash.addFlashAttribute("error", "Viber не увімкнений: задайте VIBER_ENABLED і VIBER_AUTH_TOKEN");
+            return "redirect:/sync";
+        }
+        String url = org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/webhooks/viber").build().toUriString();
+        try {
+            String err = viber.registerWebhook(url);
+            if (err == null) flash.addFlashAttribute("success", "Viber: вебхук зареєстровано — " + url);
+            else flash.addFlashAttribute("error", "Viber відхилив реєстрацію: " + err);
+        } catch (Exception e) {
+            flash.addFlashAttribute("error", "Viber: " + e.getMessage());
+        }
+        return "redirect:/sync";
+    }
+
     @PostMapping("/sync/{source}")
     public String runSync(@PathVariable String source, RedirectAttributes flash) {
-        Source s = Source.valueOf(source.toUpperCase());
+        Source s;
+        try {
+            s = Source.valueOf(source.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return "redirect:/sync";
+        }
+        if (!SyncScheduler.isPolled(s)) {
+            flash.addFlashAttribute("error", s.getLabel() + " надсилає повідомлення сам — ручний запуск не потрібен");
+            return "redirect:/sync";
+        }
         if (!scheduler.isEnabled(s)) {
-            flash.addFlashAttribute("error", s.getLabel() + ": джерело не увімкнене в налаштуваннях (.env)");
+            flash.addFlashAttribute("error", s.getLabel() + ": джерело не підключене — задайте змінні середовища");
             return "redirect:/sync";
         }
         SyncLog log = scheduler.runOne(s);

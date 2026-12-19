@@ -312,3 +312,18 @@ details.more.has-pop { position: relative; }
 .req-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 12px; }
 .req-author { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
 .avatar.xs { width: 20px; height: 20px; flex: 0 0 20px; font-size: 10px; background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Синхронізація: картки джерел ---------- */
+.src-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1300px) { .src-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .src-grid { grid-template-columns: minmax(0, 1fr); } }
+.src-card { display: flex; flex-direction: column; }
+.src-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.src-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.src-title h2 { margin: 0; }
+.src-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; }
+.src-about { margin: 8px 0 0; }
+.src-mode { margin-top: 8px; }
+.src-hint { margin-top: auto; padding-top: 14px; }
+.src-vars { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
