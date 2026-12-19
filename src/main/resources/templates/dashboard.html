@@ -14,6 +14,10 @@
       <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт в Excel</a>
     </div>
   </div>
+  <div class="alert warn mb" th:if="${isAdmin and unknownManagers > 0}">
+    <span th:text="${'Звернень з іменем менеджера, яке не прив''язане до користувача: ' + unknownManagers + '.'}"></span>
+    Вкажіть, кому належать ці імена, — <a th:href="@{/users#names}">Користувачі → Імена у зверненнях без користувача</a>.
+  </div>
 
   <th:block th:replace="~{fragments/ui :: filters('/')}"/>
 

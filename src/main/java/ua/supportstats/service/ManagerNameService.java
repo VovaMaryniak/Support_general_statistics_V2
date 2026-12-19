@@ -19,7 +19,9 @@ import ua.supportstats.repo.AppUserRepository;
  * тому на екрані завжди його поточне ПІБ, а двоє людей з однаковим ім'ям не плутаються.
  * <p>
  * Ім'я, яке надсилає джерело (Jira, Binotel, месенджер, Excel), прив'язується автоматично лише однозначно:
- * за явною прив'язкою, зробленою керівником, або якщо в системі рівно один користувач з точно таким ПІБ.
+ * за явною прив'язкою, зробленою керівником, або якщо рівно один <b>менеджер</b> має точно таке ПІБ.
+ * До керівника відділу звернення автоматично не прив'язуються (лише вручну), бо звернення ведуть менеджери,
+ * а керівник може мати таке саме ім'я, як хтось із них.
  * Решту керівник прив'язує вручну на сторінці «Користувачі».
  */
 @Service
@@ -47,7 +49,8 @@ public class ManagerNameService {
         String n = name.strip();
         List<Long> ids = jdbc.queryForList("SELECT user_id FROM manager_aliases WHERE lower(alias) = lower(?)", Long.class, n);
         if (!ids.isEmpty()) return users.findById(ids.getFirst());
-        List<AppUser> same = users.findAllByOrderByUsername().stream().filter(u -> u.getDisplayName().equalsIgnoreCase(n)).toList();
+        List<AppUser> same = users.findAllByOrderByUsername().stream()
+                .filter(u -> u.getRole() == AppUser.Role.USER && u.getDisplayName().equalsIgnoreCase(n)).toList();
         return same.size() == 1 ? Optional.of(same.getFirst()) : Optional.empty();
     }
 
@@ -80,8 +83,8 @@ public class ManagerNameService {
                 UPDATE interactions i SET manager_id = a.user_id FROM manager_aliases a
                 WHERE i.manager_id IS NULL AND i.manager <> '' AND lower(i.manager) = lower(a.alias)""");
         n += jdbc.update("UPDATE interactions i SET manager_id = u.id FROM app_users u "
-                + "WHERE i.manager_id IS NULL AND i.manager <> '' AND lower(i.manager) = lower(" + DISPLAY + ") "
-                + "AND (SELECT count(*) FROM app_users v WHERE lower(" + DISPLAY_V + ") = lower(i.manager)) = 1");
+                + "WHERE i.manager_id IS NULL AND i.manager <> '' AND u.role = 'USER' AND lower(i.manager) = lower(" + DISPLAY + ") "
+                + "AND (SELECT count(*) FROM app_users v WHERE v.role = 'USER' AND lower(" + DISPLAY_V + ") = lower(i.manager)) = 1");
         for (String t : AUTHOR_TABLES) {
             n += jdbc.update("UPDATE " + t + " t SET created_by_id = u.id FROM app_users u "
                     + "WHERE t.created_by_id IS NULL AND t.created_by <> '' AND lower(t.created_by) = lower(" + DISPLAY + ") "
@@ -119,6 +122,12 @@ public class ManagerNameService {
         Collator uk = Collator.getInstance(Locale.of("uk", "UA"));
         result.sort(Comparator.comparing(Option::label, uk));
         return result;
+    }
+
+    /** Скільки звернень мають ім'я менеджера, не прив'язане до користувача. */
+    public long unknownCount() {
+        Long n = jdbc.queryForObject("SELECT count(*) FROM interactions WHERE manager_id IS NULL AND manager <> ''", Long.class);
+        return n == null ? 0 : n;
     }
 
     /** Імена у зверненнях без прив'язки до користувача. */

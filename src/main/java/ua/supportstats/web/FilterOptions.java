@@ -29,5 +29,6 @@ public class FilterOptions {
         model.addAttribute("channels", interactions.distinctChannels());
         model.addAttribute("managers", names.filterOptions(people));
         model.addAttribute("categories", categories.findAllByOrderByActiveDescNameAsc());
+        model.addAttribute("unknownManagers", names.unknownCount());
     }
 }

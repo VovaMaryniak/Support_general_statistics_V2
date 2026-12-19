@@ -43,7 +43,7 @@ class ManagerNamesTest extends IntegrationTestBase {
     void cleanup() {
         jdbc.update("DELETE FROM workoffs");
         jdbc.update("DELETE FROM manager_aliases");
-        jdbc.update("DELETE FROM app_users WHERE username IN ('maria', 'okh', 'oksana')");
+        jdbc.update("DELETE FROM app_users WHERE username IN ('maria', 'okh', 'oksana', 'head2')");
     }
 
     Interaction call(String id, String manager) {
@@ -70,7 +70,7 @@ class ManagerNamesTest extends IntegrationTestBase {
         assertThat(shown("c1")).isEqualTo("Марія");
 
         // Двоє людей з однаковим ПІБ
-        AppUser head = users.create("okh", "Оксана Кожушко", "password123", AppUser.Role.ADMIN);
+        AppUser head = users.create("okh", "Оксана Кожушко", "password123", AppUser.Role.USER);
         AppUser oksana = users.create("oksana", "Оксана Кожушко", "password123", AppUser.Role.USER);
         call("c2", "Оксана Кожушко"); // з джерела: неоднозначно — не прив'язується навмання
         assertThat(repo.findBySourceAndExternalId(Source.BINOTEL, "c2").orElseThrow().getManagerUser()).isNull();
@@ -107,5 +107,26 @@ class ManagerNamesTest extends IntegrationTestBase {
         Interaction c1 = repo.findBySourceAndExternalId(Source.BINOTEL, "c1").orElseThrow();
         assertThat(c1.getManagerUser()).isNull();
         assertThat(c1.getManager()).isEqualTo("Марія");
+    }
+
+    @Test
+    void interactionsAreNotAutoLinkedToHeadOfDepartment() throws Exception {
+        AppUser head = users.create("head2", "Оксана Кожушко", "password123", AppUser.Role.ADMIN);
+        AppUser oksana = users.create("oksana", "Оксана", "password123", AppUser.Role.USER);
+        call("h1", "Оксана Кожушко"); // ім'я збігається лише з керівником — не прив'язуємо до нього
+        assertThat(repo.findBySourceAndExternalId(Source.BINOTEL, "h1").orElseThrow().getManagerUser()).isNull();
+        assertThat(names.unknownCount()).isEqualTo(1);
+        mvc.perform(get("/").with(user("admin").roles("ADMIN"))).andExpect(content().string(containsString("/users#names")));
+
+        names.bind("Оксана Кожушко", oksana.getId());
+        users.update(oksana.getId(), null, "Оксана К.", AppUser.Role.USER, true, "admin");
+        assertThat(shown("h1")).isEqualTo("Оксана К.");
+        assertThat(users.byId(head.getId()).getDisplayName()).isEqualTo("Оксана Кожушко");
+
+        // якщо менеджер має таке ПІБ — звернення його, навіть коли так само звуть керівника
+        users.update(oksana.getId(), null, "Оксана Кожушко", AppUser.Role.USER, true, "admin");
+        jdbc.update("DELETE FROM manager_aliases");
+        call("h2", "Оксана Кожушко");
+        assertThat(repo.findBySourceAndExternalId(Source.BINOTEL, "h2").orElseThrow().getManagerUser().getId()).isEqualTo(oksana.getId());
     }
 }
