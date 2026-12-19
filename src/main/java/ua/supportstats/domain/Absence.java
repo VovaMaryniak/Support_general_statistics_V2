@@ -84,6 +84,6 @@ public class Absence {
     public Instant getStartAt() { return startAt; }
     public Instant getEndAt() { return endAt; }
     public String getComment() { return comment; }
-    public String getCreatedBy() { return author != null ? author.getDisplayName() : createdBy; }
+    public String getCreatedBy() { return author != null ? author.getSignature() : createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

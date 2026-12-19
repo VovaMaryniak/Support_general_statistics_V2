@@ -57,6 +57,11 @@ public class AppUser {
         this.role = role;
     }
 
+    /** Підпис автора запису: для керівника відділу — з приміткою про посаду. */
+    public String getSignature() {
+        return role == Role.USER ? getDisplayName() : getDisplayName() + " (керівник відділу технічної підтримки)";
+    }
+
     public String getDisplayName() {
         return fullName.isBlank() ? username : fullName;
     }

@@ -50,6 +50,6 @@ public class DirectionMember {
     public AppUser getUser() { return user; }
     public int getPosition() { return position; }
     public void setPosition(int v) { position = v; }
-    public String getCreatedBy() { return author != null ? author.getDisplayName() : createdBy; }
+    public String getCreatedBy() { return author != null ? author.getSignature() : createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }

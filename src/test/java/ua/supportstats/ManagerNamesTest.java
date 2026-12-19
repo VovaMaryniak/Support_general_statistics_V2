@@ -123,6 +123,9 @@ class ManagerNamesTest extends IntegrationTestBase {
         users.update(oksana.getId(), null, "Оксана К.", AppUser.Role.USER, true, "admin");
         assertThat(shown("h1")).isEqualTo("Оксана К.");
         assertThat(users.byId(head.getId()).getDisplayName()).isEqualTo("Оксана Кожушко");
+        Workoff w = workoffs.create(oksana.getId(), Workoff.Kind.OWED, LocalDate.now(), 0, 30, "", head);
+        assertThat(workoffRepo.findById(w.getId()).orElseThrow().getCreatedBy())
+                .isEqualTo("Оксана Кожушко (керівник відділу технічної підтримки)");
 
         // якщо менеджер має таке ПІБ — звернення його, навіть коли так само звуть керівника
         users.update(oksana.getId(), null, "Оксана Кожушко", AppUser.Role.USER, true, "admin");

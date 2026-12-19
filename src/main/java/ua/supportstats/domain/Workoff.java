@@ -83,6 +83,6 @@ public class Workoff {
     public LocalDate getDate() { return date; }
     public int getMinutes() { return minutes; }
     public String getComment() { return comment; }
-    public String getCreatedBy() { return author != null ? author.getDisplayName() : createdBy; }
+    public String getCreatedBy() { return author != null ? author.getSignature() : createdBy; }
     public Instant getCreatedAt() { return createdAt; }
 }
