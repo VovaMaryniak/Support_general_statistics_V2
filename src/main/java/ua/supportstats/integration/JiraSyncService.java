@@ -70,6 +70,15 @@ public class JiraSyncService {
             it.setStatus(Json.text(f, "status", "name"));
             it.setUrl(baseUrl + "/browse/" + key);
             it.setRawText(raw.strip());
+            // кінець «розмови» по заявці: вирішення, інакше останнє оновлення — для середньої тривалості
+            String end = Json.text(f, "resolutiondate");
+            if (end.isEmpty()) end = Json.text(f, "updated");
+            if (!end.isEmpty()) {
+                try {
+                    it.setLastMessageAt(parseJiraTimestamp(end));
+                } catch (RuntimeException ignored) {
+                }
+            }
         });
         entry.countCreated(result.created());
     }

@@ -18,7 +18,7 @@ import ua.supportstats.service.Retry;
  * Data Center: GET /rest/api/2/search      (пагінація startAt),       Bearer Personal Access Token.
  */
 public class RestJiraClient implements JiraClient {
-    static final String FIELDS = "summary,created,updated,status,reporter,assignee,issuetype,project,description";
+    static final String FIELDS = "summary,created,updated,resolutiondate,status,reporter,assignee,issuetype,project,description";
     static final int PAGE_SIZE = 100;
 
     private final RestClient http;

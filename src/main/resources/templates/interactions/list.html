@@ -43,7 +43,7 @@
         <tbody>
         <tr th:each="it : ${page.content}" class="clickable"
             th:attr="data-href=@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}">
-          <td class="nowrap"><div class="cell-main" th:text="${@fmt.smart(it.createdAt)}"></div>
+          <td style="min-width:150px"><div class="cell-main nowrap" th:text="${@fmt.smart(it.createdAt)}"></div>
             <div class="cell-sub"><th:block th:text="${#strings.isEmpty(it.chatId)} ? '' : ${it.chatId}"/><th:block
                 th:if="${it.direction != null and it.direction.name() == 'OUT'}" th:text="' · вихідний'"/><th:block
                 th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${' · ' + @fmt.duration(it.durationSec)}"/></div></td>

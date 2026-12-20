@@ -1,9 +1,7 @@
 package ua.supportstats.service;
 
 import java.time.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,31 +10,120 @@ import ua.supportstats.config.AppProperties;
 import ua.supportstats.domain.*;
 import ua.supportstats.repo.AppUserRepository;
 import ua.supportstats.repo.CategoryRepository;
+import ua.supportstats.repo.DirectionMemberRepository;
 import ua.supportstats.repo.InteractionRepository;
 
-/** Тестові дані для перегляду інтерфейсу. Усі записи мають external_id з префіксом demo-. */
+/**
+ * Тестові дані технічної підтримки медичної інформаційної системи (МІС) для перегляду інтерфейсу:
+ * дзвінки Binotel (з пропущеними й передзвонами), Jira SM, Telegram, Viber, WhatsApp, Outlook та Excel.
+ * Усі записи мають external_id з префіксом demo-, тож їх можна прибрати одним кліком.
+ */
 @Service
 public class DemoDataService {
     static final List<String> MANAGERS = List.of("Олена Коваль", "Андрій Петренко", "Ірина Савчук", "Максим Демченко");
-    static final List<String> CATEGORIES = List.of("Налаштування", "Помилка в програмі", "Оплата", "Навчання", "Інтеграції", "Інше");
-    static final List<String> ORGS = List.of("Кафе «Ранок»", "Ресторан «Дніпро»", "Піцерія «Сонце»", "Бар «Лев»", "Кав'ярня «Зерно»",
-            "Ресторан «Поділ»", "Бістро «Смак»");
-    static final List<String> NAMES = List.of("Іван Мельник", "Оксана Бондар", "Петро Ткаченко", "Марія Кравець", "Юрій Шевчук", "");
-    static final List<String> POSITIONS = List.of("Адміністратор", "Власник", "Бухгалтер", "Шеф-кухар", "Менеджер залу");
-    static final List<String> QUESTIONS = List.of("Не друкує чек", "Як додати нову позицію в меню", "Питання щодо оплати тарифу",
-            "Не синхронізується склад", "Потрібне навчання нового працівника", "Помилка при закритті зміни",
-            "Як налаштувати знижки", "Не працює інтеграція з доставкою");
+
+    /** Категорії за замовчуванням (якщо в системі ще немає своїх). */
+    static final List<String> CATEGORIES = List.of("Правила внесення ЕМЗ", "Незнання системи", "Питання технічних налаштувань",
+            "Помилка в програмі", "КЕП та підпис", "Інтеграція з ЕСОЗ", "Інше");
+
+    /** Типове звернення: питання, категорія, що зроблено, і як клієнт це написав. */
+    record Case(String question, String category, String comment, String message) {
+    }
+
+    static final List<Case> CASES = List.of(
+            new Case("Не вдається підписати декларацію КЕП", "КЕП та підпис",
+                    "Ключ прострочений — підказали, як перевипустити в АЦСК, після цього підпис пройшов",
+                    "Добрий день! Лікар не може підписати декларацію, пише «помилка перевірки сертифіката». Що робити?"),
+            new Case("Помилка ЕСОЗ при створенні електронного направлення", "Інтеграція з ЕСОЗ",
+                    "Не був заповнений код послуги за НК 026. Показали, де вказати, направлення створено",
+                    "При створенні направлення на МРТ вискакує помилка від ЕСОЗ, направлення не зберігається."),
+            new Case("Як виписати е-рецепт за програмою «Доступні ліки»", "Незнання системи",
+                    "Провели коротке навчання, надіслали інструкцію з МІС",
+                    "Підкажіть, будь ласка, як виписати рецепт на інсулін за програмою реімбурсації?"),
+            new Case("Пацієнт не отримує SMS з кодом для декларації", "Інтеграція з ЕСОЗ",
+                    "Номер пацієнта не верифікований в ЕСОЗ — оформили декларацію з документами, без SMS",
+                    "Пацієнтка не отримує SMS з кодом, декларацію підписати не можемо, вона чекає в кабінеті."),
+            new Case("Як оформити медичний висновок про тимчасову непрацездатність", "Правила внесення ЕМЗ",
+                    "Пояснили порядок: взаємодія → епізод → висновок; надіслали інструкцію",
+                    "Як правильно відкрити е-лікарняний, якщо пацієнт уже має відкритий епізод?"),
+            new Case("Помилка 422 при відправці епізоду в ЕСОЗ", "Помилка в програмі",
+                    "Відтворили помилку, передали розробникам (SUP), дали тимчасовий обхід",
+                    "Епізод не відправляється в ЕСОЗ, код помилки 422. Скрін додаю."),
+            new Case("Заблоковано обліковий запис лікаря", "Питання технічних налаштувань",
+                    "Розблокували запис, скинули пароль, лікар увійшов",
+                    "Лікар тричі ввів неправильний пароль, тепер не може увійти в систему."),
+            new Case("Як додати нового лікаря і прив'язати до підрозділу", "Незнання системи",
+                    "Показали, як створити працівника, посаду та прив'язку до підрозділу, і подати в ЕСОЗ",
+                    "До нас прийшов новий педіатр. Як його додати в МІС, щоб міг укладати декларації?"),
+            new Case("Не друкується інформаційна довідка декларації", "Питання технічних налаштувань",
+                    "Збився принтер за замовчуванням у браузері — налаштували друк",
+                    "Після підписання декларації не друкується довідка для пацієнта, кнопка не реагує."),
+            new Case("Розклад лікаря не відображається в онлайн-записі", "Питання технічних налаштувань",
+                    "Не був опублікований графік прийому — увімкнули публікацію",
+                    "Пацієнти скаржаться, що не можуть записатися онлайн до терапевта, розкладу не видно."),
+            new Case("Помилка завантаження файлового ключа КЕП", "КЕП та підпис",
+                    "Ключ у форматі .jks — показали, як обрати правильний сертифікат, підпис працює",
+                    "Не завантажується файловий ключ, пише «невірний пароль», хоча пароль правильний."),
+            new Case("Як скасувати помилково створене направлення", "Правила внесення ЕМЗ",
+                    "Пояснили, що направлення відкликається через «Відкликати» з причиною, а не видаляється",
+                    "Медсестра створила направлення не тому пацієнту. Як його видалити?"),
+            new Case("Як внести щеплення в ЕСОЗ", "Правила внесення ЕМЗ",
+                    "Показали, як внести імунізацію в рамках взаємодії, надіслали інструкцію",
+                    "Як правильно внести вакцинацію від кору, щоб вона потрапила в ЕСОЗ?"),
+            new Case("Не підтягуються результати лабораторних досліджень", "Інтеграція з ЕСОЗ",
+                    "Лабораторія не відправила звіт у ЕСОЗ — порадили звернутися в лабораторію",
+                    "Результати аналізів пацієнта є в лабораторії, але в МІС їх не видно вже другий день."),
+            new Case("Як сформувати звіт для НСЗУ за пакетами", "Незнання системи",
+                    "Показали звіт «Пакети НСЗУ» та фільтри за періодом",
+                    "Головний лікар просить звіт за пакетами медичних гарантій за квартал. Де його взяти?"),
+            new Case("Помилка у довіднику МКХ-10 / ICPC-2", "Помилка в програмі",
+                    "Довідник оновлено, попросили перезайти в систему",
+                    "Не знаходить код діагнозу J06.9 при пошуку, хоча раніше знаходило."),
+            new Case("Потрібне навчання для нової медсестри", "Незнання системи",
+                    "Призначили онлайн-навчання на завтра 10:00",
+                    "У нас нова медична сестра, можна організувати навчання роботі в МІС?"),
+            new Case("Зміна даних закладу в ЕСОЗ (нова ліцензія)", "Питання технічних налаштувань",
+                    "Пояснили порядок оновлення ліцензії і повторного підписання даних закладу",
+                    "Отримали нову ліцензію МОЗ. Як оновити дані закладу в ЕСОЗ?"),
+            new Case("Не відкривається електронна медична картка пацієнта", "Помилка в програмі",
+                    "Очистили кеш браузера, картка відкривається",
+                    "При відкритті картки пацієнта довго крутиться завантаження і нічого не відкривається."),
+            new Case("Як створити медичний висновок про народження", "Правила внесення ЕМЗ",
+                    "Показали послідовність дій та обов'язкові поля, надіслали інструкцію",
+                    "Пологовий: як оформити медичний висновок про народження в системі?"));
+
+    static final List<String> ORGS = List.of("КНП «Центр ПМСД №1» Подільського району", "КНП «Міська лікарня №5»",
+            "Амбулаторія ЗПСМ с. Петрівка", "ФОП Коваленко О. В. (сімейний лікар)", "Медичний центр «Здоров'я+»",
+            "КНП «ЦПМСД №3» Шевченківського району", "КНП «Пологовий будинок №2»", "Стоматологічна клініка «Усмішка»",
+            "Лабораторія «МедТест»", "КНП «Обласна дитяча лікарня»", "КНП «Центральна районна лікарня»",
+            "Медичний центр «Сімейний лікар»");
+    static final List<String> FIRST = List.of("Іван", "Оксана", "Петро", "Марія", "Юрій", "Наталія", "Олег", "Тетяна", "Василь",
+            "Світлана", "Андрій", "Людмила", "Сергій", "Ганна", "Микола", "Ірина", "Віктор", "Олена");
+    static final List<String> LAST = List.of("Мельник", "Бондар", "Ткаченко", "Кравець", "Шевчук", "Коваленко", "Лисенко",
+            "Гнатюк", "Савченко", "Руденко", "Мороз", "Поліщук", "Олійник", "Марченко");
+    static final List<String> POSITIONS = List.of("Сімейний лікар", "Лікар-педіатр", "Лікар-терапевт", "Медична сестра",
+            "Медична сестра", "Реєстратор", "Реєстратор", "Головний лікар", "Заступник з медичної частини", "Адміністратор МІС");
+
+    static final List<String> LINES = List.of("Лінія підтримки МІС", "Лінія ЕСОЗ та КЕП");
+    static final List<String> MAILBOXES = List.of("support@mis-demo.ua", "esoz@mis-demo.ua");
+    static final List<String> JIRA_PROJECTS = List.of("SD", "MIS");
+
+    /** Клієнт: один і той самий лікар звертається кількома каналами, тож видно історію звернень. */
+    record Client(String org, String name, String position, String phone) {
+    }
 
     private final InteractionRepository repo;
     private final CategoryRepository categories;
     private final AppUserRepository users;
+    private final DirectionMemberRepository directionMembers;
     private final ZoneId zone;
 
     public DemoDataService(InteractionRepository repo, CategoryRepository categories, AppUserRepository users,
-                           AppProperties props) {
+                           DirectionMemberRepository directionMembers, AppProperties props) {
         this.repo = repo;
         this.categories = categories;
         this.users = users;
+        this.directionMembers = directionMembers;
         this.zone = props.timeZone();
     }
 
@@ -55,54 +142,93 @@ public class DemoDataService {
         Random rnd = new Random(42);
         List<AppUser> managerUsers = users.findAllByOrderByUsername().stream()
                 .filter(u -> u.isEnabled() && u.getRole() == AppUser.Role.USER).toList();
-        List<Category> cats = CATEGORIES.stream()
-                .map(n -> categories.findByNameIgnoreCase(n).orElseGet(() -> categories.save(new Category(n)))).toList();
+        Map<Source, List<AppUser>> responsible = new EnumMap<>(Source.class);
+        for (Source s : DirectionService.DIRECTIONS) {
+            List<AppUser> m = directionMembers.findBySourceOrderByPositionAscIdAsc(s).stream()
+                    .map(DirectionMember::getUser).filter(AppUser::isEnabled).toList();
+            if (!m.isEmpty()) responsible.put(s, m);
+        }
+        Map<String, Category> cats = categories();
+        List<Client> clients = clients(rnd);
+
         ZonedDateTime now = ZonedDateTime.now(zone);
         List<Interaction> batch = new ArrayList<>();
         int n = 0;
-        Random cbr = new Random(7); // передзвони після пропущених — окремо, щоб не зсувати решту демо-даних
+        Random cbr = new Random(7); // передзвони після пропущених
         for (int d = 0; d < days; d++) {
-            ZonedDateTime day = now.minusDays(d).toLocalDate().atTime(9, 0).atZone(zone);
+            ZonedDateTime day = now.minusDays(d).toLocalDate().atTime(8, 0).atZone(zone);
             boolean weekend = day.getDayOfWeek().getValue() >= 6;
-            int count = weekend ? 10 + rnd.nextInt(15) : 50 + rnd.nextInt(70);
+            int count = weekend ? 8 + rnd.nextInt(12) : 55 + rnd.nextInt(60);
             for (int k = 0; k < count; k++) {
                 n++;
-                ZonedDateTime ts = day.plusMinutes(rnd.nextInt(9 * 60));
+                // пік звернень — початок прийому (8–12), далі спад
+                int minute = rnd.nextInt(10) < 6 ? rnd.nextInt(4 * 60) : rnd.nextInt(10 * 60);
+                ZonedDateTime ts = day.plusMinutes(minute);
                 if (ts.isAfter(now)) continue;
                 int roll = rnd.nextInt(100);
-                boolean call = roll < 45;
-                Source src = call ? Source.BINOTEL : roll < 60 ? Source.JIRA : roll < 75 ? Source.TELEGRAM
-                        : roll < 85 ? Source.VIBER : roll < 92 ? Source.WHATSAPP : Source.OUTLOOK;
+                Source src = roll < 42 ? Source.BINOTEL : roll < 56 ? Source.JIRA : roll < 70 ? Source.TELEGRAM
+                        : roll < 80 ? Source.VIBER : roll < 88 ? Source.WHATSAPP : roll < 97 ? Source.OUTLOOK : Source.EXCEL;
+                if (src == Source.EXCEL && d < 14) src = Source.BINOTEL; // імпорт з Excel — старіша історія
+                Client cl = pick(rnd, clients);
+                Case cs = pick(rnd, CASES);
                 Interaction it = new Interaction(src, "demo-" + n, ts.toInstant());
-                if (managerUsers.isEmpty()) it.setManager(pick(rnd, MANAGERS)); // менеджерів ще немає — вигадані імена
-                else it.setManagerUser(pick(rnd, managerUsers));
-                it.setCustomerOrg(pick(rnd, ORGS));
-                it.setCustomerName(pick(rnd, NAMES));
-                it.setCustomerPosition(pick(rnd, POSITIONS));
-                if (call) {
-                    it.setChannel("Телефон (Binotel)");
-                    it.setChatId(rnd.nextBoolean() ? "Основна лінія" : "Лінія підтримки");
-                    it.setCustomerPhone("38067" + (1000000 + rnd.nextInt(9000000)));
-                    boolean missed = rnd.nextInt(100) < 12;
-                    it.setStatus(missed ? CallStatus.MISSED : CallStatus.ANSWERED);
-                    it.setDurationSec(missed ? 0 : 30 + rnd.nextInt(870));
-                    if (missed) addCallbacks(batch, it, cbr, managerUsers, now, "demo-" + n);
-                    if (!missed && (d > 1 || rnd.nextInt(10) < 6)) {
-                        it.setQuestion(pick(rnd, QUESTIONS));
-                        it.setCategory(pick(rnd, cats));
+                List<AppUser> pool = responsible.getOrDefault(src, managerUsers);
+                if (pool.isEmpty()) it.setManager(pick(rnd, MANAGERS)); // менеджерів ще немає — вигадані імена
+                else it.setManagerUser(pick(rnd, pool));
+                it.setCustomerOrg(cl.org());
+                it.setCustomerName(cl.name());
+                it.setCustomerPosition(cl.position());
+                Category category = cats.get(cs.category());
+                switch (src) {
+                    case BINOTEL -> {
+                        it.setChannel("Телефон (Binotel)");
+                        it.setChatId(cs.category().equals("КЕП та підпис") || cs.category().equals("Інтеграція з ЕСОЗ")
+                                ? LINES.get(1) : LINES.get(0));
+                        it.setCustomerPhone(cl.phone());
+                        boolean missed = rnd.nextInt(100) < (minute < 120 ? 18 : 9); // зранку пропускають частіше
+                        it.setStatus(missed ? CallStatus.MISSED : CallStatus.ANSWERED);
+                        it.setDurationSec(missed ? 0 : 40 + rnd.nextInt(rnd.nextInt(10) < 8 ? 420 : 1500));
+                        if (missed) addCallbacks(batch, it, cbr, managerUsers, now, "demo-" + n);
+                        else if (d > 1 || rnd.nextInt(10) < 6) { // свіжі дзвінки частково ще без картки
+                            it.setQuestion(cs.question());
+                            it.setCategory(category);
+                            if (rnd.nextInt(10) < 8) it.setComment(cs.comment());
+                        }
                     }
-                } else if (src != Source.JIRA) {
-                    chat(it, src, rnd, ts);
-                    it.setQuestion(pick(rnd, QUESTIONS));
-                    if (rnd.nextInt(10) < 7) it.setCategory(pick(rnd, cats));
-                    // частина розмов ще без відповіді співробітника
-                    if (rnd.nextInt(100) < (d == 0 ? 25 : 6)) it.setManagerUser(null);
-                } else {
-                    it.setChannel("Jira Service Management");
-                    it.setChatId(rnd.nextBoolean() ? "SD" : "SUP");
-                    it.setStatus(pick(rnd, List.of("Відкрито", "В роботі", "Вирішено", "Вирішено")));
-                    it.setQuestion(pick(rnd, QUESTIONS));
-                    it.setCategory(pick(rnd, cats));
+                    case EXCEL -> {
+                        it.setChannel("Телефон (Excel)");
+                        it.setCustomerPhone(cl.phone());
+                        it.setQuestion(cs.question());
+                        it.setCategory(category);
+                        it.setComment(cs.comment());
+                    }
+                    case JIRA -> {
+                        String project = pick(rnd, JIRA_PROJECTS);
+                        it.setChannel("Jira Service Management");
+                        it.setChatId(project);
+                        it.setStatus(d == 0 ? pick(rnd, List.of("Відкрито", "В роботі", "Очікує клієнта"))
+                                : pick(rnd, List.of("В роботі", "Очікує клієнта", "Вирішено", "Вирішено", "Вирішено", "Закрито")));
+                        it.setQuestion(cs.question());
+                        it.setCategory(category);
+                        it.setRawText(cs.message() + "\n\n" + cl.name() + ", " + cl.position().toLowerCase() + "\n" + cl.org());
+                        if (!it.getStatus().equals("Відкрито")) it.setComment(cs.comment());
+                        // останнє оновлення заявки — для середньої тривалості
+                        ZonedDateTime upd = ts.plusMinutes(15 + rnd.nextInt(rnd.nextInt(10) < 7 ? 240 : 2880));
+                        it.setLastMessageAt((upd.isAfter(now) ? now : upd).toInstant());
+                    }
+                    default -> {
+                        chat(it, src, rnd, ts, cl);
+                        it.setQuestion(cs.question());
+                        it.setRawText(cs.message());
+                        if (rnd.nextInt(10) < 8) it.setCategory(category);
+                        // частина розмов ще без відповіді співробітника
+                        if (rnd.nextInt(100) < (d == 0 ? 25 : 5)) {
+                            it.setManagerUser(null);
+                            it.setManager("");
+                        } else if (rnd.nextInt(10) < 7) {
+                            it.setComment(cs.comment());
+                        }
+                    }
                 }
                 batch.add(it);
             }
@@ -111,23 +237,54 @@ public class DemoDataService {
         return batch.size();
     }
 
+    /** Категорії: беремо наявні в системі з такими назвами; якщо своїх категорій мало — створюємо типові. */
+    private Map<String, Category> categories() {
+        List<Category> active = categories.findByActiveTrueOrderByName();
+        Map<String, Category> res = new HashMap<>();
+        boolean create = active.size() < 3;
+        List<Category> fallback = new ArrayList<>();
+        for (String name : CATEGORIES) {
+            Optional<Category> found = categories.findByNameIgnoreCase(name);
+            if (found.isPresent()) res.put(name, found.get());
+            else if (create) res.put(name, categories.save(new Category(name)));
+        }
+        for (Category c : active) if (!res.containsValue(c)) fallback.add(c);
+        // немає категорії з такою назвою — підставляємо одну з наявних
+        int i = 0;
+        for (String name : CATEGORIES) {
+            if (!res.containsKey(name)) {
+                res.put(name, fallback.isEmpty() ? null : fallback.get(i++ % fallback.size()));
+            }
+        }
+        return res;
+    }
+
+    private static List<Client> clients(Random rnd) {
+        List<Client> res = new ArrayList<>();
+        for (int i = 0; i < 48; i++) {
+            String name = pick(rnd, LAST) + " " + pick(rnd, FIRST);
+            res.add(new Client(ORGS.get(i % ORGS.size()), rnd.nextInt(12) == 0 ? "" : name, pick(rnd, POSITIONS),
+                    "380" + pick(rnd, List.of("67", "50", "63", "97", "93", "66")) + (1000000 + rnd.nextInt(9000000))));
+        }
+        return res;
+    }
+
     /** Після пропущеного: частіше передзвонюють (інколи не з першої спроби), інколи ні. */
     private static void addCallbacks(List<Interaction> batch, Interaction missed, Random r, List<AppUser> managers,
                                      ZonedDateTime now, String id) {
         int roll = r.nextInt(100);
         if (roll < 15) return; // ще не передзвонювали
         int tries = roll < 70 ? 1 : 1 + r.nextInt(3);
-        java.time.Instant at = missed.getCreatedAt();
+        Instant at = missed.getCreatedAt();
         AppUser who = managers.isEmpty() ? null : managers.get(r.nextInt(managers.size()));
         for (int t = 1; t <= tries; t++) {
             at = at.plusSeconds(60L * (3 + r.nextInt(t == 1 ? 40 : 90)));
             if (at.isAfter(now.toInstant())) return;
-            boolean last = t == tries;
-            boolean reached = last && roll < 90;
+            boolean reached = t == tries && roll < 90;
             Interaction c = new Interaction(Source.BINOTEL, id + "-cb" + t, at);
             c.setChannel("Телефон (Binotel)");
             c.setChatId(missed.getChatId());
-            c.setDirection(ua.supportstats.domain.Direction.OUT);
+            c.setDirection(Direction.OUT);
             c.setCustomerPhone(missed.getCustomerPhone());
             c.setCustomerOrg(missed.getCustomerOrg());
             c.setCustomerName(missed.getCustomerName());
@@ -139,16 +296,15 @@ public class DemoDataService {
         }
     }
 
-    static final List<String> TG_CHATS = List.of("Підтримка — Ресторан «Дніпро»", "Підтримка — Кафе «Ранок»", "Мережа «Смак» — техпідтримка",
-            "Особисті повідомлення боту");
-    static final List<String> MAILBOXES = List.of("support@company.ua", "help@company.ua");
+    static final List<String> TG_CHATS = List.of("Підтримка МІС — КНП «Центр ПМСД №1»", "Сімейні лікарі — чат підтримки МІС",
+            "КНП «Міська лікарня №5» — МІС", "Особисті повідомлення боту");
 
     /** Розмова в месенджері або листування: назва чату, тривалість від першого до останнього повідомлення. */
-    private static void chat(Interaction it, Source src, Random rnd, ZonedDateTime ts) {
+    private static void chat(Interaction it, Source src, Random rnd, ZonedDateTime ts, Client cl) {
         switch (src) {
             case TELEGRAM -> { it.setChannel("Telegram"); it.setChatId(pick(rnd, TG_CHATS)); }
-            case VIBER -> { it.setChannel("Viber"); it.setChatId("Viber-бот підтримки"); }
-            case WHATSAPP -> { it.setChannel("WhatsApp"); it.setChatId("+380 67 " + (100 + rnd.nextInt(900)) + " " + (10 + rnd.nextInt(90)) + " " + (10 + rnd.nextInt(90))); }
+            case VIBER -> { it.setChannel("Viber"); it.setChatId("Viber-бот підтримки МІС"); }
+            case WHATSAPP -> { it.setChannel("WhatsApp"); it.setChatId(Phones.pretty(cl.phone())); it.setCustomerPhone(cl.phone()); }
             default -> { it.setChannel("Пошта"); it.setChatId(pick(rnd, MAILBOXES)); }
         }
         it.setThreadKey("demo-" + src.name().toLowerCase() + "-" + it.getExternalId());
