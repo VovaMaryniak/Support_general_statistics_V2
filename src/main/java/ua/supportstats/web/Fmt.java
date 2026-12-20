@@ -85,4 +85,9 @@ public class Fmt {
     public long pct(long part, long max) {
         return max <= 0 ? 0 : Math.round(part * 100.0 / max);
     }
+
+    /** Тривалість у хвилинах: «1 год 25 хв». */
+    public String minutes(Double m) {
+        return ua.supportstats.service.ChatStatsService.minutes(m);
+    }
 }

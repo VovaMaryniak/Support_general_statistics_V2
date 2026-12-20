@@ -68,8 +68,11 @@ public class DemoDataService {
                 n++;
                 ZonedDateTime ts = day.plusMinutes(rnd.nextInt(9 * 60));
                 if (ts.isAfter(now)) continue;
-                boolean call = rnd.nextInt(100) < 65;
-                Interaction it = new Interaction(call ? Source.BINOTEL : Source.JIRA, "demo-" + n, ts.toInstant());
+                int roll = rnd.nextInt(100);
+                boolean call = roll < 45;
+                Source src = call ? Source.BINOTEL : roll < 60 ? Source.JIRA : roll < 75 ? Source.TELEGRAM
+                        : roll < 85 ? Source.VIBER : roll < 92 ? Source.WHATSAPP : Source.OUTLOOK;
+                Interaction it = new Interaction(src, "demo-" + n, ts.toInstant());
                 if (managerUsers.isEmpty()) it.setManager(pick(rnd, MANAGERS)); // менеджерів ще немає — вигадані імена
                 else it.setManagerUser(pick(rnd, managerUsers));
                 it.setCustomerOrg(pick(rnd, ORGS));
@@ -86,6 +89,12 @@ public class DemoDataService {
                         it.setQuestion(pick(rnd, QUESTIONS));
                         it.setCategory(pick(rnd, cats));
                     }
+                } else if (src != Source.JIRA) {
+                    chat(it, src, rnd, ts);
+                    it.setQuestion(pick(rnd, QUESTIONS));
+                    if (rnd.nextInt(10) < 7) it.setCategory(pick(rnd, cats));
+                    // частина розмов ще без відповіді співробітника
+                    if (rnd.nextInt(100) < (d == 0 ? 25 : 6)) it.setManagerUser(null);
                 } else {
                     it.setChannel("Jira Service Management");
                     it.setChatId(rnd.nextBoolean() ? "SD" : "SUP");
@@ -98,6 +107,23 @@ public class DemoDataService {
         }
         repo.saveAll(batch);
         return batch.size();
+    }
+
+    static final List<String> TG_CHATS = List.of("Підтримка — Ресторан «Дніпро»", "Підтримка — Кафе «Ранок»", "Мережа «Смак» — техпідтримка",
+            "Особисті повідомлення боту");
+    static final List<String> MAILBOXES = List.of("support@company.ua", "help@company.ua");
+
+    /** Розмова в месенджері або листування: назва чату, тривалість від першого до останнього повідомлення. */
+    private static void chat(Interaction it, Source src, Random rnd, ZonedDateTime ts) {
+        switch (src) {
+            case TELEGRAM -> { it.setChannel("Telegram"); it.setChatId(pick(rnd, TG_CHATS)); }
+            case VIBER -> { it.setChannel("Viber"); it.setChatId("Viber-бот підтримки"); }
+            case WHATSAPP -> { it.setChannel("WhatsApp"); it.setChatId("+380 67 " + (100 + rnd.nextInt(900)) + " " + (10 + rnd.nextInt(90)) + " " + (10 + rnd.nextInt(90))); }
+            default -> { it.setChannel("Пошта"); it.setChatId(pick(rnd, MAILBOXES)); }
+        }
+        it.setThreadKey("demo-" + src.name().toLowerCase() + "-" + it.getExternalId());
+        int minutes = src == Source.OUTLOOK ? 20 + rnd.nextInt(600) : 3 + rnd.nextInt(rnd.nextInt(10) < 8 ? 40 : 240);
+        it.setLastMessageAt(ts.plusMinutes(minutes).toInstant());
     }
 
     private static <T> T pick(Random rnd, List<T> list) {

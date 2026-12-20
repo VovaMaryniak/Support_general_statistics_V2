@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Статистика по чатах', ~{::section}, ~{::script})}">
+<body>
+<section th:with="q=${f.query()}">
+  <div class="page-head">
+    <div><h1>Статистика по чатах</h1>
+      <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span>
+        · дані надходять автоматично через API і вебхуки, сторінка оновлюється сама</p></div>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: excel(${'/chats/export.xlsx?' + q}, null, '')}"/>
+    </div>
+  </div>
+
+  <!-- Період і джерело -->
+  <form class="card toolbar mb" method="get" action="/chats" data-autosubmit>
+    <div class="chips">
+      <a class="chip" th:each="p : ${presets}" th:classappend="${p.active} ? 'active'" th:href="${'/chats?' + p.query}" th:text="${p.label}"></a>
+    </div>
+    <div class="filter-row">
+      <input type="hidden" name="source" th:if="${selected != null}" th:value="${selected.name()}">
+      <label class="field"><span>З</span><input type="date" name="from" th:value="${f.from}"></label>
+      <label class="field"><span>По</span><input type="date" name="to" th:value="${f.to}"></label>
+      <noscript><button class="btn btn-primary" type="submit">Показати</button></noscript>
+    </div>
+  </form>
+
+  <div class="chat-tabs mb">
+    <a class="chat-tab" th:classappend="${selected == null} ? 'active'" th:href="${'/chats?from=' + f.from + '&to=' + f.to}">
+      <span>Усі чати</span><strong th:text="${@fmt.num(s.total)}"></strong></a>
+    <a class="chat-tab" th:each="r : ${s.bySource}" th:if="${selected == null}" th:href="${'/chats?from=' + f.from + '&to=' + f.to + '&source=' + r.source.name()}">
+      <span><span class="src-dot" th:style="|background:${r.source.color}|"></span><th:block th:text="${r.source.label}"/></span>
+      <strong th:text="${@fmt.num(r.n)}"></strong></a>
+    <a class="chat-tab active" th:if="${selected != null}" th:href="${'/chats?' + q}">
+      <span><span class="src-dot" th:style="|background:${selected.color}|"></span><th:block th:text="${selected.label}"/></span>
+      <strong th:text="${@fmt.num(s.total)}"></strong></a>
+  </div>
+
+  <!-- Підсумки -->
+  <div class="grid grid-4 mb">
+    <div class="card kpi">
+      <div class="label"><span class="icon" style="background:#eff6ff;color:#2563eb"><th:block th:replace="~{fragments/ui :: icon('message')}"/></span>Звернень у чатах</div>
+      <div class="value" th:text="${@fmt.num(s.total)}">0</div>
+      <div class="foot" th:if="${s.delta() != null}">
+        <span th:style="${s.delta() >= 0 ? 'color:#16a34a' : 'color:#dc2626'}" th:text="${(s.delta() >= 0 ? '▲ +' : '▼ ') + s.delta() + '%'}"></span>
+        до попереднього періоду (<th:block th:text="${@fmt.num(s.prevTotal)}"/>)</div>
+      <div class="foot" th:if="${s.delta() == null}">одна розмова = одне звернення</div>
+    </div>
+    <div class="card kpi">
+      <div class="label"><span class="icon" style="background:#f0fdf4;color:#16a34a"><th:block th:replace="~{fragments/ui :: icon('check')}"/></span>З відповіддю</div>
+      <div class="value" th:text="${s.answeredPct() + '%'}">0%</div>
+      <div class="foot" th:text="${@fmt.num(s.total - s.unanswered) + ' з ' + @fmt.num(s.total)}"></div>
+    </div>
+    <div class="card kpi" th:classappend="${s.unanswered > 0} ? 'attention'">
+      <div class="label"><span class="icon" style="background:#fef2f2;color:#dc2626"><th:block th:replace="~{fragments/ui :: icon('alert')}"/></span>Без відповіді</div>
+      <div class="value" th:text="${@fmt.num(s.unanswered)}">0</div>
+      <div class="foot">співробітник ще не відповів</div>
+    </div>
+    <div class="card kpi">
+      <div class="label"><span class="icon" style="background:#fff7ed;color:#ea580c"><th:block th:replace="~{fragments/ui :: icon('clock')}"/></span>Середня тривалість</div>
+      <div class="value chat-dur" th:text="${@fmt.minutes(s.avgMinutes)}">—</div>
+      <div class="foot" th:text="${'розмови · активних чатів: ' + @fmt.num(s.chats)}"></div>
+    </div>
+  </div>
+
+  <div class="card mb">
+    <div class="card-head"><h2>Динаміка по днях</h2><span class="muted small">звернення у чатах за джерелами</span></div>
+    <div class="card-body">
+      <div th:if="${s.total == 0}" class="empty"><strong>Немає звернень за період</strong>
+        <th:block th:text="${'Щойно джерела підключать, звернення з’являтимуться тут автоматично.'}"/></div>
+      <div class="chart-box" th:if="${s.total > 0}"><canvas id="daily"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1 mb">
+    <div class="card">
+      <div class="card-head"><h2>За джерелами</h2></div>
+      <div class="card-body" style="padding:12px 0 0">
+        <div class="table-wrap">
+          <table class="stack-table chat-table chat-src">
+            <thead class="hide-mobile"><tr><th>Джерело</th><th class="r">Звернень</th><th class="r">З відповіддю</th><th class="r">Без відповіді</th><th class="r">Сер. тривалість</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${s.bySource}" class="clickable" th:attr="data-href=${'/chats?from=' + f.from + '&to=' + f.to + '&source=' + r.source.name()}">
+              <td><span class="badge" th:style="|background:${r.source.color}14;color:${r.source.color}|"><span class="dot"></span><th:block th:text="${r.source.label}"/></span></td>
+              <td class="r num"><span class="chat-lbl">Звернень: </span><th:block th:text="${@fmt.num(r.n)}"/></td>
+              <td class="r num"><span class="chat-lbl">З відповіддю: </span><th:block th:text="${r.answeredPct() + '%'}"/></td>
+              <td class="r num" th:classappend="${r.unanswered > 0} ? 'chat-warn'"><span class="chat-lbl">Без відповіді: </span><th:block th:text="${@fmt.num(r.unanswered)}"/></td>
+              <td class="r nowrap"><span class="chat-lbl">Сер. тривалість: </span><th:block th:text="${@fmt.minutes(r.avgMinutes)}"/></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Коли пишуть</h2><span class="muted small">звернення за годинами доби</span></div>
+      <div class="card-body">
+        <div th:if="${s.total == 0}" class="empty"><strong>Немає даних</strong></div>
+        <div class="chart-box sm" style="height:220px" th:if="${s.total > 0}"><canvas id="hours"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1 mb">
+    <div class="card">
+      <div class="card-head"><h2>За чатами</h2><span class="muted small">чат, група, скринька або проєкт</span></div>
+      <div class="card-body" style="padding:12px 0 0">
+        <div class="table-wrap">
+          <table class="stack-table chat-table" id="chat-table">
+            <thead class="hide-mobile"><tr><th>Чат</th><th class="r">Звернень</th><th class="r">Без відповіді</th><th class="r">Сер. тривалість</th><th>Остання активність</th></tr></thead>
+            <tbody>
+            <tr th:each="r, st : ${s.byChat}" th:classappend="${st.index >= 12} ? 'chat-more'">
+              <td><div class="cell-main" th:text="${#strings.isEmpty(r.label) ? 'Без назви' : r.label}"></div>
+                <div class="cell-sub"><span class="src-dot sm" th:style="|background:${r.source.color}|"></span> <th:block th:text="${r.source.label}"/></div></td>
+              <td class="r num"><span class="chat-lbl">Звернень: </span><th:block th:text="${@fmt.num(r.n)}"/></td>
+              <td class="r num" th:classappend="${r.unanswered > 0} ? 'chat-warn'"><span class="chat-lbl">Без відповіді: </span><th:block th:text="${@fmt.num(r.unanswered)}"/></td>
+              <td class="r nowrap"><span class="chat-lbl">Сер. тривалість: </span><th:block th:text="${@fmt.minutes(r.avgMinutes)}"/></td>
+              <td class="nowrap muted"><span class="chat-lbl">Остання активність: </span><th:block th:text="${r.last == null ? '—' : @fmt.smart(r.last)}"/></td>
+            </tr>
+            <tr th:if="${s.byChat.isEmpty()}"><td colspan="5"><div class="empty"><strong>Немає даних за період</strong></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="chat-all" th:if="${s.byChat.size() > 12}">
+          <button class="btn btn-sm" type="button" onclick="var t=document.getElementById('chat-table');t.classList.toggle('show-all');this.textContent=t.classList.contains('show-all')?'Згорнути':this.dataset.label"
+                  th:attr="data-label=${'Показати всі чати (' + s.byChat.size() + ')'}" th:text="${'Показати всі чати (' + s.byChat.size() + ')'}"></button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>За менеджерами</h2></div>
+      <div class="card-body">
+        <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Немає даних</strong></div>
+        <div class="bars">
+          <div class="bar-row" th:each="r : ${s.byManager}">
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label) ? 'Без відповіді' : r.label}"></span>
+            <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:${#strings.isEmpty(r.label) ? '#dc2626' : '#16a34a'}|"></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Звідки дані -->
+  <div class="card card-pad chat-states">
+    <strong>Джерела даних</strong>
+    <div class="chat-state" th:each="st : ${states}">
+      <span class="src-dot" th:style="|background:${st.source.color}|"></span>
+      <span th:text="${st.source.label}"></span>
+      <span th:if="${!st.connected}" class="badge" title="Статистика почне рахуватись автоматично після підключення API">API не підключено</span>
+      <span th:if="${st.connected and st.error}" class="badge danger">помилка отримання</span>
+      <span th:if="${st.connected and !st.error}" class="badge ok"><span class="dot"></span>підключено</span>
+      <span class="muted small" th:if="${st.connected}"
+            th:text="${st.updatedAt == null ? (st.polled ? 'ще не отримувались' : 'подій ще не було') : 'дані: ' + @fmt.ago(st.updatedAt)}"></span>
+    </div>
+    <span class="hint" th:if="${!hidden.isEmpty()}">Статистику Jira Service Management та Outlook бачать лише керівник відділу та менеджери, відповідальні за напрямок.</span>
+    <a th:if="${isAdmin}" class="small" href="/sync">Налаштувати підключення →</a>
+  </div>
+</section>
+
+<script th:src="@{/js/chart.umd.min.js}"></script>
+<script id="chart-data" type="application/json" th:utext="${chartJson}"></script>
+<script>
+  (function () {
+    const D = JSON.parse(document.getElementById('chart-data').textContent);
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.color = '#64748b';
+    const fmtDay = (d) => d.slice(8, 10) + '.' + d.slice(5, 7);
+    const daily = document.getElementById('daily');
+    if (daily) new Chart(daily, {
+      type: 'bar',
+      data: { labels: D.labels.map(fmtDay),
+              datasets: D.series.map((s) => ({ label: s.label, data: s.data, backgroundColor: s.color, borderRadius: 3, stack: 'a', maxBarThickness: 36 })) },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                   tooltip: { callbacks: { footer: (items) => 'Разом: ' + items.reduce((a, i) => a + i.raw, 0) } } },
+        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } } },
+    });
+    const hours = document.getElementById('hours');
+    if (hours) new Chart(hours, {
+      type: 'bar',
+      data: { labels: D.hours.map((_, h) => String(h).padStart(2, '0')),
+              datasets: [{ label: 'Звернень', data: D.hours, backgroundColor: '#6366f1', borderRadius: 3, maxBarThickness: 18 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+                 tooltip: { callbacks: { title: (i) => i[0].label + ':00–' + i[0].label + ':59' } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } } },
+    });
+    // Автооновлення: нові звернення надходять автоматично — сторінка перечитується кожні 2 хв, якщо вона відкрита
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && !document.querySelector('details[open], input:focus, select:focus')) location.reload();
+    }, 120000);
+  })();
+</script>
+</body>
+</html>
