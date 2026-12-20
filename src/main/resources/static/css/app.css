@@ -155,6 +155,7 @@ tr.clickable:hover td { background: #f8fbff; }
 .cell-main { font-weight: 500; }
 .cell-sub { color: var(--muted); font-size: 12px; }
 .truncate { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 140px; max-width: 260px; }
 
 /* Badges */
 .badge {

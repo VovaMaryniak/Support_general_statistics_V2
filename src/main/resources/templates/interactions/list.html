@@ -39,24 +39,25 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Час</th><th>Лінія</th><th>Клієнт</th><th>Питання</th><th>Категорія</th><th>Менеджер</th><th>Статус</th></tr></thead>
+        <thead><tr><th>Час</th><th>Заклад</th><th>ПІБ</th><th>Посада / категорія</th><th>Питання</th><th>Коментар</th><th>Категорія</th><th>Менеджер</th><th>Статус</th></tr></thead>
         <tbody>
         <tr th:each="it : ${page.content}" class="clickable"
             th:attr="data-href=@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}">
           <td class="nowrap"><div class="cell-main" th:text="${@fmt.smart(it.createdAt)}"></div>
-            <div class="cell-sub" th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec)}"></div></td>
-          <td class="nowrap"><div class="cell-main" th:text="${#strings.isEmpty(it.chatId)} ? '—' : ${it.chatId}"></div>
-            <div class="cell-sub" th:text="${it.direction != null and it.direction.name() == 'OUT'} ? 'Вихідний' : 'Вхідний'"></div></td>
-          <td>
-            <div class="cell-main" th:text="${#strings.isEmpty(it.customerName) ? (#strings.isEmpty(it.customerPhone) ? '—' : @fmt.phone(it.customerPhone)) : it.customerName}"></div>
-            <div class="cell-sub"><th:block th:text="${it.customerOrg}"/><th:block th:if="${!#strings.isEmpty(it.customerName) and !#strings.isEmpty(it.customerPhone)}" th:text="${(#strings.isEmpty(it.customerOrg) ? '' : ' · ') + @fmt.phone(it.customerPhone)}"/></div>
-          </td>
-          <td><div class="truncate" th:text="${#strings.isEmpty(it.question)} ? '—' : ${it.question}" th:title="${it.question}"></div></td>
+            <div class="cell-sub"><th:block th:text="${#strings.isEmpty(it.chatId)} ? '' : ${it.chatId}"/><th:block
+                th:if="${it.direction != null and it.direction.name() == 'OUT'}" th:text="' · вихідний'"/><th:block
+                th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${' · ' + @fmt.duration(it.durationSec)}"/></div></td>
+          <td><div class="cell-main clamp2" th:text="${#strings.isEmpty(it.customerOrg)} ? '—' : ${it.customerOrg}"></div></td>
+          <td><div class="cell-main" th:text="${#strings.isEmpty(it.customerName)} ? '—' : ${it.customerName}"></div>
+            <div class="cell-sub nowrap" th:if="${!#strings.isEmpty(it.customerPhone)}" th:text="${@fmt.phone(it.customerPhone)}"></div></td>
+          <td th:text="${#strings.isEmpty(it.customerPosition)} ? '—' : ${it.customerPosition}"></td>
+          <td><div class="clamp2" th:text="${#strings.isEmpty(it.question)} ? '—' : ${it.question}" th:title="${it.question}"></div></td>
+          <td><div class="clamp2 muted" th:text="${#strings.isEmpty(it.comment)} ? '—' : ${it.comment}" th:title="${it.comment}"></div></td>
           <td><span th:if="${it.category != null}" class="badge blue" th:text="${it.category.name}"></span><span th:if="${it.category == null}" class="muted">—</span></td>
           <td th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></td>
           <td><th:block th:replace="~{fragments/ui :: status(${it})}"/></td>
         </tr>
-        <tr th:if="${page.content.isEmpty()}"><td colspan="7">
+        <tr th:if="${page.content.isEmpty()}"><td colspan="9">
           <div class="empty"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/><strong>Нічого не знайдено</strong>Спробуйте інший період або скиньте фільтри.</div>
         </td></tr>
         </tbody>

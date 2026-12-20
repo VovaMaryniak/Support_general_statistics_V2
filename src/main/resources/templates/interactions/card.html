@@ -22,9 +22,14 @@
         <span class="muted small" th:if="${it.cardMissing}">Заповніть питання і категорію</span></div>
       <div class="card-body">
         <div class="form-grid">
+          <label class="field full"><span>Заклад</span><input type="text" name="customerOrg" th:value="${it.customerOrg}"></label>
+          <label class="field"><span>ПІБ клієнта</span><input type="text" name="customerName" th:value="${it.customerName}"></label>
+          <label class="field"><span>Посада / категорія клієнта</span><input type="text" name="customerPosition" th:value="${it.customerPosition}"></label>
           <label class="field full"><span>Питання клієнта</span>
             <textarea name="question" placeholder="Коротко: з чим звернувся клієнт" th:text="${it.question}" th:autofocus="${it.cardMissing}"></textarea></label>
-          <label class="field"><span>Категорія</span>
+          <label class="field full"><span>Коментар до питання</span>
+            <textarea name="comment" style="min-height:70px" placeholder="Що зроблено, домовленості" th:text="${it.comment}"></textarea></label>
+          <label class="field"><span>Категорія звернення</span>
             <select name="categoryId">
               <option value="">— не вибрано —</option>
               <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name + (c.active ? '' : ' (вимкнена)')}"
@@ -32,11 +37,9 @@
             </select></label>
           <label class="field" th:if="${isAdmin}"><span>…або нова категорія</span>
             <input type="text" name="newCategory" placeholder="Назва нової категорії"></label>
-          <label class="field full"><span>Коментар</span>
-            <textarea name="comment" style="min-height:70px" placeholder="Що зроблено, домовленості" th:text="${it.comment}"></textarea></label>
-          <label class="field"><span>ПІБ клієнта</span><input type="text" name="customerName" th:value="${it.customerName}"></label>
-          <label class="field"><span>Посада</span><input type="text" name="customerPosition" th:value="${it.customerPosition}"></label>
-          <label class="field full"><span>Заклад</span><input type="text" name="customerOrg" th:value="${it.customerOrg}"></label>
+          <label class="field full"><span>Менеджер, який опрацював дзвінок</span>
+            <input type="text" th:value="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}" readonly disabled
+                   title="Підставляється автоматично з джерела"></label>
         </div>
         <div class="hint" style="margin-top:10px" th:if="${it.source.name() == 'BINOTEL'}">ПІБ, посада і заклад підставляються автоматично з попередніх звернень з цього номера.</div>
         <div class="form-actions">

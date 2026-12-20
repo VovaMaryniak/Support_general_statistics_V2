@@ -82,8 +82,8 @@ public class ExcelExportService {
             widths(days, 12, 18, 18, 18, 18, 18);
 
             SXSSFSheet list = wb.createSheet("Звернення");
-            List<String> headers = List.of("Дата і час", "Джерело", "Канал", "Чат / черга", "Напрям", "Статус", "Менеджер",
-                    "Заклад", "Посада", "ПІБ", "Телефон", "Питання", "Категорія", "Коментар", "Тривалість, с", "ID", "Посилання");
+            List<String> headers = List.of("Дата і час", "Заклад", "ПІБ", "Посада", "Питання", "Коментар", "Категорія", "Менеджер",
+                    "Телефон", "Джерело", "Канал", "Чат / черга", "Напрям", "Статус", "Тривалість, с", "ID", "Посилання");
             Row hr = list.createRow(0);
             for (int i = 0; i < headers.size(); i++) {
                 Cell cell = hr.createCell(i);
@@ -97,16 +97,16 @@ public class ExcelExportService {
                 Cell dc = row.createCell(0);
                 dc.setCellValue(it.getCreatedAt().atZone(zone).toLocalDateTime());
                 dc.setCellStyle(dateStyle);
-                String[] vals = {it.getSource().getLabel(), it.getChannel(), it.getChatId(), it.getDirection().getLabel(),
-                        it.getStatusLabel(), it.getManager(), it.getCustomerOrg(), it.getCustomerPosition(), it.getCustomerName(),
-                        it.getCustomerPhone(), it.getQuestion(), it.getCategory() == null ? "" : it.getCategory().getName(),
-                        it.getComment()};
+                String[] vals = {it.getCustomerOrg(), it.getCustomerName(), it.getCustomerPosition(), it.getQuestion(),
+                        it.getComment(), it.getCategory() == null ? "" : it.getCategory().getName(), it.getManager(),
+                        it.getCustomerPhone(), it.getSource().getLabel(), it.getChannel(), it.getChatId(),
+                        it.getDirection().getLabel(), it.getStatusLabel()};
                 for (int i = 0; i < vals.length; i++) row.createCell(i + 1).setCellValue(vals[i]);
                 if (it.getDurationSec() != null) row.createCell(14).setCellValue(it.getDurationSec());
                 row.createCell(15).setCellValue(it.getExternalId());
                 row.createCell(16).setCellValue(it.getUrl());
             }
-            widths(list, 17, 22, 22, 16, 10, 12, 18, 24, 16, 22, 15, 40, 18, 30, 12, 14, 30);
+            widths(list, 17, 24, 22, 16, 40, 30, 18, 18, 15, 22, 22, 16, 10, 12, 12, 14, 30);
             wb.write(out);
             return out.toByteArray();
         }
