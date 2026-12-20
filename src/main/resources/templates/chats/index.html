@@ -175,7 +175,7 @@
     // Автооновлення: нові звернення надходять автоматично — сторінка перечитується кожні 2 хв, якщо вона відкрита
     setInterval(() => {
       if (document.visibilityState === 'visible' && !document.querySelector('details[open], input:focus, select:focus')) location.reload();
-    }, 120000);
+    }, 60000);
   })();
 </script>
 </body>

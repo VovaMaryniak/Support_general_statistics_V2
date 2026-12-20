@@ -52,8 +52,8 @@ app:
     username: ${APP_ADMIN_USERNAME:admin}
     password: ${APP_ADMIN_PASSWORD:}
   sync:
-    interval-minutes: ${SYNC_INTERVAL_MINUTES:10}
-    overlap-minutes: ${SYNC_OVERLAP_MINUTES:15}
+    interval-minutes: ${SYNC_INTERVAL_MINUTES:1}
+    overlap-minutes: ${SYNC_OVERLAP_MINUTES:5}
     initial-days: ${SYNC_INITIAL_DAYS:30}
     chat-gap-hours: ${CHAT_NEW_INTERACTION_GAP_HOURS:12}
   jira:

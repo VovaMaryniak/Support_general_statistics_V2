@@ -21,8 +21,8 @@ public record AppProperties(
         @DefaultValue("false") boolean demoData) {
 
     public record Sync(
-            @DefaultValue("10") int intervalMinutes,
-            @DefaultValue("15") int overlapMinutes,
+            @DefaultValue("1") int intervalMinutes,
+            @DefaultValue("5") int overlapMinutes,
             @DefaultValue("30") int initialDays,
             @DefaultValue("12") int chatGapHours) {
     }

@@ -87,6 +87,18 @@ public class Fmt {
     }
 
     /** Тривалість у хвилинах: «1 год 25 хв». */
+    /** «щохвилини», «кожні 5 хвилин». */
+    public static String every(int minutes) {
+        if (minutes <= 1) return "щохвилини";
+        int m10 = minutes % 10, m100 = minutes % 100;
+        String w = m10 == 1 && m100 != 11 ? "хвилину" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "хвилини" : "хвилин";
+        return (m10 == 1 && m100 != 11 ? "кожну " : "кожні ") + minutes + " " + w;
+    }
+
+    public String each(int minutes) {
+        return every(minutes);
+    }
+
     public String minutes(Double m) {
         return ua.supportstats.service.ChatStatsService.minutes(m);
     }

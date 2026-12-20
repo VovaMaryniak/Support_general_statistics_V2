@@ -93,9 +93,9 @@ class SyncAndStatsTest extends IntegrationTestBase {
         SyncLog last = logs.findAll().get(0);
         StringBuilder jql = new StringBuilder();
         jira.sync(new FakeJira(List.of(), jql));
-        // друга синхронізація дивиться назад лише на перекриття (15 хв), а не на 30 днів
+        // друга синхронізація дивиться назад лише на перекриття (5 хв), а не на 30 днів
         int minutes = Integer.parseInt(jql.toString().replaceAll(".*updated >= -(\\d+)m.*", "$1"));
-        assertThat(minutes).isBetween(15, 17);
+        assertThat(minutes).isBetween(5, 7);
         assertThat(last.getStatus()).isEqualTo(SyncLog.Status.SUCCESS);
     }
 
@@ -152,5 +152,17 @@ class SyncAndStatsTest extends IntegrationTestBase {
         assertThat(s.withoutCard()).isEqualTo(1);
         assertThat(s.bySource()).hasSize(2);
         assertThat(s.daily().stream().mapToLong(x -> x.data().stream().mapToLong(Long::longValue).sum()).sum()).isEqualTo(2);
+    }
+
+    @Test
+    void oldSyncLogIsCleanedButLastSuccessKept() {
+        String ins = "INSERT INTO sync_log (source, started_at, status, window_end) VALUES (?, now() - (? || ' days')::interval, ?, now() - (? || ' days')::interval)";
+        jdbc.update(ins, "JIRA", "20", "SUCCESS", "20");   // остання успішна Jira — лишається
+        jdbc.update(ins, "JIRA", "25", "SUCCESS", "25");   // стара — видаляється
+        jdbc.update(ins, "JIRA", "21", "ERROR", "21");     // стара помилка — видаляється
+        jdbc.update(ins, "BINOTEL", "1", "SUCCESS", "1");  // свіжа — лишається
+        int n = logs.deleteOlderThan(Instant.now().minus(java.time.Duration.ofDays(7)));
+        assertThat(n).isEqualTo(2);
+        assertThat(logs.count()).isEqualTo(2);
     }
 }

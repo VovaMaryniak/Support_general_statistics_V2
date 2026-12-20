@@ -13,7 +13,7 @@ import ua.supportstats.domain.Source;
 import ua.supportstats.domain.SyncLog;
 
 /**
- * Запускає увімкнені джерела з опитуванням (Jira, Binotel, Outlook, Telegram) кожні SYNC_INTERVAL_MINUTES.
+ * Запускає увімкнені джерела з опитуванням (Jira, Binotel, Outlook, Telegram) кожні SYNC_INTERVAL_MINUTES (типово щохвилини).
  * Помилка одного джерела не зупиняє інші. Viber і WhatsApp надсилають повідомлення самі (вебхуки).
  */
 @Component
@@ -28,6 +28,12 @@ public class SyncScheduler {
     private final ViberService viber;
     private final WhatsAppService whatsapp;
     private final ReentrantLock lock = new ReentrantLock();
+    private ua.supportstats.repo.SyncLogRepository logRepo;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLogRepo(ua.supportstats.repo.SyncLogRepository r) {
+        this.logRepo = r;
+    }
 
     public SyncScheduler(AppProperties props, JiraSyncService jira, BinotelSyncService binotel,
                          OutlookSyncService outlook, TelegramSyncService telegram,
@@ -41,9 +47,16 @@ public class SyncScheduler {
         this.whatsapp = whatsapp;
     }
 
-    @Scheduled(initialDelayString = "PT30S", fixedDelayString = "PT${app.sync.interval-minutes:10}M")
+    @Scheduled(initialDelayString = "PT30S", fixedDelayString = "PT${app.sync.interval-minutes:1}M")
     public void scheduled() {
         runEnabled();
+    }
+
+    /** Щоночі чистимо журнал синхронізацій старший за 7 днів. */
+    @Scheduled(cron = "0 17 3 * * *", zone = "Europe/Kyiv")
+    public void cleanupLog() {
+        int n = logRepo.deleteOlderThan(java.time.Instant.now().minus(java.time.Duration.ofDays(7)));
+        if (n > 0) org.slf4j.LoggerFactory.getLogger(SyncScheduler.class).info("Журнал синхронізацій: видалено {} старих записів", n);
     }
 
     public boolean isEnabled(Source source) {

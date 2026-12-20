@@ -76,7 +76,7 @@
     </div>
   </div>
 
-  <div class="mt"><th:block th:replace="~{fragments/ui :: sourceStates(${states}, ${states[0].connected} ? 'Дані про дзвінки надходять автоматично з API Binotel кожні 10 хвилин.' : 'Щойно API Binotel підключать, дзвінки надходитимуть сюди автоматично кожні 10 хвилин.')}"/></div>
+  <div class="mt"><th:block th:replace="~{fragments/ui :: sourceStates(${states}, ${sourceHint})}"/></div>
 </section>
 </body>
 </html>

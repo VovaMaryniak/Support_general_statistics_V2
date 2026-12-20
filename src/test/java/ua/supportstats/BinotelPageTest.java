@@ -34,6 +34,7 @@ class BinotelPageTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Статистика дзвінків Binotel")))
                 .andExpect(content().string(containsString("Джерела даних")))
                 .andExpect(content().string(containsString("API не підключено")))
+                .andExpect(content().string(containsString("автоматично щохвилини")))
                 .andExpect(content().string(containsString("Питання з дзвінка 1")))
                 .andExpect(content().string(containsString("Питання з дзвінка 2")))
                 .andExpect(content().string(not(containsString("Питання з Jira"))))

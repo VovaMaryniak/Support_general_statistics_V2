@@ -4,7 +4,7 @@
 <section>
   <div class="page-head">
     <div><h1>Синхронізація джерел</h1>
-      <p>Нові звернення підтягуються автоматично кожні <strong th:text="${interval}"></strong> хв. Тут можна перевірити стан і отримати інформацію з джерела вручну.</p></div>
+      <p>Нові звернення підтягуються автоматично <strong th:text="${@fmt.each(interval)}"></strong>. Тут можна перевірити стан і отримати інформацію з джерела вручну.</p></div>
     <div class="actions">
       <th:block th:replace="~{fragments/ui :: excel('/sync/export.xlsx', null, '')}"/>
     </div>

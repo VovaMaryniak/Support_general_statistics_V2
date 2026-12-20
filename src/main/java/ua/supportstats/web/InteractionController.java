@@ -33,6 +33,7 @@ public class InteractionController {
     private final InteractionRepository repo;
     private final CategoryRepository categories;
     private final ZoneId zone;
+    private final int syncInterval;
     private FilterOptions filterOptions;
     private ua.supportstats.service.CallbackService callbacks;
     private SourceStates sourceStates;
@@ -58,6 +59,7 @@ public class InteractionController {
         this.repo = repo;
         this.categories = categories;
         this.zone = props.timeZone();
+        this.syncInterval = props.sync().intervalMinutes();
     }
 
     @GetMapping
@@ -79,7 +81,12 @@ public class InteractionController {
         filterOptions.add(model);
         model.addAttribute("sources", null);
         model.addAttribute("lines", repo.distinctLines(Source.BINOTEL));
-        model.addAttribute("states", java.util.List.of(sourceStates.of(Source.BINOTEL)));
+        var binotel = sourceStates.of(Source.BINOTEL);
+        model.addAttribute("states", java.util.List.of(binotel));
+        String every = Fmt.every(syncInterval);
+        model.addAttribute("sourceHint", binotel.connected()
+                ? "Дані про дзвінки надходять автоматично з API Binotel " + every + "."
+                : "Щойно API Binotel підключать, дзвінки надходитимуть сюди автоматично " + every + ".");
         return "interactions/list";
     }
 

@@ -19,6 +19,7 @@ class SyncPageTest extends IntegrationTestBase {
     void fetchButtonsAreDisabledUntilApiConnected() throws Exception {
         String html = mvc.perform(get("/sync").with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Отримати інформацію з джерела")))
+                .andExpect(content().string(containsString("автоматично <strong>щохвилини</strong>")))
                 .andExpect(content().string(containsString("Кнопка стане активною, коли буде підключене API")))
                 .andReturn().getResponse().getContentAsString();
         int disabled = html.split("disabled aria-disabled=\"true\"", -1).length - 1;
