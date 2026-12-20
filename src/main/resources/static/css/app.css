@@ -439,3 +439,22 @@ tr.row-past td { opacity: .6; }
   .ins-lbl { display: inline; }
   .ins-table td:first-child { padding-right: 96px; }
 }
+
+/* Кнопка «Отримати інформацію з джерела» і підказка до неактивної кнопки */
+.src-fetch { margin-top: 14px; }
+.src-hint + .src-fetch { margin-top: 12px; }
+.src-card > .src-fetch:not(.src-hint + .src-fetch) { margin-top: auto; padding-top: 14px; }
+.src-fetch .btn[disabled] { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.tip-wrap { position: relative; display: block; cursor: not-allowed; outline: none; }
+.tip-wrap::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px);
+  width: max-content; max-width: min(300px, 86vw); padding: 9px 12px; border-radius: 8px;
+  background: #0f172a; color: #fff; font-size: 12.5px; line-height: 1.4; text-align: center; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .25); opacity: 0; visibility: hidden; transition: opacity .15s, transform .15s; z-index: 30; pointer-events: none;
+}
+.tip-wrap::before {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: #0f172a; border-bottom: 0; opacity: 0; visibility: hidden; transition: opacity .15s; z-index: 30;
+}
+.tip-wrap:hover::after, .tip-wrap:focus::after, .tip-wrap:hover::before, .tip-wrap:focus::before { opacity: 1; visibility: visible; }
+.tip-wrap:hover::after, .tip-wrap:focus::after { transform: translate(-50%, 0); }
