@@ -1,6 +1,5 @@
 package ua.supportstats.web;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -21,13 +20,13 @@ public final class Presets {
         List<Preset> list = new ArrayList<>();
         add(list, f, "Сьогодні", t, t);
         add(list, f, "Вчора", t.minusDays(1), t.minusDays(1));
-        add(list, f, "Цей тиждень", t.with(DayOfWeek.MONDAY), t);
         add(list, f, "7 днів", t.minusDays(6), t);
-        add(list, f, "Цей місяць", t.withDayOfMonth(1), t);
-        LocalDate pm = t.minusMonths(1);
-        add(list, f, "Минулий місяць", pm.withDayOfMonth(1), pm.withDayOfMonth(pm.lengthOfMonth()));
-        add(list, f, "30 днів", t.minusDays(29), t);
-        add(list, f, "Цей рік", t.withDayOfYear(1), t);
+        add(list, f, "14 днів", t.minusDays(13), t);
+        add(list, f, "1 місяць", Filters.monthsBack(t, 1), t);
+        add(list, f, "3 місяці", Filters.monthsBack(t, 3), t);
+        add(list, f, "6 місяців", Filters.monthsBack(t, 6), t);
+        add(list, f, "9 місяців", Filters.monthsBack(t, 9), t);
+        add(list, f, "1 рік", Filters.monthsBack(t, 12), t);
         return list;
     }
 

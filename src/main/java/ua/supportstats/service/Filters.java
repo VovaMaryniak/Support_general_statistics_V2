@@ -19,7 +19,7 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
 
     public static Filters of(Map<String, String> p, ZoneId zone) {
         LocalDate today = LocalDate.now(zone);
-        LocalDate from = date(p.get("from"), today.withDayOfMonth(1));
+        LocalDate from = date(p.get("from"), monthsBack(today, 1)); // за замовчуванням — «1 місяць»
         LocalDate to = date(p.get("to"), today);
         if (from.isAfter(to)) {
             LocalDate t = from;
@@ -33,6 +33,11 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
         }
         return new Filters(from, to, source, s(p.get("channel")), s(p.get("manager")), s(p.get("category")),
                 s(p.get("q")), s(p.get("view")), s(p.get("line")));
+    }
+
+    /** Початок періоду «N місяців» до сьогодні включно (напр. 1 місяць: 21.11 – 20.12). */
+    public static LocalDate monthsBack(LocalDate today, int months) {
+        return today.minusMonths(months).plusDays(1);
     }
 
     private static String s(String v) {

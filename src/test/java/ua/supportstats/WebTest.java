@@ -53,6 +53,13 @@ class WebTest extends IntegrationTestBase {
             mvc.perform(get(url).with(user("u").roles("USER"))).andExpect(status().isOk())
                     .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Імпорт Excel"))));
         }
+        // Швидкі періоди однакові на «Огляді», «Дзвінках Binotel» і «Статистиці по чатах»; за замовчуванням — «1 місяць»
+        for (String url : new String[]{"/", "/interactions", "/chats"}) {
+            String html = mvc.perform(get(url).with(user("u").roles("USER"))).andReturn().getResponse().getContentAsString();
+            org.assertj.core.api.Assertions.assertThat(html).contains("Сьогодні", "Вчора", "7 днів", "14 днів", "3 місяці",
+                    "6 місяців", "9 місяців", "1 рік").doesNotContain("Цей тиждень", "Минулий місяць", "Цей рік")
+                    .containsPattern("chip active\"[^>]*>1 місяць<");
+        }
         // Імпорт Excel — лише для керівника відділу
         mvc.perform(get("/import").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(get("/import/template.xlsx").with(user("u").roles("USER"))).andExpect(status().isForbidden());
