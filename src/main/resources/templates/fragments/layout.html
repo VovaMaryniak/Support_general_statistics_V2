@@ -15,7 +15,7 @@
       <a th:href="@{/}" th:classappend="${path == '/'} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('home')}"/>Огляд</a>
       <a th:href="@{/interactions}" th:classappend="${#strings.startsWith(path, '/interactions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('phone')}"/>Дзвінки Binotel</a>
       <a th:href="@{/chats}" th:classappend="${#strings.startsWith(path, '/chats')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('chats')}"/>Статистика по чатах</a>
-      <a th:href="@{/import}" th:classappend="${#strings.startsWith(path, '/import')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт Excel</a>
+      <a th:if="${isAdmin}" th:href="@{/import}" th:classappend="${#strings.startsWith(path, '/import')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт Excel</a>
       <a th:href="@{/requests}" th:classappend="${#strings.startsWith(path, '/requests')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('message')}"/>Запити до БА</a>
       <a th:href="@{/workoffs}" th:classappend="${#strings.startsWith(path, '/workoffs')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('clock')}"/>Відпрацювання</a>
       <a th:href="@{/instructions}" th:classappend="${#strings.startsWith(path, '/instructions')} ? 'active'" title="Робота з інструкціями для користувачів МІС"><th:block th:replace="~{fragments/ui :: icon('book')}"/>Інструкції МІС</a>

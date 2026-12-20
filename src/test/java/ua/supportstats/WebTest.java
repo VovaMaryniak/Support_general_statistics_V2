@@ -49,9 +49,14 @@ class WebTest extends IntegrationTestBase {
     @Test
     void pagesRenderForUser() throws Exception {
         var it = interactions.upsert(Source.BINOTEL, "1", Instant.now(), i -> i.setStatus(CallStatus.ANSWERED)).interaction();
-        for (String url : new String[]{"/", "/interactions", "/interactions?view=nocard", "/interactions/" + it.getId(), "/import", "/profile"}) {
-            mvc.perform(get(url).with(user("u").roles("USER"))).andExpect(status().isOk());
+        for (String url : new String[]{"/", "/interactions", "/interactions?view=nocard", "/interactions/" + it.getId(), "/profile"}) {
+            mvc.perform(get(url).with(user("u").roles("USER"))).andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Імпорт Excel"))));
         }
+        // Імпорт Excel — лише для керівника відділу
+        mvc.perform(get("/import").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/import/template.xlsx").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/import").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get("/export.xlsx").with(user("u").roles("USER")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".xlsx")));

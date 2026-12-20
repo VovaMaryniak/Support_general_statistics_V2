@@ -31,7 +31,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/favicon.svg", "/favicon.ico", "/login", "/error",
                                 "/actuator/health", "/actuator/health/**", "/webhooks/**").permitAll()
-                        .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**", "/absences/**", "/directions/**").hasRole("ADMIN")
+                        .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**", "/absences/**", "/directions/**",
+                                "/import", "/import/**").hasRole("ADMIN")
                         // Відпрацювання: переглядають усі, вносять і видаляють лише керівники відділу
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/workoffs/**").hasRole("ADMIN")
                         // Інструкції МІС: додають і редагують усі, видаляє лише керівник відділу
