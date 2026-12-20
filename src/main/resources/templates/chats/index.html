@@ -100,7 +100,7 @@
     </div>
   </div>
 
-  <div class="grid grid-3-1 mb">
+  <div class="grid mb" th:classappend="${managerSources.isEmpty()} ? '' : 'grid-3-1'">
     <div class="card">
       <div class="card-head"><h2>За чатами</h2><span class="muted small">чат, група, скринька або проєкт</span></div>
       <div class="card-body" style="padding:12px 0 0">
@@ -126,13 +126,14 @@
         </div>
       </div>
     </div>
-    <div class="card">
-      <div class="card-head"><h2>За менеджерами</h2></div>
+    <div class="card" th:if="${!managerSources.isEmpty()}">
+      <div class="card-head"><h2>За менеджерами</h2>
+        <span class="muted small" th:text="${#strings.listJoin(managerSources.![label], ', ')}"></span></div>
       <div class="card-body">
         <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Немає даних</strong></div>
         <div class="bars">
           <div class="bar-row" th:each="r : ${s.byManager}">
-            <span class="bar-label" th:text="${#strings.isEmpty(r.label) ? 'Без відповіді' : r.label}"></span>
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label) ? 'Без відповідального' : r.label}"></span>
             <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
             <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:${#strings.isEmpty(r.label) ? '#dc2626' : '#16a34a'}|"></span></span>
           </div>

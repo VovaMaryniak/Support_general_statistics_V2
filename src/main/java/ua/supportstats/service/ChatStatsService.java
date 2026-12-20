@@ -71,6 +71,15 @@ public class ChatStatsService {
 
     @Transactional(readOnly = true)
     public Stats compute(LocalDate from, LocalDate to, List<Source> sources) {
+        return compute(from, to, sources, sources.stream().filter(DirectionService::isDirection).toList());
+    }
+
+    /**
+     * @param managerSources джерела для розбивки «За менеджерами». Месенджери — загальні чати, тож у розбивку
+     *                       потрапляють лише Jira та Outlook (за відповідальними менеджерами).
+     */
+    @Transactional(readOnly = true)
+    public Stats compute(LocalDate from, LocalDate to, List<Source> sources, List<Source> managerSources) {
         if (sources.isEmpty()) {
             return new Stats(0, 0, 0, null, 0, List.of(), List.of(), List.of(), new long[24], List.of(), List.of());
         }
@@ -126,8 +135,11 @@ public class ChatStatsService {
 
         // За менеджерами (поточне ПІБ; тезки — з логіном)
         Map<Long, String> labelsById = people.labels();
-        List<Row> byManager = jdbc.query("SELECT i.manager_id, i.manager, count(*), count(*) FILTER (WHERE " + NO_ANSWER + "),"
-                + " avg(" + DURATION + ") FILTER (WHERE i.last_message_at > i.created_at), max(i.created_at)" + where
+        List<Source> ms = managerSources.stream().filter(DirectionService::isDirection).filter(sources::contains).toList();
+        String mWhere = where.replace("i.source IN (:sources)", "i.source IN (:msources)");
+        p.addValue("msources", ms.isEmpty() ? List.of("-") : ms.stream().map(Enum::name).toList());
+        List<Row> byManager = ms.isEmpty() ? List.of() : jdbc.query("SELECT i.manager_id, i.manager, count(*), count(*) FILTER (WHERE " + NO_ANSWER + "),"
+                + " avg(" + DURATION + ") FILTER (WHERE i.last_message_at > i.created_at), max(i.created_at)" + mWhere
                 + " GROUP BY i.manager_id, i.manager ORDER BY count(*) DESC", p, (rs, n) -> {
             long id = rs.getLong(1);
             boolean linked = !rs.wasNull();

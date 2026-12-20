@@ -70,6 +70,11 @@ class ChatStatsTest extends IntegrationTestBase {
         assertThat(s.avgMinutes()).isEqualTo(20.0);
         assertThat(s.byChat().get(0).label()).isEqualTo("Група А");
         assertThat(s.byChat().get(0).n()).isEqualTo(2);
+        // месенджери — загальні чати, розбивки за менеджерами немає
+        assertThat(s.byManager()).isEmpty();
+        var all = stats.compute(today.minusDays(1), today, ChatStatsService.CHAT_SOURCES);
+        assertThat(all.byManager()).extracting(ChatStatsService.Row::n).containsExactly(2L); // Jira + Outlook — Марія
+
 
         assertThat(stats.allowedSources(m2, false)).containsExactly(Source.VIBER, Source.TELEGRAM, Source.WHATSAPP);
         assertThat(stats.allowedSources(m1, false)).contains(Source.OUTLOOK).doesNotContain(Source.JIRA);
@@ -79,7 +84,8 @@ class ChatStatsTest extends IntegrationTestBase {
         mvc.perform(get("/chats").with(user("chat_m2").roles("USER"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Статистика по чатах")))
                 .andExpect(content().string(containsString("Telegram")))
-                .andExpect(content().string(not(containsString("support@company.ua"))));
+                .andExpect(content().string(not(containsString("support@company.ua"))))
+                .andExpect(content().string(not(containsString("За менеджерами"))));
         mvc.perform(get("/chats").param("source", "OUTLOOK").with(user("chat_m2").roles("USER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("бачать лише керівник відділу")))
@@ -87,14 +93,19 @@ class ChatStatsTest extends IntegrationTestBase {
 
         // Відповідальна за Outlook бачить Outlook, але не Jira
         mvc.perform(get("/chats").param("source", "OUTLOOK").with(user("chat_m1").roles("USER")))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("support@company.ua")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("support@company.ua")))
+                .andExpect(content().string(containsString("За менеджерами")));
+        mvc.perform(get("/chats").param("source", "TELEGRAM").with(user("chat_m1").roles("USER")))
+                .andExpect(content().string(not(containsString("За менеджерами"))));
         mvc.perform(get("/chats").param("source", "JIRA").with(user("chat_m1").roles("USER")))
                 .andExpect(content().string(containsString("бачать лише керівник відділу")));
 
         // Керівник бачить усе
         mvc.perform(get("/chats").with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("support@company.ua")))
-                .andExpect(content().string(containsString("Jira Service Management")));
+                .andExpect(content().string(containsString("Jira Service Management")))
+                .andExpect(content().string(containsString("За менеджерами")))
+                .andExpect(content().string(containsString("Марія Чатова")));
 
         mvc.perform(get("/chats/export.xlsx").with(user("chat_m2").roles("USER"))).andExpect(status().isOk());
     }
