@@ -1,6 +1,5 @@
 package ua.supportstats.web;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
@@ -15,9 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import ua.supportstats.config.AppProperties;
 import ua.supportstats.domain.AppUser;
 import ua.supportstats.domain.Source;
-import ua.supportstats.domain.SyncLog;
-import ua.supportstats.integration.SyncScheduler;
-import ua.supportstats.repo.SyncLogRepository;
 import ua.supportstats.service.*;
 import ua.supportstats.service.ExcelSheets.Col;
 import ua.supportstats.service.ExcelSheets.SheetData;
@@ -28,9 +24,6 @@ import ua.supportstats.service.ExcelSheets.SheetData;
  */
 @Controller
 public class ChatStatsController {
-    /** Стан підключення джерела: чи підключене API і коли востаннє надійшли дані. */
-    public record SourceState(Source source, boolean connected, boolean polled, Instant updatedAt, boolean error) {
-    }
 
     private final ChatStatsService stats;
     private DirectionService directions;
@@ -40,19 +33,14 @@ public class ChatStatsController {
         this.directions = d;
     }
     private final UserService users;
-    private final SyncScheduler scheduler;
-    private final SyncLogRepository logs;
-    private final IntegrationState state;
+    private final SourceStates sourceStates;
     private final JsonData json;
     private final ZoneId zone;
 
-    public ChatStatsController(ChatStatsService stats, UserService users, SyncScheduler scheduler, SyncLogRepository logs,
-                               IntegrationState state, JsonData json, AppProperties props) {
+    public ChatStatsController(ChatStatsService stats, UserService users, SourceStates sourceStates, JsonData json, AppProperties props) {
         this.stats = stats;
         this.users = users;
-        this.scheduler = scheduler;
-        this.logs = logs;
-        this.state = state;
+        this.sourceStates = sourceStates;
         this.json = json;
         this.zone = props.timeZone();
     }
@@ -80,7 +68,7 @@ public class ChatStatsController {
         model.addAttribute("allowed", allowed);
         model.addAttribute("selected", selected);
         model.addAttribute("hidden", ChatStatsService.CHAT_SOURCES.stream().filter(x -> !allowed.contains(x)).toList());
-        model.addAttribute("states", allowed.stream().map(this::state).toList());
+        model.addAttribute("states", allowed.stream().map(sourceStates::of).toList());
 
         Map<String, Object> chart = new LinkedHashMap<>();
         chart.put("labels", s.days());
@@ -152,13 +140,4 @@ public class ChatStatsController {
         return stats.allowedSources(me, admin);
     }
 
-    private SourceState state(Source s) {
-        boolean polled = SyncScheduler.isPolled(s);
-        if (polled) {
-            SyncLog last = logs.findFirstBySourceOrderByStartedAtDesc(s).orElse(null);
-            Instant at = last == null ? null : (last.getFinishedAt() != null ? last.getFinishedAt() : last.getStartedAt());
-            return new SourceState(s, scheduler.isEnabled(s), true, at, last != null && last.getStatus() == SyncLog.Status.ERROR);
-        }
-        return new SourceState(s, scheduler.isEnabled(s), false, state.lastEvent(s.name().toLowerCase()).orElse(null), false);
-    }
 }

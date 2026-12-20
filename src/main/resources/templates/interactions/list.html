@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Дзвінки Binotel', ~{::section}, ~{})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Статистика дзвінків Binotel', ~{::section}, ~{})}">
 <body>
 <section>
   <div class="page-head">
     <div>
-      <h1>Дзвінки Binotel</h1>
+      <h1>Статистика дзвінків Binotel</h1>
       <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span> · статистика лише по дзвінках</p>
     </div>
     <div class="actions">
@@ -75,6 +75,8 @@
       </div>
     </div>
   </div>
+
+  <div class="mt"><th:block th:replace="~{fragments/ui :: sourceStates(${states}, ${states[0].connected} ? 'Дані про дзвінки надходять автоматично з API Binotel кожні 10 хвилин.' : 'Щойно API Binotel підключать, дзвінки надходитимуть сюди автоматично кожні 10 хвилин.')}"/></div>
 </section>
 </body>
 </html>

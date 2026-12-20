@@ -80,6 +80,22 @@
   <span th:if="${it.source.name() != 'BINOTEL' and !#strings.isEmpty(it.status)}" class="badge" th:text="${it.status}"></span>
 </th:block>
 
+<!-- Джерела даних: чи підключене API і коли надійшли дані -->
+<div th:fragment="sourceStates(states, hint)" class="card card-pad chat-states">
+  <strong>Джерела даних</strong>
+  <div class="chat-state" th:each="st : ${states}">
+    <span class="src-dot" th:style="|background:${st.source.color}|"></span>
+    <span th:text="${st.source.name() == 'BINOTEL'} ? 'Binotel' : ${st.source.label}"></span>
+    <span th:if="${!st.connected}" class="badge" title="Статистика почне рахуватись автоматично після підключення API">API не підключено</span>
+    <span th:if="${st.connected and st.error}" class="badge danger">помилка отримання</span>
+    <span th:if="${st.connected and !st.error}" class="badge ok"><span class="dot"></span>підключено</span>
+    <span class="muted small" th:if="${st.connected}"
+          th:text="${st.updatedAt == null ? (st.polled ? 'ще не отримувались' : 'подій ще не було') : 'дані: ' + @fmt.ago(st.updatedAt)}"></span>
+  </div>
+  <span class="hint" th:if="${!#strings.isEmpty(hint)}" th:text="${hint}"></span>
+  <a th:if="${isAdmin}" class="small" href="/sync">Налаштувати підключення →</a>
+</div>
+
 <!-- Фільтри (спільні для дашборду і списку) -->
 <form th:fragment="filters(action)" class="card toolbar mb" method="get" th:action="${action}" data-autosubmit>
   <div class="chips">

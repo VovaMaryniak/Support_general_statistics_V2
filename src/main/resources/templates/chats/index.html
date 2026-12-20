@@ -142,21 +142,7 @@
     </div>
   </div>
 
-  <!-- Звідки дані -->
-  <div class="card card-pad chat-states">
-    <strong>Джерела даних</strong>
-    <div class="chat-state" th:each="st : ${states}">
-      <span class="src-dot" th:style="|background:${st.source.color}|"></span>
-      <span th:text="${st.source.label}"></span>
-      <span th:if="${!st.connected}" class="badge" title="Статистика почне рахуватись автоматично після підключення API">API не підключено</span>
-      <span th:if="${st.connected and st.error}" class="badge danger">помилка отримання</span>
-      <span th:if="${st.connected and !st.error}" class="badge ok"><span class="dot"></span>підключено</span>
-      <span class="muted small" th:if="${st.connected}"
-            th:text="${st.updatedAt == null ? (st.polled ? 'ще не отримувались' : 'подій ще не було') : 'дані: ' + @fmt.ago(st.updatedAt)}"></span>
-    </div>
-    <span class="hint" th:if="${!hidden.isEmpty()}">Статистику Jira Service Management та Outlook бачать лише керівник відділу та менеджери, відповідальні за напрямок.</span>
-    <a th:if="${isAdmin}" class="small" href="/sync">Налаштувати підключення →</a>
-  </div>
+  <th:block th:replace="~{fragments/ui :: sourceStates(${states}, ${!hidden.isEmpty()} ? 'Статистику Jira Service Management та Outlook бачать лише керівник відділу та менеджери, відповідальні за напрямок.' : '')}"/>
 </section>
 
 <script th:src="@{/js/chart.umd.min.js}"></script>

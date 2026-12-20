@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import ua.supportstats.domain.Source;
 import ua.supportstats.service.InteractionService;
 
-/** Сторінка «Дзвінки Binotel» показує лише дзвінки, з фільтром за лінією. */
+/** Сторінка «Статистика дзвінків Binotel» показує лише дзвінки, з фільтром за лінією. */
 @AutoConfigureMockMvc
 class BinotelPageTest extends IntegrationTestBase {
     @Autowired MockMvc mvc;
@@ -31,7 +31,9 @@ class BinotelPageTest extends IntegrationTestBase {
         var u = user("u").roles("USER");
 
         mvc.perform(get("/interactions").with(u)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Дзвінки Binotel")))
+                .andExpect(content().string(containsString("Статистика дзвінків Binotel")))
+                .andExpect(content().string(containsString("Джерела даних")))
+                .andExpect(content().string(containsString("API не підключено")))
                 .andExpect(content().string(containsString("Питання з дзвінка 1")))
                 .andExpect(content().string(containsString("Питання з дзвінка 2")))
                 .andExpect(content().string(not(containsString("Питання з Jira"))))

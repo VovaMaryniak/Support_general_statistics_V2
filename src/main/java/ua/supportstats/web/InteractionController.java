@@ -35,6 +35,12 @@ public class InteractionController {
     private final ZoneId zone;
     private FilterOptions filterOptions;
     private ua.supportstats.service.CallbackService callbacks;
+    private SourceStates sourceStates;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setSourceStates(SourceStates s) {
+        this.sourceStates = s;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void setCallbacks(ua.supportstats.service.CallbackService c) {
@@ -56,7 +62,7 @@ public class InteractionController {
 
     @GetMapping
     public String list(@RequestParam Map<String, String> params, @RequestParam(defaultValue = "0") int page, Model model) {
-        // Сторінка «Дзвінки Binotel»: лише дзвінки, фільтр «Лінія» — за лінією Binotel
+        // Сторінка «Статистика дзвінків Binotel»: лише дзвінки, фільтр «Лінія» — за лінією Binotel
         Filters f = Filters.of(params, zone).withSource(null);
         Filters calls = f.withSource(Source.BINOTEL);
         Page<Interaction> result = query.page(calls, PageRequest.of(Math.max(page, 0), PAGE_SIZE,
@@ -73,6 +79,7 @@ public class InteractionController {
         filterOptions.add(model);
         model.addAttribute("sources", null);
         model.addAttribute("lines", repo.distinctLines(Source.BINOTEL));
+        model.addAttribute("states", java.util.List.of(sourceStates.of(Source.BINOTEL)));
         return "interactions/list";
     }
 
