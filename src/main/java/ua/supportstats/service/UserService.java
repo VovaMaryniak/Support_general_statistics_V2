@@ -64,7 +64,9 @@ public class UserService implements UserDetailsService {
                 log.info("Створено адміністратора «{}»", props.admin().username());
             }
         }
-        if (props.demoData() && !demo.hasDemo()) {
+        if (demo.isOutdated()) {
+            log.info("Тестові дані оновлено до нової версії: {} звернень", demo.upgrade());
+        } else if (props.demoData() && !demo.hasDemo()) {
             log.info("Створено тестових звернень: {}", demo.generate(60));
         }
     }

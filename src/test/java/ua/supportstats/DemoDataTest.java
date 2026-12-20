@@ -29,4 +29,18 @@ class DemoDataTest extends IntegrationTestBase {
             jdbc.update("DELETE FROM app_users WHERE username IN ('kateryna.test', 'mariia.test')");
         }
     }
+
+    @Test
+    void outdatedDemoIsUpgradedAndLegacyCategoriesRemoved() {
+        demo.generate(3);
+        assertThat(demo.isOutdated()).isFalse();
+        // як після старої версії: інша позначка версії та категорія старого набору
+        jdbc.update("UPDATE integration_state SET value = 'old' WHERE name = 'demo_version'");
+        jdbc.update("INSERT INTO categories (name, active) VALUES ('Оплата', true)");
+        assertThat(demo.isOutdated()).isTrue();
+        assertThat(demo.upgrade()).isPositive();
+        assertThat(demo.isOutdated()).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM categories WHERE name = 'Оплата'", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM interactions WHERE customer_org LIKE 'КНП%'", Integer.class)).isPositive();
+    }
 }

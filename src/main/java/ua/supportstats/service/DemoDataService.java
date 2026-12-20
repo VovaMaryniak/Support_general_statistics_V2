@@ -20,6 +20,12 @@ import ua.supportstats.repo.InteractionRepository;
  */
 @Service
 public class DemoDataService {
+    /** Версія набору тестових даних: якщо в базі старіша — при старті вони перегенеровуються самі. */
+    public static final String VERSION = "mis-1";
+    static final String STATE_KEY = "demo_version";
+    /** Категорії, які створювала попередня версія тестових даних (не стосуються МІС). */
+    static final List<String> LEGACY_CATEGORIES = List.of("Налаштування", "Оплата", "Навчання", "Інтеграції");
+
     static final List<String> MANAGERS = List.of("Олена Коваль", "Андрій Петренко", "Ірина Савчук", "Максим Демченко");
 
     /** Категорії за замовчуванням (якщо в системі ще немає своїх). */
@@ -117,9 +123,11 @@ public class DemoDataService {
     private final AppUserRepository users;
     private final DirectionMemberRepository directionMembers;
     private final ZoneId zone;
+    private final IntegrationState state;
 
     public DemoDataService(InteractionRepository repo, CategoryRepository categories, AppUserRepository users,
-                           DirectionMemberRepository directionMembers, AppProperties props) {
+                           DirectionMemberRepository directionMembers, IntegrationState state, AppProperties props) {
+        this.state = state;
         this.repo = repo;
         this.categories = categories;
         this.users = users;
@@ -129,6 +137,23 @@ public class DemoDataService {
 
     public boolean hasDemo() {
         return repo.countByExternalIdStartingWith("demo-") > 0;
+    }
+
+    /** Тестові дані є, але створені старішою версією генератора. */
+    public boolean isOutdated() {
+        return hasDemo() && !VERSION.equals(state.get(STATE_KEY).orElse(""));
+    }
+
+    /** Оновлює застарілі тестові дані й прибирає категорії старого набору, якими ніхто не користується. */
+    @Transactional
+    public int upgrade() {
+        int n = generate(60);
+        for (String name : LEGACY_CATEGORIES) {
+            categories.findByNameIgnoreCase(name).ifPresent(c -> {
+                if (repo.countByCategoryId(c.getId()) == 0) categories.delete(c);
+            });
+        }
+        return n;
     }
 
     @Transactional
@@ -234,6 +259,7 @@ public class DemoDataService {
             }
         }
         repo.saveAll(batch);
+        state.put(STATE_KEY, VERSION);
         return batch.size();
     }
 

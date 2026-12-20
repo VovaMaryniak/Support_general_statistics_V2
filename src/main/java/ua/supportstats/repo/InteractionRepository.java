@@ -16,6 +16,8 @@ public interface InteractionRepository extends JpaRepository<Interaction, Long>,
 
     Optional<Interaction> findBySourceAndExternalId(Source source, String externalId);
 
+    long countByCategoryId(Long categoryId);
+
     /** Дзвінки Binotel з цих номерів, починаючи з моменту (для «чи передзвонили після пропущеного»). */
     @Query("select i from Interaction i left join fetch i.managerUser where i.source = ua.supportstats.domain.Source.BINOTEL"
             + " and i.customerPhone in :phones and i.createdAt > :from order by i.createdAt")
