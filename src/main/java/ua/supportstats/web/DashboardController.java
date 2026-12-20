@@ -83,7 +83,7 @@ public class DashboardController {
     public ResponseEntity<byte[]> exportXlsx(@RequestParam Map<String, String> params) throws Exception {
         Filters f = Filters.of(params, zone);
         byte[] body = export.export(f);
-        String name = "zvernennia_" + f.from() + "_" + f.to() + ".xlsx";
+        String name = (f.source() == ua.supportstats.domain.Source.BINOTEL ? "dzvinky_binotel_" : "zvernennia_") + f.from() + "_" + f.to() + ".xlsx";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))

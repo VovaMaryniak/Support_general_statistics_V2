@@ -14,13 +14,13 @@
     <div class="card dir-card" th:each="d : ${directions}">
       <div class="card-head">
         <div class="src-title"><span class="src-dot" th:style="|background:${d.source.color}|"></span><h2 th:text="${d.source.label}"></h2></div>
-        <a class="small" th:href="@{/interactions(source=${d.source.name()},from=${from30})}">Звернення →</a>
+        <a class="small" th:href="@{/chats(source=${d.source.name()},from=${from30})}">Статистика →</a>
       </div>
       <div class="card-body">
         <p class="muted small" style="margin:0 0 12px" th:text="${d.description}"></p>
         <div class="dir-stats">
           <div><div class="dir-num" th:text="${@fmt.num(d.last30)}"></div><div class="muted small">звернень за 30 днів</div></div>
-          <a th:href="@{/interactions(source=${d.source.name()},manager='none',from=${from30})}" class="dir-stat-link">
+          <a th:href="@{/chats(source=${d.source.name()},from=${from30})}" class="dir-stat-link">
             <div class="dir-num" th:classappend="${d.unassigned30 > 0} ? 'warn-text'" th:text="${@fmt.num(d.unassigned30)}"></div>
             <div class="muted small">без менеджера</div></a>
           <div th:if="${d.next != null}"><div class="dir-num small-num" th:text="${d.next.displayName}"></div>

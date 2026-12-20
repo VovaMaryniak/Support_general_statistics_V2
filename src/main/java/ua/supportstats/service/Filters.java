@@ -15,7 +15,7 @@ import ua.supportstats.domain.Source;
 
 /** Фільтри дашборду та списку звернень (з параметрів запиту). */
 public record Filters(LocalDate from, LocalDate to, Source source, String channel, String manager,
-                      String category, String q, String view) {
+                      String category, String q, String view, String line) {
 
     public static Filters of(Map<String, String> p, ZoneId zone) {
         LocalDate today = LocalDate.now(zone);
@@ -32,7 +32,7 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
         } catch (IllegalArgumentException ignored) {
         }
         return new Filters(from, to, source, s(p.get("channel")), s(p.get("manager")), s(p.get("category")),
-                s(p.get("q")), s(p.get("view")));
+                s(p.get("q")), s(p.get("view")), s(p.get("line")));
     }
 
     private static String s(String v) {
@@ -62,15 +62,19 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
     /** Попередній період такої самої довжини (для порівняння). */
     public Filters previous() {
         long d = days();
-        return new Filters(from.minusDays(d), from.minusDays(1), source, channel, manager, category, q, view);
+        return new Filters(from.minusDays(d), from.minusDays(1), source, channel, manager, category, q, view, line);
     }
 
     public Filters withDates(LocalDate f, LocalDate t) {
-        return new Filters(f, t, source, channel, manager, category, q, view);
+        return new Filters(f, t, source, channel, manager, category, q, view, line);
+    }
+
+    public Filters withSource(Source s) {
+        return new Filters(from, to, s, channel, manager, category, q, view, line);
     }
 
     public Filters withView(String v) {
-        return new Filters(from, to, source, channel, manager, category, q, v);
+        return new Filters(from, to, source, channel, manager, category, q, v, line);
     }
 
     public Map<String, String> asParams() {
@@ -83,6 +87,7 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
         if (!category.isEmpty()) m.put("category", category);
         if (!q.isEmpty()) m.put("q", q);
         if (!view.isEmpty()) m.put("view", view);
+        if (!line.isEmpty()) m.put("line", line);
         return m;
     }
 
@@ -107,6 +112,6 @@ public record Filters(LocalDate from, LocalDate to, Source source, String channe
     }
 
     public boolean hasExtraFilters() {
-        return source != null || !channel.isEmpty() || !manager.isEmpty() || !category.isEmpty();
+        return source != null || !channel.isEmpty() || !manager.isEmpty() || !category.isEmpty() || !line.isEmpty();
     }
 }

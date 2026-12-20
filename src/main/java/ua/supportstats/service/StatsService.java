@@ -84,6 +84,10 @@ public class StatsService {
             w.append(" AND channel = :channel");
             p.addValue("channel", f.channel());
         }
+        if (!f.line().isEmpty()) {
+            w.append(" AND chat_id = :line");
+            p.addValue("line", f.line());
+        }
         String m = f.manager();
         if ("none".equals(m)) {
             w.append(" AND manager_id IS NULL AND manager = ''");

@@ -65,7 +65,7 @@ public class ChatStatsController {
         List<Source> sources = selected == null ? allowed : List.of(selected);
         ChatStatsService.Stats s = stats.compute(f.from(), f.to(), sources);
 
-        Filters base = new Filters(f.from(), f.to(), selected, "", "", "", "", "");
+        Filters base = new Filters(f.from(), f.to(), selected, "", "", "", "", "", "");
         model.addAttribute("f", base);
         model.addAttribute("s", s);
         model.addAttribute("presets", Presets.build(base, zone));

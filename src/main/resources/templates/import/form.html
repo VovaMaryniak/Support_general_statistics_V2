@@ -17,7 +17,7 @@
         <div class="card kpi"><div class="label">Додано нових</div><div class="value" style="color:var(--ok)" th:text="${result.created}"></div></div>
         <div class="card kpi"><div class="label">Вже були в системі</div><div class="value" th:text="${result.updated}"></div></div>
         <div class="card kpi" th:classappend="${result.skipped > 0} ? 'attention'"><div class="label">Пропущено рядків</div><div class="value" th:text="${result.skipped}"></div></div>
-        <div class="card kpi" style="display:flex;align-items:center;justify-content:center"><a class="btn btn-primary" href="/interactions?source=EXCEL&from=2000-01-01">Переглянути звернення</a></div>
+        <div class="card kpi" style="display:flex;align-items:center;justify-content:center"><a class="btn btn-primary" href="/">Переглянути огляд</a></div>
       </div>
       <details class="more" th:if="${!result.errors.isEmpty()}" open>
         <summary>Проблемні рядки (<th:block th:text="${result.errors.size()}"/>)</summary>

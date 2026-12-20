@@ -9,7 +9,7 @@
         · <span th:text="${f.days()}"></span> дн.</p>
     </div>
     <div class="actions">
-      <a class="btn" th:href="${'/interactions?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('list')}"/>Список звернень</a>
+      <a class="btn" th:href="${'/interactions?from=' + f.from + '&to=' + f.to}"><th:block th:replace="~{fragments/ui :: icon('phone')}"/>Дзвінки Binotel</a>
       <a class="btn" th:href="@{/import}" title="Завантажити журнал дзвінків або відредагований файл експорту"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт</a>
       <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт в Excel</a>
     </div>
@@ -22,7 +22,7 @@
   <th:block th:replace="~{fragments/ui :: filters('/')}"/>
 
   <div class="grid grid-4 mb">
-    <a class="card kpi" th:href="${'/interactions?' + f.withView('counted').query()}">
+    <div class="card kpi">
       <div class="label"><span class="icon blue"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/></span>Звернень за період</div>
       <div class="value" th:text="${@fmt.num(s.total)}">0</div>
       <div class="foot">
@@ -33,7 +33,7 @@
         </th:block>
         <th:block th:if="${s.changePercent() == null}">немає даних для порівняння</th:block>
       </div>
-    </a>
+    </div>
     <div class="card kpi">
       <div class="label"><span class="icon green"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/></span>Середньо на день</div>
       <div class="value" th:text="${@fmt.dec(s.avgPerDay)}">0</div>

@@ -18,7 +18,7 @@
           <tr th:each="row : ${rows}" th:with="c=${row.category}">
             <td class="cell-main" th:text="${c.name}"></td>
             <td class="r num">
-              <a th:if="${row.used > 0}" th:href="@{/interactions(from='2000-01-01',category=${c.id})}" th:text="${@fmt.num(row.used)}" title="Показати звернення"></a>
+              <a th:if="${row.used > 0}" th:href="@{/interactions(from='2000-01-01',category=${c.id})}" th:text="${@fmt.num(row.used)}" title="Показати дзвінки Binotel з цією категорією"></a>
               <span th:if="${row.used == 0}" class="muted">0</span></td>
             <td><span th:if="${c.active}" class="badge ok"><span class="dot"></span>Активна</span>
               <span th:unless="${c.active}" class="badge"><span class="dot"></span>Вимкнена</span></td>

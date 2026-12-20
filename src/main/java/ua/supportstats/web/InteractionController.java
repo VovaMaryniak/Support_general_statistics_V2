@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ua.supportstats.config.AppProperties;
 import ua.supportstats.domain.Category;
 import ua.supportstats.domain.Interaction;
+import ua.supportstats.domain.Source;
 import ua.supportstats.repo.CategoryRepository;
 import ua.supportstats.repo.InteractionRepository;
 import ua.supportstats.service.Filters;
@@ -49,8 +50,10 @@ public class InteractionController {
 
     @GetMapping
     public String list(@RequestParam Map<String, String> params, @RequestParam(defaultValue = "0") int page, Model model) {
-        Filters f = Filters.of(params, zone);
-        Page<Interaction> result = query.page(f, PageRequest.of(Math.max(page, 0), PAGE_SIZE,
+        // Сторінка «Дзвінки Binotel»: лише дзвінки, фільтр «Лінія» — за лінією Binotel
+        Filters f = Filters.of(params, zone).withSource(null);
+        Filters calls = f.withSource(Source.BINOTEL);
+        Page<Interaction> result = query.page(calls, PageRequest.of(Math.max(page, 0), PAGE_SIZE,
                 Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("f", f);
         model.addAttribute("page", result);
@@ -58,9 +61,11 @@ public class InteractionController {
         model.addAttribute("tabs", new String[][]{
                 {"", "Усі"}, {"counted", "Враховані"}, {"missed", "Пропущені дзвінки"}, {"nocard", "Без картки"}});
         model.addAttribute("counts", Map.of(
-                "", query.count(f.withView("")), "counted", query.count(f.withView("counted")),
-                "missed", query.count(f.withView("missed")), "nocard", query.count(f.withView("nocard"))));
+                "", query.count(calls.withView("")), "counted", query.count(calls.withView("counted")),
+                "missed", query.count(calls.withView("missed")), "nocard", query.count(calls.withView("nocard"))));
         filterOptions.add(model);
+        model.addAttribute("sources", null);
+        model.addAttribute("lines", repo.distinctLines(Source.BINOTEL));
         return "interactions/list";
     }
 

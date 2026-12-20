@@ -1,0 +1,48 @@
+package ua.supportstats;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+import ua.supportstats.domain.Source;
+import ua.supportstats.service.InteractionService;
+
+/** Сторінка «Дзвінки Binotel» показує лише дзвінки, з фільтром за лінією. */
+@AutoConfigureMockMvc
+class BinotelPageTest extends IntegrationTestBase {
+    @Autowired MockMvc mvc;
+    @Autowired InteractionService interactions;
+
+    @Test
+    void onlyBinotelCalls() throws Exception {
+        interactions.upsert(Source.BINOTEL, "b1", Instant.now(), it -> { it.setChatId("Основна лінія"); it.setQuestion("Питання з дзвінка 1"); }, null, false);
+        interactions.upsert(Source.BINOTEL, "b2", Instant.now(), it -> { it.setChatId("Лінія підтримки"); it.setQuestion("Питання з дзвінка 2"); }, null, false);
+        interactions.upsert(Source.JIRA, "j1", Instant.now(), it -> it.setQuestion("Питання з Jira"), null, false);
+        interactions.upsert(Source.TELEGRAM, "t1", Instant.now(), it -> it.setQuestion("Питання з Telegram"), null, false);
+        var u = user("u").roles("USER");
+
+        mvc.perform(get("/interactions").with(u)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Дзвінки Binotel")))
+                .andExpect(content().string(containsString("Питання з дзвінка 1")))
+                .andExpect(content().string(containsString("Питання з дзвінка 2")))
+                .andExpect(content().string(not(containsString("Питання з Jira"))))
+                .andExpect(content().string(not(containsString("Питання з Telegram"))));
+        // навіть якщо в посиланні інше джерело — показуються лише дзвінки
+        mvc.perform(get("/interactions").param("source", "JIRA").with(u))
+                .andExpect(content().string(not(containsString("Питання з Jira"))));
+        mvc.perform(get("/interactions").param("line", "Основна лінія").with(u))
+                .andExpect(content().string(containsString("Питання з дзвінка 1")))
+                .andExpect(content().string(not(containsString("Питання з дзвінка 2"))));
+        mvc.perform(get("/export.xlsx").param("source", "BINOTEL").with(u)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("dzvinky_binotel_")));
+    }
+}

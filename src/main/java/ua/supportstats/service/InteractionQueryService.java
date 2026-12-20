@@ -49,6 +49,7 @@ public class InteractionQueryService {
             ps.add(cb.lessThan(root.get("createdAt"), f.toInstantExclusive(zone)));
             if (f.source() != null) ps.add(cb.equal(root.get("source"), f.source()));
             if (!f.channel().isEmpty()) ps.add(cb.equal(root.get("channel"), f.channel()));
+            if (!f.line().isEmpty()) ps.add(cb.equal(root.get("chatId"), f.line()));
             String m = f.manager();
             if ("none".equals(m)) {
                 ps.add(cb.isNull(root.get("managerUser")));

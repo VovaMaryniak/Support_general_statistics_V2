@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Звернення', ~{::section}, ~{})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Дзвінки Binotel', ~{::section}, ~{})}">
 <body>
 <section>
   <div class="page-head">
     <div>
-      <h1>Звернення</h1>
-      <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span></p>
+      <h1>Дзвінки Binotel</h1>
+      <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span> · статистика лише по дзвінках</p>
     </div>
     <div class="actions">
       <form method="get" action="/interactions" class="actions">
@@ -14,7 +14,7 @@
         <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
       </form>
       <a class="btn" th:href="@{/import}" title="Завантажити журнал дзвінків або відредагований файл експорту"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт</a>
-      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.query()}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт</a>
+      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.queryWith('source', 'BINOTEL')}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт</a>
     </div>
   </div>
 
@@ -39,14 +39,14 @@
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Час</th><th>Джерело</th><th>Клієнт</th><th>Питання</th><th>Категорія</th><th>Менеджер</th><th>Статус</th></tr></thead>
+        <thead><tr><th>Час</th><th>Лінія</th><th>Клієнт</th><th>Питання</th><th>Категорія</th><th>Менеджер</th><th>Статус</th></tr></thead>
         <tbody>
         <tr th:each="it : ${page.content}" class="clickable"
             th:attr="data-href=@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}">
           <td class="nowrap"><div class="cell-main" th:text="${@fmt.smart(it.createdAt)}"></div>
             <div class="cell-sub" th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec)}"></div></td>
-          <td><th:block th:replace="~{fragments/ui :: source(${it.source})}"/>
-            <div class="cell-sub" th:text="${it.chatId}"></div></td>
+          <td class="nowrap"><div class="cell-main" th:text="${#strings.isEmpty(it.chatId)} ? '—' : ${it.chatId}"></div>
+            <div class="cell-sub" th:text="${it.direction != null and it.direction.name() == 'OUT'} ? 'Вихідний' : 'Вхідний'"></div></td>
           <td>
             <div class="cell-main" th:text="${#strings.isEmpty(it.customerName) ? (#strings.isEmpty(it.customerPhone) ? '—' : @fmt.phone(it.customerPhone)) : it.customerName}"></div>
             <div class="cell-sub"><th:block th:text="${it.customerOrg}"/><th:block th:if="${!#strings.isEmpty(it.customerName) and !#strings.isEmpty(it.customerPhone)}" th:text="${(#strings.isEmpty(it.customerOrg) ? '' : ' · ') + @fmt.phone(it.customerPhone)}"/></div>
