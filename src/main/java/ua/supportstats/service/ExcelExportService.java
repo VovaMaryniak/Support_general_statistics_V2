@@ -21,6 +21,12 @@ public class ExcelExportService {
     private final InteractionQueryService query;
     private final InteractionRepository repo;
     private final ZoneId zone;
+    private CallbackService callbacks;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setCallbacks(CallbackService c) {
+        this.callbacks = c;
+    }
 
     public ExcelExportService(StatsService stats, InteractionQueryService query, InteractionRepository repo, AppProperties props) {
         this.stats = stats;
@@ -83,7 +89,8 @@ public class ExcelExportService {
 
             SXSSFSheet list = wb.createSheet("Звернення");
             List<String> headers = List.of("Дата і час", "Заклад", "ПІБ", "Посада", "Питання", "Коментар", "Категорія", "Менеджер",
-                    "Телефон", "Джерело", "Канал", "Чат / черга", "Напрям", "Статус", "Тривалість, с", "ID", "Посилання");
+                    "Телефон", "Джерело", "Канал", "Чат / черга", "Напрям", "Статус", "Тривалість, с", "ID", "Посилання",
+                    "Після пропущеного");
             Row hr = list.createRow(0);
             for (int i = 0; i < headers.size(); i++) {
                 Cell cell = hr.createCell(i);
@@ -92,21 +99,27 @@ public class ExcelExportService {
             }
             list.createFreezePane(0, 1);
             int rowNum = 1;
-            for (Interaction it : repo.findAll(query.spec(f.withView("")), Sort.by("createdAt"))) {
+            List<Interaction> rows = repo.findAll(query.spec(f.withView("")), Sort.by("createdAt"));
+            var cbs = callbacks.of(rows);
+            java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+            for (Interaction it : rows) {
                 Row row = list.createRow(rowNum++);
                 Cell dc = row.createCell(0);
                 dc.setCellValue(it.getCreatedAt().atZone(zone).toLocalDateTime());
                 dc.setCellStyle(dateStyle);
                 String[] vals = {it.getCustomerOrg(), it.getCustomerName(), it.getCustomerPosition(), it.getQuestion(),
-                        it.getComment(), it.getCategory() == null ? "" : it.getCategory().getName(), it.getManager(),
+                        it.getComment(), it.getCategory() == null ? "" : it.getCategory().getName(), it.isMissedCall() ? "" : it.getManager(),
                         it.getCustomerPhone(), it.getSource().getLabel(), it.getChannel(), it.getChatId(),
                         it.getDirection().getLabel(), it.getStatusLabel()};
                 for (int i = 0; i < vals.length; i++) row.createCell(i + 1).setCellValue(vals[i]);
                 if (it.getDurationSec() != null) row.createCell(14).setCellValue(it.getDurationSec());
                 row.createCell(15).setCellValue(it.getExternalId());
                 row.createCell(16).setCellValue(it.getUrl());
+                if (cbs.containsKey(it.getId())) {
+                    row.createCell(17).setCellValue(cbs.get(it.getId()).text(t -> t.atZone(zone).format(dtf)));
+                }
             }
-            widths(list, 17, 24, 22, 16, 40, 30, 18, 18, 15, 22, 22, 16, 10, 12, 12, 14, 30);
+            widths(list, 17, 24, 22, 16, 40, 30, 18, 18, 15, 22, 22, 16, 10, 12, 12, 14, 30, 40);
             wb.write(out);
             return out.toByteArray();
         }

@@ -16,6 +16,11 @@ public interface InteractionRepository extends JpaRepository<Interaction, Long>,
 
     Optional<Interaction> findBySourceAndExternalId(Source source, String externalId);
 
+    /** Дзвінки Binotel з цих номерів, починаючи з моменту (для «чи передзвонили після пропущеного»). */
+    @Query("select i from Interaction i left join fetch i.managerUser where i.source = ua.supportstats.domain.Source.BINOTEL"
+            + " and i.customerPhone in :phones and i.createdAt > :from order by i.createdAt")
+    List<Interaction> findCallsByPhonesSince(java.util.Collection<String> phones, java.time.Instant from);
+
     Optional<Interaction> findFirstBySourceAndThreadKeyOrderByCreatedAtDesc(Source source, String threadKey);
 
     /** Попередні звернення з тим самим телефоном, де є хоч якісь дані клієнта. */

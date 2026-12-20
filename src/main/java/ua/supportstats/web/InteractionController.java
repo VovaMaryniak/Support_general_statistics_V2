@@ -34,6 +34,12 @@ public class InteractionController {
     private final CategoryRepository categories;
     private final ZoneId zone;
     private FilterOptions filterOptions;
+    private ua.supportstats.service.CallbackService callbacks;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setCallbacks(ua.supportstats.service.CallbackService c) {
+        this.callbacks = c;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void setFilterOptions(FilterOptions f) {
@@ -57,6 +63,7 @@ public class InteractionController {
                 Sort.by(Sort.Direction.DESC, "createdAt")));
         model.addAttribute("f", f);
         model.addAttribute("page", result);
+        model.addAttribute("callbacks", callbacks.of(result.getContent()));
         model.addAttribute("presets", Presets.build(f, zone));
         model.addAttribute("tabs", new String[][]{
                 {"", "Усі"}, {"counted", "Враховані"}, {"missed", "Пропущені дзвінки"}, {"nocard", "Без картки"}});
@@ -75,6 +82,7 @@ public class InteractionController {
         Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
         if (it.getCategory() != null) it.getCategory().getName();
         model.addAttribute("it", it);
+        model.addAttribute("callback", it.isMissedCall() ? callbacks.of(java.util.List.of(it)).get(it.getId()) : null);
         model.addAttribute("back", safeBack(back));
         var cats = new java.util.ArrayList<>(categories.findByActiveTrueOrderByName());
         if (it.getCategory() != null && !it.getCategory().isActive()) cats.add(0, it.getCategory());

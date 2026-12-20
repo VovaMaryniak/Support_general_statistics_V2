@@ -38,7 +38,7 @@
           <label class="field" th:if="${isAdmin}"><span>…або нова категорія</span>
             <input type="text" name="newCategory" placeholder="Назва нової категорії"></label>
           <label class="field full"><span>Менеджер, який опрацював дзвінок</span>
-            <input type="text" th:value="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}" readonly disabled
+            <input type="text" th:value="${it.missedCall} ? '— (пропущений, ніхто не взяв)' : (${#strings.isEmpty(it.manager)} ? '—' : ${it.manager})" readonly disabled
                    title="Підставляється автоматично з джерела"></label>
         </div>
         <div class="hint" style="margin-top:10px" th:if="${it.source.name() == 'BINOTEL'}">ПІБ, посада і заклад підставляються автоматично з попередніх звернень з цього номера.</div>
@@ -56,7 +56,10 @@
         <div class="card-body">
           <dl class="props">
             <dt>Телефон</dt><dd th:text="${#strings.isEmpty(it.customerPhone)} ? '—' : ${@fmt.phone(it.customerPhone)}"></dd>
-            <dt>Менеджер</dt><dd th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></dd>
+            <dt>Менеджер</dt><dd th:if="${!it.missedCall}" th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></dd>
+            <dd th:if="${it.missedCall}">— <span class="muted small">(дзвінок ніхто не взяв)</span></dd>
+            <th:block th:if="${callback != null}"><dt>Після пропущеного</dt>
+              <dd><th:block th:replace="~{fragments/ui :: callback(${callback})}"/></dd></th:block>
             <dt>Канал</dt><dd th:text="${#strings.isEmpty(it.channel)} ? '—' : ${it.channel}"></dd>
             <dt>Чат / лінія</dt><dd th:text="${#strings.isEmpty(it.chatId)} ? '—' : ${it.chatId}"></dd>
             <th:block th:if="${it.durationSec != null}"><dt>Тривалість</dt><dd th:text="${it.durationSec == 0 ? '—' : @fmt.duration(it.durationSec)}"></dd></th:block>

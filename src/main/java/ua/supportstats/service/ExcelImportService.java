@@ -132,7 +132,7 @@ public class ExcelImportService {
                                 it.setCustomerName(v.get("name"));
                                 if (!phone.isBlank()) it.setCustomerPhone(phone);
                                 // ім'я не змінили у файлі — лишаємо прив'язку до користувача
-                                if (!v.get("manager").equals(it.getManager())) it.setManager(v.get("manager"));
+                                if (!it.isMissedCall() && !v.get("manager").equals(it.getManager())) it.setManager(v.get("manager"));
                                 it.setQuestion(v.get("question"));
                                 it.setComment(v.get("comment"));
                                 it.setCategory(category);

@@ -484,3 +484,11 @@ tr.row-past td { opacity: .6; }
 #chat-table.show-all tr.chat-more { display: table-row; }
 @media (max-width: 860px) { #chat-table.show-all tr.chat-more { display: block; } }
 .chat-all { padding: 12px 16px 16px; text-align: center; border-top: 1px solid var(--line-2); }
+
+/* Передзвон після пропущеного дзвінка */
+.cb { min-width: 170px; }
+.cb-title { font-weight: 600; font-size: 13px; }
+.cb-reached .cb-title { color: #15803d; }
+.cb-client_called .cb-title { color: #15803d; }
+.cb-tried .cb-title { color: #b45309; }
+.cb-none .cb-title { color: #b91c1c; }

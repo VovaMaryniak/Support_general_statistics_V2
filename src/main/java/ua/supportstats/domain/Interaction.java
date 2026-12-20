@@ -109,8 +109,13 @@ public class Interaction {
 
     /** Чи бракує картки (питання/категорії) у прийнятого дзвінка. */
     public boolean isCardMissing() {
-        return (source == Source.BINOTEL) && CallStatus.ANSWERED.equals(status)
+        return (source == Source.BINOTEL) && direction != Direction.OUT && CallStatus.ANSWERED.equals(status)
                 && question.isBlank() && category == null;
+    }
+
+    /** Пропущений вхідний дзвінок: його ніхто не взяв, тож менеджера немає. */
+    public boolean isMissedCall() {
+        return source == Source.BINOTEL && direction != Direction.OUT && CallStatus.MISSED.equals(status);
     }
 
     public String getStatusLabel() {

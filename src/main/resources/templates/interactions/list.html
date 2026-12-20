@@ -54,7 +54,9 @@
           <td><div class="clamp2" th:text="${#strings.isEmpty(it.question)} ? '—' : ${it.question}" th:title="${it.question}"></div></td>
           <td><div class="clamp2 muted" th:text="${#strings.isEmpty(it.comment)} ? '—' : ${it.comment}" th:title="${it.comment}"></div></td>
           <td><span th:if="${it.category != null}" class="badge blue" th:text="${it.category.name}"></span><span th:if="${it.category == null}" class="muted">—</span></td>
-          <td th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></td>
+          <td th:if="${!it.missedCall}" th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></td>
+          <td th:if="${it.missedCall}" th:with="cb=${callbacks[it.id]}">
+            <th:block th:replace="~{fragments/ui :: callback(${cb})}"/></td>
           <td><th:block th:replace="~{fragments/ui :: status(${it})}"/></td>
         </tr>
         <tr th:if="${page.content.isEmpty()}"><td colspan="9">

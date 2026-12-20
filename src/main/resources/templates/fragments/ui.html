@@ -63,10 +63,20 @@
 <span th:fragment="source(src)" class="badge" th:style="|background:${src.color}14;color:${src.color}|"><span class="dot"></span><th:block th:text="${src.label}"/></span>
 
 <!-- Бейдж статусу звернення -->
+<th:block th:fragment="callback(cb)">
+  <div class="cb" th:classappend="${'cb-' + #strings.toLowerCase(cb.outcome.name())}">
+    <div class="cb-title" th:text="${cb.title()}"></div>
+    <div class="cell-sub" th:if="${cb.at != null}"
+         th:text="${(#strings.isEmpty(cb.manager) ? '' : cb.manager + ' · ') + @fmt.smart(cb.at)}"></div>
+  </div>
+</th:block>
+
 <th:block th:fragment="status(it)">
-  <span th:if="${it.source.name() == 'BINOTEL' and it.status == 'missed'}" class="badge danger">Пропущений</span>
+  <span th:if="${it.source.name() == 'BINOTEL' and it.direction.name() == 'OUT'}" class="badge"
+        th:text="${it.status == 'answered'} ? 'Вихідний' : 'Вихідний · не відповіли'"></span>
+  <span th:if="${it.missedCall}" class="badge danger">Пропущений</span>
   <span th:if="${it.cardMissing}" class="badge warn">Без картки</span>
-  <span th:if="${it.source.name() == 'BINOTEL' and it.status == 'answered' and !it.cardMissing}" class="badge ok">Прийнятий</span>
+  <span th:if="${it.source.name() == 'BINOTEL' and it.direction.name() != 'OUT' and it.status == 'answered' and !it.cardMissing}" class="badge ok">Прийнятий</span>
   <span th:if="${it.source.name() != 'BINOTEL' and !#strings.isEmpty(it.status)}" class="badge" th:text="${it.status}"></span>
 </th:block>
 

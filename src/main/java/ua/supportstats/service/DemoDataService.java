@@ -60,6 +60,7 @@ public class DemoDataService {
         ZonedDateTime now = ZonedDateTime.now(zone);
         List<Interaction> batch = new ArrayList<>();
         int n = 0;
+        Random cbr = new Random(7); // передзвони після пропущених — окремо, щоб не зсувати решту демо-даних
         for (int d = 0; d < days; d++) {
             ZonedDateTime day = now.minusDays(d).toLocalDate().atTime(9, 0).atZone(zone);
             boolean weekend = day.getDayOfWeek().getValue() >= 6;
@@ -85,6 +86,7 @@ public class DemoDataService {
                     boolean missed = rnd.nextInt(100) < 12;
                     it.setStatus(missed ? CallStatus.MISSED : CallStatus.ANSWERED);
                     it.setDurationSec(missed ? 0 : 30 + rnd.nextInt(870));
+                    if (missed) addCallbacks(batch, it, cbr, managerUsers, now, "demo-" + n);
                     if (!missed && (d > 1 || rnd.nextInt(10) < 6)) {
                         it.setQuestion(pick(rnd, QUESTIONS));
                         it.setCategory(pick(rnd, cats));
@@ -107,6 +109,34 @@ public class DemoDataService {
         }
         repo.saveAll(batch);
         return batch.size();
+    }
+
+    /** Після пропущеного: частіше передзвонюють (інколи не з першої спроби), інколи ні. */
+    private static void addCallbacks(List<Interaction> batch, Interaction missed, Random r, List<AppUser> managers,
+                                     ZonedDateTime now, String id) {
+        int roll = r.nextInt(100);
+        if (roll < 15) return; // ще не передзвонювали
+        int tries = roll < 70 ? 1 : 1 + r.nextInt(3);
+        java.time.Instant at = missed.getCreatedAt();
+        AppUser who = managers.isEmpty() ? null : managers.get(r.nextInt(managers.size()));
+        for (int t = 1; t <= tries; t++) {
+            at = at.plusSeconds(60L * (3 + r.nextInt(t == 1 ? 40 : 90)));
+            if (at.isAfter(now.toInstant())) return;
+            boolean last = t == tries;
+            boolean reached = last && roll < 90;
+            Interaction c = new Interaction(Source.BINOTEL, id + "-cb" + t, at);
+            c.setChannel("Телефон (Binotel)");
+            c.setChatId(missed.getChatId());
+            c.setDirection(ua.supportstats.domain.Direction.OUT);
+            c.setCustomerPhone(missed.getCustomerPhone());
+            c.setCustomerOrg(missed.getCustomerOrg());
+            c.setCustomerName(missed.getCustomerName());
+            c.setCustomerPosition(missed.getCustomerPosition());
+            if (who != null) c.setManagerUser(who); else c.setManager(pick(r, MANAGERS));
+            c.setStatus(reached ? CallStatus.ANSWERED : CallStatus.MISSED);
+            c.setDurationSec(reached ? 40 + r.nextInt(400) : 0);
+            batch.add(c);
+        }
     }
 
     static final List<String> TG_CHATS = List.of("Підтримка — Ресторан «Дніпро»", "Підтримка — Кафе «Ранок»", "Мережа «Смак» — техпідтримка",
