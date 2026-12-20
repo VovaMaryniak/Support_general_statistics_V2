@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ua.supportstats.config.AppProperties;
+import ua.supportstats.domain.Direction;
 import ua.supportstats.domain.Interaction;
+import ua.supportstats.domain.Source;
 import ua.supportstats.repo.InteractionRepository;
 
 @Service
@@ -87,6 +89,11 @@ public class ExcelExportService {
             }
             widths(days, 12, 18, 18, 18, 18, 18);
 
+            if (f.source() == Source.BINOTEL) {
+                callsSheet(wb, f, bold, dateStyle);
+                wb.write(out);
+                return out.toByteArray();
+            }
             SXSSFSheet list = wb.createSheet("Звернення");
             List<String> headers = List.of("Дата і час", "Заклад", "ПІБ", "Посада", "Питання", "Коментар", "Категорія", "Менеджер",
                     "Телефон", "Джерело", "Канал", "Чат / черга", "Напрям", "Статус", "Тривалість, с", "ID", "Посилання",
@@ -123,6 +130,35 @@ public class ExcelExportService {
             wb.write(out);
             return out.toByteArray();
         }
+    }
+
+    /** Експорт зі сторінки «Статистика дзвінків Binotel»: лише вхідні дзвінки й лише потрібні колонки. */
+    private void callsSheet(SXSSFWorkbook wb, Filters f, CellStyle bold, CellStyle dateStyle) {
+        SXSSFSheet list = wb.createSheet("Дзвінки");
+        List<String> headers = List.of("Дата і час", "Заклад", "ПІБ", "Посада", "Питання", "Коментар", "Категорія", "Менеджер", "Телефон");
+        Row hr = list.createRow(0);
+        for (int i = 0; i < headers.size(); i++) {
+            Cell cell = hr.createCell(i);
+            cell.setCellValue(headers.get(i));
+            cell.setCellStyle(bold);
+        }
+        list.createFreezePane(0, 1);
+        int rowNum = 1;
+        for (Interaction it : repo.findAll(query.spec(f.withView("")), Sort.by("createdAt"))) {
+            if (it.getDirection() == Direction.OUT) continue; // передзвони клієнтам — не окремі дзвінки-звернення
+            Row row = list.createRow(rowNum++);
+            Cell dc = row.createCell(0);
+            dc.setCellValue(it.getCreatedAt().atZone(zone).toLocalDateTime());
+            dc.setCellStyle(dateStyle);
+            String[] vals = {it.getCustomerOrg(), it.getCustomerName(), it.getCustomerPosition(), it.getQuestion(), it.getComment(),
+                    it.getCategory() == null ? "" : it.getCategory().getName(), it.isMissedCall() ? "" : it.getManager(),
+                    it.getCustomerPhone().isBlank() ? "" : Phones.pretty(it.getCustomerPhone())};
+            for (int i = 0; i < vals.length; i++) row.createCell(i + 1).setCellValue(vals[i]);
+        }
+        widths(list, 17, 30, 24, 22, 40, 40, 26, 22, 18);
+        wb.setSheetOrder("Дзвінки", 0); // список дзвінків — першим аркушем
+        wb.setActiveSheet(0);
+        wb.setSelectedTab(0);
     }
 
     private static int row(Sheet sh, int r, CellStyle firstStyle, Object... values) {

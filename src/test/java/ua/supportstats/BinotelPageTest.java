@@ -45,7 +45,22 @@ class BinotelPageTest extends IntegrationTestBase {
         mvc.perform(get("/interactions").param("line", "Основна лінія").with(u))
                 .andExpect(content().string(containsString("Питання з дзвінка 1")))
                 .andExpect(content().string(not(containsString("Питання з дзвінка 2"))));
-        mvc.perform(get("/export.xlsx").param("source", "BINOTEL").with(u)).andExpect(status().isOk())
-                .andExpect(header().string("Content-Disposition", containsString("dzvinky_binotel_")));
+        interactions.upsert(Source.BINOTEL, "out1", Instant.now(), it -> {
+            it.setDirection(ua.supportstats.domain.Direction.OUT);
+            it.setQuestion("Передзвін");
+        }, null, false);
+        byte[] x = mvc.perform(get("/export.xlsx").param("source", "BINOTEL").with(u)).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("dzvinky_binotel_")))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var wb = org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(x))) {
+            var sh = wb.getSheetAt(0);
+            org.assertj.core.api.Assertions.assertThat(sh.getSheetName()).isEqualTo("Дзвінки");
+            var head = new java.util.ArrayList<String>();
+            sh.getRow(0).forEach(c -> head.add(c.getStringCellValue()));
+            org.assertj.core.api.Assertions.assertThat(head).containsExactly("Дата і час", "Заклад", "ПІБ", "Посада", "Питання",
+                    "Коментар", "Категорія", "Менеджер", "Телефон");
+            org.assertj.core.api.Assertions.assertThat(sh.getLastRowNum()).isEqualTo(2); // 2 вхідні, без вихідного
+            org.assertj.core.api.Assertions.assertThat(wb.getSheet("Звернення")).isNull();
+        }
     }
 }
