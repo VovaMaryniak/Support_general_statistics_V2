@@ -38,6 +38,12 @@ public class InteractionController {
     private ua.supportstats.service.CallbackService callbacks;
     private SourceStates sourceStates;
     private ua.supportstats.service.BugService bugs;
+    private ua.supportstats.service.DirectoryService directory;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setDirectory(ua.supportstats.service.DirectoryService d) {
+        this.directory = d;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void setBugs(ua.supportstats.service.BugService b) {
@@ -102,6 +108,8 @@ public class InteractionController {
         Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
         if (it.getCategory() != null) it.getCategory().getName();
         model.addAttribute("it", it);
+        model.addAttribute("orgOptions", directory == null ? java.util.List.of() : directory.names(ua.supportstats.domain.DirectoryItem.Kind.ORG));
+        model.addAttribute("positionOptions", directory == null ? java.util.List.of() : directory.names(ua.supportstats.domain.DirectoryItem.Kind.POSITION));
         model.addAttribute("bugLinks", bugs.ofInteraction(it.getId()));
         model.addAttribute("bugsForLink", bugs.forLinking());
         model.addAttribute("callback", it.isMissedCall() ? callbacks.of(java.util.List.of(it)).get(it.getId()) : null);

@@ -125,6 +125,12 @@ public class DemoDataService {
     private final ZoneId zone;
     private final IntegrationState state;
     private final ua.supportstats.repo.BugRepository bugs;
+    private DirectoryService directory;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setDirectory(DirectoryService directory) {
+        this.directory = directory;
+    }
 
     public DemoDataService(InteractionRepository repo, CategoryRepository categories, AppUserRepository users,
                            DirectionMemberRepository directionMembers, IntegrationState state,
@@ -265,6 +271,10 @@ public class DemoDataService {
         }
         repo.saveAll(batch);
         demoBugs(batch, managerUsers, now);
+        if (directory != null) { // довідники «Категорія користувача» і «Заклад» — зі згенерованих звернень
+            directory.fillFromInteractions(DirectoryItem.Kind.POSITION);
+            directory.fillFromInteractions(DirectoryItem.Kind.ORG);
+        }
         state.put(STATE_KEY, VERSION);
         return batch.size();
     }

@@ -22,9 +22,12 @@
         <span class="muted small" th:if="${it.cardMissing}">Заповніть питання і категорію</span></div>
       <div class="card-body">
         <div class="form-grid">
-          <label class="field full"><span>Заклад</span><input type="text" name="customerOrg" th:value="${it.customerOrg}"></label>
+          <label class="field full"><span>Заклад</span><input type="text" name="customerOrg" list="dl-orgs" autocomplete="off" th:value="${it.customerOrg}"
+            placeholder="Почніть вводити — підкажемо з довідника закладів"></label>
+          <datalist id="dl-orgs"><option th:each="o : ${orgOptions}" th:value="${o}"></option></datalist>
           <label class="field"><span>ПІБ клієнта</span><input type="text" name="customerName" th:value="${it.customerName}"></label>
-          <label class="field"><span>Посада / категорія клієнта</span><input type="text" name="customerPosition" th:value="${it.customerPosition}"></label>
+          <label class="field"><span>Посада / категорія клієнта</span><input type="text" name="customerPosition" list="dl-positions" autocomplete="off" th:value="${it.customerPosition}"></label>
+          <datalist id="dl-positions"><option th:each="o : ${positionOptions}" th:value="${o}"></option></datalist>
           <label class="field full"><span>Питання клієнта</span>
             <textarea name="question" placeholder="Коротко: з чим звернувся клієнт" th:text="${it.question}" th:autofocus="${it.cardMissing}"></textarea></label>
           <label class="field full"><span>Коментар до питання</span>

@@ -3,13 +3,102 @@
 <body>
 <section>
   <div class="page-head">
-    <div><h1>Категорії питань</h1><p>Довідник, з якого менеджери вибирають категорію в картці звернення.</p></div>
-    <div class="actions">
+    <div><h1>Категорії питань</h1><p>Довідники, з яких менеджери вибирають значення в картці звернення.</p></div>
+    <div class="actions" th:if="${tab == ''}">
       <th:block th:replace="~{fragments/ui :: excel('/categories/export.xlsx', '/categories/import', 'Колонки: «Назва» (обов’язково), «Стан» — Активна або Вимкнена. Нові категорії додаються, стан наявних оновлюється.')}"/>
     </div>
   </div>
 
+  <nav class="tabs wo-tabs" aria-label="Підпункти">
+    <a class="tab" th:classappend="${tab == ''} ? 'active'" href="/categories">
+      <th:block th:replace="~{fragments/ui :: icon('tag')}"/>Категорія звернення <span class="badge" th:text="${categoryCount}"></span></a>
+    <a class="tab" th:classappend="${tab == 'positions'} ? 'active'" href="/categories?tab=positions">
+      <th:block th:replace="~{fragments/ui :: icon('user')}"/>Категорія користувача <span class="badge" th:text="${sizes['positions']}"></span></a>
+    <a class="tab" th:classappend="${tab == 'orgs'} ? 'active'" href="/categories?tab=orgs">
+      <th:block th:replace="~{fragments/ui :: icon('building')}"/>Заклад, з якого звертаються <span class="badge" th:text="${sizes['orgs']}"></span></a>
+  </nav>
+
+  <th:block th:if="${tab != ''}">
+  <div class="page-head" style="margin-bottom:14px">
+    <div><p th:text="${kind.name() == 'ORG' ? 'Заклади, з яких звертаються клієнти. У картці звернення поле «Заклад» підказує назви з цього списку.' : 'Категорії (посади) користувачів МІС, які звертаються. У картці звернення поле «Посада / категорія клієнта» підказує значення з цього списку.'}"></p></div>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: excel(${'/categories/dict/' + tab + '/export.xlsx'}, ${'/categories/dict/' + tab + '/import'}, 'Колонки: «Назва» (обов’язково), «Примітка», «Стан» — Активний або Вимкнений. Нові значення додаються, наявні оновлюються.')}"/>
+    </div>
+  </div>
   <div class="grid grid-3-1">
+    <div class="card">
+      <div class="card-head" style="flex-wrap:wrap;gap:10px">
+        <form method="get" action="/categories" class="actions" style="flex:1">
+          <input type="hidden" name="tab" th:value="${tab}">
+          <input type="search" name="q" th:value="${q}" placeholder="Пошук…" aria-label="Пошук" style="flex:1;min-width:180px">
+          <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
+          <a class="btn btn-ghost" th:if="${!#strings.isEmpty(q)}" th:href="@{/categories(tab=${tab})}">Скинути</a>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="stack-table dict-table">
+          <thead class="hide-mobile"><tr><th th:text="${kind.label}"></th><th class="r">Звернень</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="row : ${items}" th:with="d=${row.item}">
+            <td><div class="cell-main" th:text="${d.name}"></div><div class="cell-sub" th:if="${!#strings.isEmpty(d.note)}" th:text="${d.note}"></div></td>
+            <td class="r num"><span class="chat-lbl">Звернень: </span><span th:classappend="${row.used == 0} ? 'muted'" th:text="${@fmt.num(row.used)}"></span></td>
+            <td><span th:if="${d.active}" class="badge ok"><span class="dot"></span>Активний</span>
+              <span th:unless="${d.active}" class="badge"><span class="dot"></span>Вимкнений</span></td>
+            <td class="r nowrap">
+              <details class="more has-pop"><summary class="btn btn-sm">Змінити</summary>
+                <div class="card card-pad popover">
+                  <form method="post" th:action="@{/categories/dict/{t}/{id}(t=${tab},id=${d.id})}" class="stack">
+                    <label class="field"><span>Назва</span><input type="text" name="name" th:value="${d.name}" required th:maxlength="${kind.maxLength()}"></label>
+                    <label class="field"><span>Примітка</span><input type="text" name="note" th:value="${d.note}" maxlength="500"></label>
+                    <label class="check"><input type="checkbox" name="active" value="true" th:checked="${d.active}"> Підказувати в картці звернення</label>
+                    <button class="btn btn-primary btn-sm" type="submit">Зберегти</button>
+                    <span class="hint" th:if="${row.used > 0}" th:text="${'Нова назва оновиться і у ' + row.used + ' зверненнях.'}"></span>
+                  </form>
+                  <hr class="sep">
+                  <form method="post" th:action="@{/categories/dict/{t}/{id}/delete(t=${tab},id=${d.id})}"
+                        th:attr="data-confirm=${'Видалити «' + d.name + '» з довідника? У вже заповнених зверненнях назва залишиться.'}">
+                    <button class="btn btn-sm btn-danger w-full" type="submit"><th:block th:replace="~{fragments/ui :: icon('trash')}"/>Видалити</button>
+                  </form>
+                </div>
+              </details>
+            </td>
+          </tr>
+          <tr th:if="${items.isEmpty()}"><td colspan="4">
+            <div class="empty"><th:block th:replace="~{fragments/ui :: icon(${kind.name() == 'ORG' ? 'building' : 'user'})}"/>
+              <strong th:text="${#strings.isEmpty(q) ? 'Довідник порожній' : 'Нічого не знайдено'}"></strong>
+              <th:block th:text="${#strings.isEmpty(q) ? 'Додайте значення у формі праворуч або заповніть зі звернень.' : 'Спробуйте інший запит.'}"/></div>
+          </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <form class="card mb" method="post" th:action="@{/categories/dict/{t}(t=${tab})}">
+        <div class="card-head"><h2 th:text="${kind.name() == 'ORG' ? 'Новий заклад' : 'Нова категорія користувача'}"></h2></div>
+        <div class="card-body stack">
+          <label class="field"><span>Назва</span><input type="text" name="name" required th:maxlength="${kind.maxLength()}"
+                 th:placeholder="${'наприклад, ' + kind.example}" th:value="${draft != null ? draft.name : ''}"></label>
+          <label class="field"><span>Примітка</span><input type="text" name="note" maxlength="500"
+                 th:placeholder="${kind.name() == 'ORG' ? 'Необов’язково: місто, адреса, ЄДРПОУ' : 'Необов’язково'}" th:value="${draft != null ? draft.note : ''}"></label>
+          <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Додати</button>
+        </div>
+      </form>
+      <form class="card card-pad mb" method="post" th:action="@{/categories/dict/{t}/fill(t=${tab})}">
+        <div class="small" style="margin-bottom:10px" th:text="${missing > 0
+             ? 'У зверненнях є ' + missing + ' значень, яких ще немає в довіднику.'
+             : 'Усі значення зі звернень уже є в довіднику.'}"></div>
+        <button class="btn w-full" type="submit" th:disabled="${missing == 0}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Заповнити зі звернень</button>
+      </form>
+      <div class="card card-pad small muted">
+        <p style="margin-top:0"><strong>Вимкнене</strong> значення не підказується в картці, але залишається в уже заповнених зверненнях.</p>
+        <p style="margin-bottom:0"><strong>Перейменування</strong> оновлює назву і в усіх зверненнях з нею — зручно, щоб виправити написання.</p>
+      </div>
+    </div>
+  </div>
+  </th:block>
+
+  <div class="grid grid-3-1" th:if="${tab == ''}">
     <div class="card">
       <div class="table-wrap">
         <table>
