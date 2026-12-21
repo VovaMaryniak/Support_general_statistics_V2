@@ -1,5 +1,7 @@
 package ua.supportstats.config;
 
+import org.springframework.security.web.util.matcher.RegexRequestMatcher;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -33,6 +35,9 @@ public class SecurityConfig {
                                 "/actuator/health", "/actuator/health/**", "/webhooks/**").permitAll()
                         .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**", "/absences/**", "/directions/**",
                                 "/import", "/import/**").hasRole("ADMIN")
+                        // Експорт та імпорт Excel на всіх сторінках — лише керівник відділу технічної підтримки
+                        .requestMatchers(RegexRequestMatcher.regexMatcher("^/([^?]*/)?export\\.xlsx(\\?.*)?$"),
+                                RegexRequestMatcher.regexMatcher("^/([^?]*/)?import(\\?.*)?$")).hasRole("ADMIN")
                         // Відпрацювання: переглядають усі, вносять і видаляють лише керівники відділу
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/workoffs/**").hasRole("ADMIN")
                         // Інструкції МІС: додають і редагують усі, видаляє лише керівник відділу

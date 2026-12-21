@@ -117,8 +117,11 @@ class BugTest extends IntegrationTestBase {
         mvc.perform(post("/bugs/" + b.getId() + "/delete").with(m1).with(csrf())).andExpect(status().isForbidden());
 
         // Excel: експорт і повторний імпорт не створюють дублів; новий баг з файлу створюється
-        byte[] x = mvc.perform(get("/bugs/export.xlsx").with(m1)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        mvc.perform(get("/bugs/export.xlsx").with(m1)).andExpect(status().isForbidden()); // Excel — лише керівник відділу
+        byte[] x = mvc.perform(get("/bugs/export.xlsx").with(admin)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         mvc.perform(multipart("/bugs/import").file(new MockMultipartFile("file", "b.xlsx", "application/octet-stream", x)).with(m1).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/bugs/import").file(new MockMultipartFile("file", "b.xlsx", "application/octet-stream", x)).with(admin).with(csrf()))
                 .andExpect(status().is3xxRedirection());
         assertThat(clients.count()).isEqualTo(2);
         assertThat(bugs.count()).isEqualTo(1);

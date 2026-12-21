@@ -15,7 +15,7 @@
       </form>
       <a class="btn btn-ok-solid" href="/interactions/new" title="Створити картку звернення вручну — напр., для дзвінка на мобільний"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Нова картка</a>
       <a class="btn" th:if="${isAdmin}" th:href="@{/import}" title="Завантажити журнал дзвінків або відредагований файл експорту"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт</a>
-      <a class="btn btn-primary" th:href="${'/export.xlsx?' + f.queryWith('source', 'BINOTEL')}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт</a>
+      <a class="btn btn-primary" th:if="${isAdmin}" th:href="${'/export.xlsx?' + f.queryWith('source', 'BINOTEL')}"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Експорт</a>
     </div>
   </div>
 

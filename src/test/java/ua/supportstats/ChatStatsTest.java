@@ -107,6 +107,7 @@ class ChatStatsTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("За менеджерами")))
                 .andExpect(content().string(containsString("Марія Чатова")));
 
-        mvc.perform(get("/chats/export.xlsx").with(user("chat_m2").roles("USER"))).andExpect(status().isOk());
+        mvc.perform(get("/chats/export.xlsx").with(user("chat_m2").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/chats/export.xlsx").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
     }
 }

@@ -86,6 +86,7 @@ class InstructionTest extends IntegrationTestBase {
         assertThat(again.created()).isZero();
         assertThat(again.skipped()).isEqualTo(1);
         assertThat(repo.count()).isEqualTo(1);
-        mvc.perform(get("/instructions/export.xlsx").with(user("ins.user").roles("USER"))).andExpect(status().isOk());
+        mvc.perform(get("/instructions/export.xlsx").with(user("ins.user").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/instructions/export.xlsx").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
     }
 }

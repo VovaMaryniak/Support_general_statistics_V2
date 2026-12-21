@@ -49,7 +49,8 @@ class BinotelPageTest extends IntegrationTestBase {
             it.setDirection(ua.supportstats.domain.Direction.OUT);
             it.setQuestion("Передзвін");
         }, null, false);
-        byte[] x = mvc.perform(get("/export.xlsx").param("source", "BINOTEL").with(u)).andExpect(status().isOk())
+        mvc.perform(get("/export.xlsx").param("source", "BINOTEL").with(u)).andExpect(status().isForbidden()); // лише керівник
+        byte[] x = mvc.perform(get("/export.xlsx").param("source", "BINOTEL").with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("dzvinky_binotel_")))
                 .andReturn().getResponse().getContentAsByteArray();
         try (var wb = org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(x))) {

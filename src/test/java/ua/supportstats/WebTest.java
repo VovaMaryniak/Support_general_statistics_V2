@@ -64,7 +64,11 @@ class WebTest extends IntegrationTestBase {
         mvc.perform(get("/import").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(get("/import/template.xlsx").with(user("u").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(get("/import").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
-        mvc.perform(get("/export.xlsx").with(user("u").roles("USER")))
+        // Експорт Excel — теж лише для керівника відділу; менеджер не бачить кнопок
+        mvc.perform(get("/export.xlsx").with(user("u").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/").with(user("u").roles("USER"))).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("export.xlsx"))));
+        mvc.perform(get("/export.xlsx").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".xlsx")));
     }

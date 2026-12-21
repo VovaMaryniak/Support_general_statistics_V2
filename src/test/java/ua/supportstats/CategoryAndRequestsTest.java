@@ -116,7 +116,8 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
         // Excel: «Лише мої» — свої запити, без фільтра — усі
         mvc.perform(post("/requests").with(two).with(csrf()).param("establishment", "Амбулаторія с. Зелене").param("text", "Друк направлень"))
                 .andExpect(status().is3xxRedirection());
-        var xlsOne = mvc.perform(get("/requests/export.xlsx?manager=me").with(one)).andExpect(status().isOk())
+        mvc.perform(get("/requests/export.xlsx").with(one)).andExpect(status().isForbidden()); // Excel — лише керівник відділу
+        var xlsOne = mvc.perform(get("/requests/export.xlsx?manager=" + users.byUsername("mgr.one").getId()).with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString(".xlsx"))).andReturn().getResponse().getContentAsByteArray();
         try (var wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(xlsOne))) {
             var sh = wb.getSheet("Запити");

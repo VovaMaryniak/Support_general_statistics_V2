@@ -151,14 +151,16 @@ class ExcelBlocksTest extends IntegrationTestBase {
                 .andExpect(flash().attribute("success", containsString("додано 2, пропущено 1")));
         roundTrip("/workoffs/export.xlsx", "/workoffs/import");
         assertThat(workoffs.count()).isEqualTo(2);
-        mvc.perform(get("/workoffs/export.xlsx").with(maria)).andExpect(status().isOk());
+        mvc.perform(get("/workoffs/export.xlsx").with(maria)).andExpect(status().isForbidden());
         upload("/workoffs/import", xlsx("В", List.of("Дата", "Менеджер", "Запис"), new Object[]{d, "maria", "Відпрацювання"}), maria)
                 .andExpect(status().isForbidden());
 
-        // Запити до БА: менеджер імпортує — запити записуються на нього, навіть якщо в колонці інший менеджер
+        // Запити до БА: менеджер не імпортує; керівник імпортує на вказаного менеджера
+        upload("/requests/import", xlsx("Запити", List.of("Запит"), new Object[]{"Х"}), maria).andExpect(status().isForbidden());
+        mvc.perform(get("/requests/export.xlsx").with(maria)).andExpect(status().isForbidden());
         upload("/requests/import", xlsx("Запити", List.of("Дата", "Заклад", "Від кого", "Запит", "Менеджер", "Статус"),
-                        new Object[]{"01.12.2026 09:15", "Кафе «Ранок»", "Ігор", "Додати знижки", "Оксана Кожушко", null},
-                        new Object[]{null, "Піцерія", "Олег", null, null, null}), maria)
+                        new Object[]{"01.12.2026 09:15", "Кафе «Ранок»", "Ігор", "Додати знижки", "Марія Пиндик", null},
+                        new Object[]{null, "Піцерія", "Олег", null, null, null}), admin)
                 .andExpect(flash().attribute("success", containsString("додано 1, пропущено 1")));
         BaRequest r = requests.findAll().getFirst();
         assertThat(r.getManager().getId()).isEqualTo(m.getId());
