@@ -273,13 +273,15 @@ public class ExcelBlocksService {
         for (var b : workoffService.balances()) {
             if (managerId != null && !b.user().getId().equals(managerId)) continue;
             sum.add(new Object[]{people.label(b.user()), b.owedText(), b.workedText(), b.hasDebt() ? b.remainingText() : "—",
-                    b.hasDebt() ? "Має години до відпрацювання" : "Немає боргу"});
+                    b.hasDebt() ? "Має години до відпрацювання" : "Немає боргу",
+                    b.earnedText(), b.usedText(), b.hasOvertime() ? b.availableText() : "—"});
         }
         return ExcelSheets.write(
-                new SheetData("Відпрацювання", List.of(new Col("Дата", 12), new Col("Менеджер", 26), new Col("Запис", 26),
+                new SheetData("Відпрацювання та напрацювання", List.of(new Col("Дата", 12), new Col("Менеджер", 26), new Col("Запис", 26),
                         new Col("Години", 9), new Col("Хвилини", 9), new Col("Коментар", 40), new Col("Вніс(-ла)", 22)), rows),
                 new SheetData("Підсумок", List.of(new Col("Менеджер", 26), new Col("Нараховано", 14), new Col("Відпрацьовано", 14),
-                        new Col("Залишилось", 14), new Col("Стан", 30)), sum));
+                        new Col("Залишилось", 14), new Col("Стан", 30), new Col("Напрацьовано", 14),
+                        new Col("Використано напрацювань", 16), new Col("Залишок напрацювань", 16)), sum));
     }
 
     public ExcelSheets.Report importWorkoffs(InputStream in, AppUser author) throws Exception {
@@ -311,7 +313,10 @@ public class ExcelBlocksService {
         for (Workoff.Kind k : Workoff.Kind.values()) if (norm(k.getLabel()).equals(t) || k.name().equalsIgnoreCase(t)) return k;
         if (t.startsWith("борг") || t.startsWith("години до") || t.startsWith("потрібно")) return Workoff.Kind.OWED;
         if (t.startsWith("відпрацьов") || t.startsWith("відпрацюв")) return Workoff.Kind.WORKED;
-        throw new IllegalArgumentException("невідомий запис «" + text + "» (Години до відпрацювання або Відпрацювання)");
+        if (t.startsWith("використ") || t.startsWith("відгул")) return Workoff.Kind.USED;
+        if (t.startsWith("напрацюв") || t.startsWith("напрацьов") || t.startsWith("понаднорм")) return Workoff.Kind.EARNED;
+        throw new IllegalArgumentException("невідомий запис «" + text
+                + "» (Години до відпрацювання, Відпрацювання, Напрацювання або Використано напрацювання)");
     }
 
     // ================================================================ Запити до БА

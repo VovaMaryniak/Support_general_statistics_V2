@@ -515,3 +515,16 @@ tr.row-past td { opacity: .6; }
 .bug-table .truncate { max-width: 360px; }
 .bug-table .badge, .bug-clients .badge { white-space: nowrap; }
 .bug-clients td { vertical-align: top; }
+.badge.violet { background: #f5f3ff; color: #7c3aed; }
+.wo-amount.earned { color: var(--accent); }
+.wo-amount.used { color: #7c3aed; }
+.wo-progress.ot span { background: #7c3aed; }
+.wo-left.ot { color: var(--accent); }
+.wo-mine.ot { background: var(--accent-soft); border-color: #bfdbfe; color: #1e40af; }
+.wo-tabs { margin-bottom: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.wo-tabs .tab { padding: 14px 14px 13px; }
+.wo-tabs .tab svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 640px) {
+  .wo-tabs { padding: 0 6px; gap: 0; }
+  .wo-tabs .tab { flex: 1; white-space: normal; justify-content: center; text-align: center; padding: 12px 6px 11px; font-size: 13px; line-height: 1.25; }
+}

@@ -101,4 +101,35 @@ class WorkoffTest extends IntegrationTestBase {
         mvc.perform(post("/users/" + maria.getId() + "/delete").with(admin).with(csrf())).andExpect(status().is3xxRedirection());
         assertThat(repo.count()).isZero();
     }
+
+    @Test
+    void overtimeSectionSeparateFromWorkoffs() throws Exception {
+        AppUser maria = users.create("maria", "Марія Пиндик", "password123", AppUser.Role.USER);
+        var admin = user("admin").roles("ADMIN");
+        mvc.perform(post("/workoffs").with(admin).with(csrf()).param("userId", "" + maria.getId()).param("kind", "EARNED")
+                        .param("date", "2026-12-10").param("hours", "5").param("comment", "чергування у вихідний"))
+                .andExpect(redirectedUrl("/workoffs?tab=overtime"));
+        mvc.perform(post("/workoffs").with(admin).with(csrf()).param("userId", "" + maria.getId()).param("kind", "USED")
+                .param("date", "2026-12-12").param("hours", "1").param("minutes", "30").param("back", "/workoffs?tab=overtime"));
+        mvc.perform(post("/workoffs").with(admin).with(csrf()).param("userId", "" + maria.getId()).param("kind", "OWED")
+                .param("date", "2026-12-12").param("hours", "2").param("comment", "запізнення"));
+
+        var b = service.balanceOf(maria).orElseThrow();
+        assertThat(b.availableText()).isEqualTo("3 год 30 хв");
+        assertThat(b.remainingText()).isEqualTo("2 год"); // борг і напрацювання рахуються окремо
+
+        mvc.perform(get("/workoffs").param("tab", "overtime").with(admin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Напрацювання менеджерів")))
+                .andExpect(content().string(containsString("Доступно 3 год 30 хв")))
+                .andExpect(content().string(containsString("чергування у вихідний")))
+                .andExpect(content().string(not(containsString("запізнення"))))
+                .andExpect(content().string(containsString("Новий запис напрацювання")));
+        mvc.perform(get("/workoffs").with(admin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Відпрацювання та напрацювання")))
+                .andExpect(content().string(containsString("запізнення")))
+                .andExpect(content().string(not(containsString("чергування у вихідний"))));
+        mvc.perform(get("/workoffs").param("tab", "overtime").with(user("maria").roles("USER")))
+                .andExpect(content().string(containsString("У вас є напрацювання: 3 год 30 хв")));
+        mvc.perform(get("/workoffs/export.xlsx").with(admin)).andExpect(status().isOk());
+    }
 }

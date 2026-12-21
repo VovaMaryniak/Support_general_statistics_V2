@@ -14,8 +14,9 @@ import ua.supportstats.repo.AppUserRepository;
 import ua.supportstats.repo.WorkoffRepository;
 
 /**
- * Облік відпрацювань менеджерів технічної підтримки. Керівник відділу фіксує, скільки годин
- * менеджер має відпрацювати, і коли та скільки часу він відпрацював; залишок = борг − відпрацьоване.
+ * Облік відпрацювань і напрацювань менеджерів технічної підтримки. Керівник відділу фіксує, скільки годин
+ * менеджер має відпрацювати і скільки відпрацював (залишок = борг − відпрацьоване), а також скільки годин
+ * менеджер напрацював понад графік і скільки з них використав (залишок = напрацьоване − використане).
  */
 @Service
 public class WorkoffService {
@@ -23,7 +24,18 @@ public class WorkoffService {
     static final int MAX_MINUTES = 200 * 60;
 
     /** Підсумок по менеджеру (хвилини). */
-    public record Balance(AppUser user, int owed, int worked, LocalDate lastWorked) {
+    public record Balance(AppUser user, int owed, int worked, LocalDate lastWorked, int earned, int used, LocalDate lastEarned) {
+        public Balance(AppUser user, int owed, int worked, LocalDate lastWorked) {
+            this(user, owed, worked, lastWorked, 0, 0, null);
+        }
+        /** Напрацьовані години, які ще можна використати. */
+        public int available() { return Math.max(0, earned - used); }
+        public boolean hasOvertime() { return available() > 0; }
+        public int usedPercent() { return earned == 0 ? 0 : (int) Math.min(100, Math.round(used * 100.0 / earned)); }
+        public String availableText() { return hm(available()); }
+        public String earnedText() { return hm(earned); }
+        public String usedText() { return hm(used); }
+        public String lastEarnedText() { return lastEarned == null ? null : DATE.format(lastEarned); }
         public int remaining() { return Math.max(0, owed - worked); }
         /** Відпрацьовано більше, ніж було потрібно. */
         public int extra() { return Math.max(0, worked - owed); }
@@ -72,6 +84,22 @@ public class WorkoffService {
         return userId == null ? repo.findAllByOrderByDateDescIdDesc() : repo.findByUserIdOrderByDateDescIdDesc(userId);
     }
 
+    /** Записи одного підрозділу: «workoff» або «overtime». */
+    @Transactional(readOnly = true)
+    public List<Workoff> list(Long userId, String section) {
+        return list(userId).stream().filter(w -> w.getKind().getSection().equals(section)).toList();
+    }
+
+    /** Підсумки для «Напрацювання менеджерів»: спершу ті, у кого більше невикористаних годин. */
+    @Transactional(readOnly = true)
+    public List<Balance> overtimeBalances() {
+        Collator uk = Collator.getInstance(Locale.of("uk", "UA"));
+        return balances().stream()
+                .sorted(Comparator.comparing((Balance b) -> -b.available())
+                        .thenComparing(b -> b.user().getDisplayName(), uk))
+                .toList();
+    }
+
     /**
      * Підсумки: усі активні менеджери технічної підтримки, а також будь-хто з записами.
      * Спершу ті, хто має години до відпрацювання (більший залишок — вище).
@@ -80,25 +108,32 @@ public class WorkoffService {
     public List<Balance> balances() {
         Map<Long, int[]> sums = new HashMap<>();
         Map<Long, LocalDate> last = new HashMap<>();
+        Map<Long, LocalDate> lastEarned = new HashMap<>();
         Map<Long, AppUser> people = new LinkedHashMap<>();
         for (AppUser u : users.findAllByOrderByUsername()) {
             if (u.isEnabled() && u.getRole() == AppUser.Role.USER) people.put(u.getId(), u);
         }
         for (Workoff w : repo.findAll()) {
             people.putIfAbsent(w.getUser().getId(), w.getUser());
-            int[] s = sums.computeIfAbsent(w.getUser().getId(), k -> new int[2]);
-            if (w.getKind() == Workoff.Kind.OWED) {
-                s[0] += w.getMinutes();
-            } else {
-                s[1] += w.getMinutes();
-                last.merge(w.getUser().getId(), w.getDate(), (a, b) -> a.isAfter(b) ? a : b);
+            int[] s = sums.computeIfAbsent(w.getUser().getId(), k -> new int[4]);
+            switch (w.getKind()) {
+                case OWED -> s[0] += w.getMinutes();
+                case WORKED -> {
+                    s[1] += w.getMinutes();
+                    last.merge(w.getUser().getId(), w.getDate(), (a, b) -> a.isAfter(b) ? a : b);
+                }
+                case EARNED -> {
+                    s[2] += w.getMinutes();
+                    lastEarned.merge(w.getUser().getId(), w.getDate(), (a, b) -> a.isAfter(b) ? a : b);
+                }
+                case USED -> s[3] += w.getMinutes();
             }
         }
         Collator uk = Collator.getInstance(Locale.of("uk", "UA"));
         return people.values().stream()
                 .map(u -> {
-                    int[] s = sums.getOrDefault(u.getId(), new int[2]);
-                    return new Balance(u, s[0], s[1], last.get(u.getId()));
+                    int[] s = sums.getOrDefault(u.getId(), new int[4]);
+                    return new Balance(u, s[0], s[1], last.get(u.getId()), s[2], s[3], lastEarned.get(u.getId()));
                 })
                 .sorted(Comparator.comparing((Balance b) -> -b.remaining())
                         .thenComparing(b -> b.user().getDisplayName(), uk))

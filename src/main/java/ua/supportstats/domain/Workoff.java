@@ -5,13 +5,18 @@ import java.time.LocalDate;
 
 import jakarta.persistence.*;
 
-/** Запис обліку відпрацювань: борг годин або зафіксоване відпрацювання. */
+/**
+ * Запис обліку часу менеджера. Відпрацювання: борг годин (OWED) і відпрацьоване (WORKED).
+ * Напрацювання: понаднормово напрацьовані години (EARNED) і використані з них (USED).
+ */
 @Entity
 @Table(name = "workoffs")
 public class Workoff {
     public enum Kind {
         OWED("Години до відпрацювання", "warn"),
-        WORKED("Відпрацювання", "ok");
+        WORKED("Відпрацювання", "ok"),
+        EARNED("Напрацювання", "blue"),
+        USED("Використано напрацювання", "violet");
 
         private final String label;
         private final String css;
@@ -23,6 +28,11 @@ public class Workoff {
 
         public String getLabel() { return label; }
         public String getCss() { return css; }
+        /** Підрозділ сторінки: «workoff» — відпрацювання, «overtime» — напрацювання. */
+        public String getSection() { return this == OWED || this == WORKED ? "workoff" : "overtime"; }
+        public boolean isOvertime() { return this == EARNED || this == USED; }
+        /** Додає до суми підрозділу (борг або напрацьоване), а не зменшує її. */
+        public boolean isPlus() { return this == OWED || this == EARNED; }
     }
 
     @Id

@@ -18,7 +18,7 @@ import ua.supportstats.service.UserService;
 import ua.supportstats.service.WorkoffService;
 
 /**
- * Відпрацювання менеджерів технічної підтримки. Переглядати можуть усі,
+ * «Відпрацювання та напрацювання» менеджерів технічної підтримки: два підрозділи (?tab=overtime — напрацювання). Переглядати можуть усі,
  * вносити й видаляти записи — лише керівник відділу (POST закрито в SecurityConfig).
  */
 @Controller
@@ -35,14 +35,21 @@ public class WorkoffController {
     }
 
     @GetMapping
-    public String list(@RequestParam(defaultValue = "") String manager, Principal principal, Model model) {
+    public String list(@RequestParam(defaultValue = "") String manager, @RequestParam(defaultValue = "") String tab,
+                       Principal principal, Model model) {
         Long managerId = manager.isBlank() ? null : parseLong(manager);
-        List<WorkoffService.Balance> balances = service.balances();
+        boolean ot = "overtime".equals(tab);
+        String section = ot ? "overtime" : "workoff";
+        List<WorkoffService.Balance> balances = ot ? service.overtimeBalances() : service.balances();
         var me = users.byUsername(principal.getName());
+        model.addAttribute("tab", ot ? "overtime" : "");
+        model.addAttribute("ot", ot);
         model.addAttribute("balances", balances);
-        model.addAttribute("rows", service.list(managerId));
+        model.addAttribute("rows", service.list(managerId, section));
         model.addAttribute("managers", absences.managers());
-        model.addAttribute("kinds", Workoff.Kind.values());
+        model.addAttribute("kinds", java.util.Arrays.stream(Workoff.Kind.values()).filter(k -> k.getSection().equals(section)).toList());
+        model.addAttribute("totalAvailable", WorkoffService.hm(balances.stream().mapToInt(WorkoffService.Balance::available).sum()));
+        model.addAttribute("withOvertime", balances.stream().filter(WorkoffService.Balance::hasOvertime).count());
         model.addAttribute("manager", manager);
         model.addAttribute("managerName", balances.stream().filter(b -> b.user().getId().equals(managerId))
                 .map(b -> b.user().getDisplayName()).findFirst().orElse(null));
@@ -67,6 +74,7 @@ public class WorkoffController {
             }
             if (userId.isBlank()) throw new IllegalArgumentException("Оберіть менеджера");
             var me = users.byUsername(principal.getName());
+            if (!back.contains("tab=overtime") && k.isOvertime()) back = "/workoffs?tab=overtime";
             Workoff w = service.create(parseLong(userId), k, parseDate(date), parseInt(hours), parseInt(minutes), comment, me);
             flash.addFlashAttribute("success", w.getUser().getDisplayName() + ": «" + k.getLabel() + "» — "
                     + WorkoffService.hm(w.getMinutes()) + " (" + w.getDate().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + ")");

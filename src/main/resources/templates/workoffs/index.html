@@ -1,17 +1,26 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Відпрацювання', ~{::section}, ~{})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Відпрацювання та напрацювання', ~{::section}, ~{})}">
 <body>
-<section th:with="back=${'/workoffs' + (#strings.isEmpty(manager) ? '' : '?manager=' + manager)}">
+<section th:with="q=${(ot ? 'tab=overtime' : '') + (#strings.isEmpty(manager) ? '' : (ot ? '&' : '') + 'manager=' + manager)},
+                  back=${'/workoffs' + (#strings.isEmpty(q) ? '' : '?' + q)}">
   <div class="page-head">
-    <div><h1>Відпрацювання</h1>
-      <p>Години, які менеджери технічної підтримки мають відпрацювати, і зафіксовані відпрацювання.</p></div>
+    <div><h1>Відпрацювання та напрацювання</h1>
+      <p th:text="${ot ? 'Години, які менеджери технічної підтримки напрацювали понад графік, і скільки з них уже використано.' : 'Години, які менеджери технічної підтримки мають відпрацювати, і зафіксовані відпрацювання.'}"></p></div>
     <div class="actions">
       <span class="badge blue" th:unless="${isAdmin}"><span class="dot"></span>Лише перегляд</span>
-      <th:block th:replace="~{fragments/ui :: excel(${'/workoffs/export.xlsx' + (#strings.isEmpty(manager) ? '' : '?manager=' + manager)}, ${isAdmin ? '/workoffs/import' : null}, 'Колонки: «Дата», «Менеджер», «Запис» (Години до відпрацювання або Відпрацювання), «Години», «Хвилини», «Коментар».')}"/>
+      <th:block th:replace="~{fragments/ui :: excel(${'/workoffs/export.xlsx' + (#strings.isEmpty(manager) ? '' : '?manager=' + manager)}, ${isAdmin ? '/workoffs/import' : null}, 'Колонки: «Дата», «Менеджер», «Запис» (Години до відпрацювання, Відпрацювання, Напрацювання або Використано напрацювання), «Години», «Хвилини», «Коментар».')}"/>
       <a class="btn btn-primary only-mobile" href="#new" th:if="${isAdmin}"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запис</a>
     </div>
   </div>
 
+  <nav class="tabs wo-tabs" aria-label="Підрозділи">
+    <a class="tab" th:classappend="${!ot} ? 'active'" th:href="@{/workoffs(manager=${#strings.isEmpty(manager) ? null : manager})}">
+      <th:block th:replace="~{fragments/ui :: icon('clock')}"/>Відпрацювання менеджерів</a>
+    <a class="tab" th:classappend="${ot} ? 'active'" th:href="@{/workoffs(tab='overtime',manager=${#strings.isEmpty(manager) ? null : manager})}">
+      <th:block th:replace="~{fragments/ui :: icon('plus')}"/>Напрацювання менеджерів</a>
+  </nav>
+
+  <th:block th:if="${!ot}">
   <!-- Особистий підсумок менеджера -->
   <div class="card wo-mine mb" th:if="${!isAdmin and myBalance != null}" th:classappend="${myBalance.hasDebt()} ? 'debt' : 'clear'">
     <th:block th:replace="~{fragments/ui :: icon(${myBalance.hasDebt()} ? 'clock' : 'check')}"/>
@@ -40,7 +49,7 @@
 
   <h2 class="section-title">Менеджери</h2>
   <div class="status-grid wo-grid mb">
-    <a class="card status-card wo-card" th:each="b : ${balances}" th:href="@{/workoffs(manager=${manager == '' + b.user.id ? '' : b.user.id})}"
+    <a class="card status-card wo-card" th:each="b : ${balances}" th:href="@{/workoffs(manager=${manager == '' + b.user.id ? null : b.user.id})}"
        th:classappend="${manager == '' + b.user.id} ? 'selected'">
       <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(b.user.displayName, 0, 1))}"></div>
       <div style="min-width:0;flex:1">
@@ -62,12 +71,66 @@
     </a>
     <div class="card card-pad muted" th:if="${balances.isEmpty()}">Немає менеджерів технічної підтримки. Їх додає керівник відділу в розділі «Користувачі».</div>
   </div>
+  </th:block>
+
+  <th:block th:if="${ot}">
+  <div class="card wo-mine mb" th:if="${!isAdmin and myBalance != null}" th:classappend="${myBalance.hasOvertime()} ? 'ot' : 'clear'">
+    <th:block th:replace="~{fragments/ui :: icon(${myBalance.hasOvertime()} ? 'clock' : 'check')}"/>
+    <div th:if="${myBalance.hasOvertime()}">
+      <strong th:text="${'У вас є напрацювання: ' + myBalance.availableText}"></strong>
+      <div class="small" th:text="${'Усього напрацьовано ' + myBalance.earnedText + ', використано ' + myBalance.usedText}"></div>
+    </div>
+    <div th:unless="${myBalance.hasOvertime()}">
+      <strong>У вас немає невикористаних напрацювань</strong>
+      <div class="small" th:if="${myBalance.earned > 0}" th:text="${'Використано ' + myBalance.usedText + ' з ' + myBalance.earnedText}"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb wo-kpis">
+    <div class="card kpi">
+      <div class="label">Мають напрацювання</div>
+      <div class="value" th:text="${withOvertime}">0</div>
+      <div class="foot">менеджерів технічної підтримки</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">Невикористані напрацювання</div>
+      <div class="value" th:text="${totalAvailable}">0</div>
+      <div class="foot">разом по відділу</div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Менеджери</h2>
+  <div class="status-grid wo-grid mb">
+    <a class="card status-card wo-card" th:each="b : ${balances}" th:href="@{/workoffs(tab='overtime',manager=${manager == '' + b.user.id ? null : b.user.id})}"
+       th:classappend="${manager == '' + b.user.id} ? 'selected'">
+      <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(b.user.displayName, 0, 1))}"></div>
+      <div style="min-width:0;flex:1">
+        <div class="cell-main truncate" th:text="${b.user.displayName}"></div>
+        <div style="margin-top:4px">
+          <span th:if="${b.hasOvertime()}" class="badge blue"><span class="dot"></span>Має напрацювання</span>
+          <span th:unless="${b.hasOvertime()}" class="badge"><span class="dot"></span>Немає напрацювань</span>
+        </div>
+        <th:block th:if="${b.earned > 0}">
+          <div class="wo-progress ot" th:title="${'Використано ' + b.usedPercent() + '%'}"><span th:style="|width:${b.usedPercent()}%|"></span></div>
+          <div class="small muted">
+            <strong th:if="${b.hasOvertime()}" class="wo-left ot" th:text="${'Доступно ' + b.availableText}"></strong>
+            <th:block th:text="${(b.hasOvertime() ? ' · ' : '') + 'використано ' + b.usedText + ' з ' + b.earnedText}"/>
+          </div>
+          <div class="small muted" th:if="${b.lastEarnedText != null}" th:text="${'Останнє напрацювання: ' + b.lastEarnedText}"></div>
+        </th:block>
+        <div class="small muted" th:if="${b.earned == 0}">Записів немає</div>
+      </div>
+    </a>
+    <div class="card card-pad muted" th:if="${balances.isEmpty()}">Немає менеджерів технічної підтримки. Їх додає керівник відділу в розділі «Користувачі».</div>
+  </div>
+  </th:block>
 
   <div class="grid" th:classappend="${isAdmin} ? 'grid-3-1'">
     <div class="card">
       <div class="card-head" style="flex-wrap:wrap">
-        <h2 th:text="${managerName != null ? 'Історія: ' + managerName : 'Історія записів'}">Історія записів</h2>
+        <h2 th:text="${(ot ? 'Напрацювання' : 'Відпрацювання') + (managerName != null ? ': ' + managerName : ' — історія записів')}">Історія записів</h2>
         <form method="get" action="/workoffs" class="actions">
+          <input type="hidden" name="tab" th:if="${ot}" value="overtime">
           <select name="manager" onchange="this.form.requestSubmit()" aria-label="Менеджер">
             <option value="">Усі менеджери</option>
             <option th:each="b : ${balances}" th:value="${b.user.id}" th:text="${@fmt.person(b.user)}" th:selected="${manager == '' + b.user.id}"></option>
@@ -83,8 +146,8 @@
               <td class="nowrap" th:text="${@fmt.date(w.date)}"></td>
               <td class="cell-main nowrap" th:text="${w.user.displayName}"></td>
               <td><span class="badge" th:classappend="${w.kind.css}"><span class="dot"></span><th:block th:text="${w.kind.label}"/></span></td>
-              <td class="nowrap wo-amount" th:classappend="${w.kind.name() == 'OWED'} ? 'owed' : 'worked'"
-                  th:text="${(w.kind.name() == 'OWED' ? '+' : '−') + w.duration}"></td>
+              <td class="nowrap wo-amount" th:classappend="${#strings.toLowerCase(w.kind.name())}"
+                  th:text="${(w.kind.plus ? '+' : '−') + w.duration}"></td>
               <td><div th:text="${#strings.isEmpty(w.comment) ? '—' : w.comment}"></div>
                 <div class="cell-sub" th:text="${'вніс(-ла) ' + w.createdBy + ', ' + @fmt.smart(w.createdAt)}"></div></td>
               <td class="r" th:if="${isAdmin}">
@@ -97,7 +160,7 @@
             </tr>
             <tr th:if="${rows.isEmpty()}"><td th:colspan="${isAdmin ? 6 : 5}">
               <div class="empty"><th:block th:replace="~{fragments/ui :: icon('clock')}"/><strong>Записів поки немає</strong>
-                <th:block th:text="${isAdmin ? 'Додайте години до відпрацювання або відпрацювання у формі праворуч.' : 'Тут з’являться години до відпрацювання та відпрацювання, які внесе керівник відділу.'}"/></div>
+                <th:block th:text="${ot ? (isAdmin ? 'Додайте напрацювання або використані години у формі праворуч.' : 'Тут з’являться напрацювання та використані години, які внесе керівник відділу.') : (isAdmin ? 'Додайте години до відпрацювання або відпрацювання у формі праворуч.' : 'Тут з’являться години до відпрацювання та відпрацювання, які внесе керівник відділу.')}"/></div>
             </td></tr>
             </tbody>
           </table>
@@ -107,7 +170,7 @@
 
     <form class="card req-form" id="new" method="post" th:action="@{/workoffs}" th:if="${isAdmin}">
       <input type="hidden" name="back" th:value="${back}">
-      <div class="card-head"><h2>Новий запис</h2></div>
+      <div class="card-head"><h2 th:text="${ot ? 'Новий запис напрацювання' : 'Новий запис відпрацювання'}">Новий запис</h2></div>
       <div class="card-body stack">
         <label class="field"><span>Менеджер технічної підтримки</span>
           <select name="userId" required>
@@ -121,7 +184,7 @@
               <input type="radio" name="kind" th:value="${k.name()}" th:checked="${draft != null ? draft.kind == k.name() : st.first}">
               <span><span class="badge" th:classappend="${k.css}"><span class="dot"></span><th:block th:text="${k.label}"/></span>
                 <span class="small muted" style="display:block;margin-top:2px"
-                      th:text="${k.name() == 'OWED' ? 'менеджер має години, які потрібно відпрацювати' : 'менеджер відпрацював частину або всі години'}"></span></span>
+                      th:text="${k.name() == 'OWED' ? 'менеджер має години, які потрібно відпрацювати' : k.name() == 'WORKED' ? 'менеджер відпрацював частину або всі години' : k.name() == 'EARNED' ? 'менеджер працював понад графік' : 'менеджер використав напрацьовані години (відгул, раніше пішов тощо)'}"></span></span>
             </label>
           </div>
         </div>
@@ -133,7 +196,7 @@
           </div>
         </div>
         <label class="field"><span>Коментар</span>
-          <input type="text" name="comment" maxlength="500" placeholder="Необов'язково: причина, зміна тощо" th:value="${draft != null ? draft.comment : ''}"></label>
+          <input type="text" name="comment" maxlength="500" th:placeholder="${ot ? 'Необов’язково: за що напрацювання, зміна тощо' : 'Необов’язково: причина, зміна тощо'}" th:value="${draft != null ? draft.comment : ''}"></label>
         <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Зберегти</button>
       </div>
     </form>
