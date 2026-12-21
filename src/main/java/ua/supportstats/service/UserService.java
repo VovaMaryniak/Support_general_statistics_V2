@@ -160,6 +160,7 @@ public class UserService implements UserDetailsService {
             throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
         }
         requests.rememberManagerName(u.getId(), u.getDisplayName());
+        requests.rememberReceiverName(u.getId(), u.getDisplayName());
         names.beforeDelete(u);
         repo.delete(u);
         log.info("Видалено користувача «{}» (видалив {})", u.getUsername(), currentUser);

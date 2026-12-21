@@ -9,18 +9,27 @@ import jakarta.persistence.*;
 @Table(name = "ba_requests")
 public class BaRequest {
     public enum Status {
-        NEW("На розгляді", ""), ACCEPTED("Прийнято", "ok"), REJECTED("Відхилено", "danger");
+        NEW("Очікує обговорення з БА", "Очікує обговорення", "warn"),
+        IN_REVIEW("На розгляді в БА", "На розгляді в БА", "blue"),
+        REJECTED("Відхилено в результаті обговорення з БА", "Відхилено", "danger"),
+        ACCEPTED("Прийнято в результаті обговорення з БА", "Прийнято", "ok");
 
         private final String label;
+        private final String shortLabel;
         private final String css;
 
-        Status(String label, String css) {
+        Status(String label, String shortLabel, String css) {
             this.label = label;
+            this.shortLabel = shortLabel;
             this.css = css;
         }
 
         public String getLabel() { return label; }
+        /** Коротка назва для вкладок. */
+        public String getShortLabel() { return shortLabel; }
         public String getCss() { return css; }
+        /** Рішення за результатами обговорення з БА ухвалене. */
+        public boolean isDecided() { return this == ACCEPTED || this == REJECTED; }
     }
 
     @Id
@@ -60,12 +69,41 @@ public class BaRequest {
     @Column(name = "decided_at")
     private Instant decidedAt;
 
+    /** Дата, коли клієнт звернувся із запитом. */
+    @Column(name = "request_date", nullable = false)
+    private java.time.LocalDate requestDate = java.time.LocalDate.now();
+
+    /** Телефон ініціатора запиту (лише цифри, як 380…). */
+    @Column(name = "initiator_phone", nullable = false, length = 40)
+    private String initiatorPhone = "";
+
+    /** Менеджер, який отримав запит від клієнта (може відрізнятися від того, хто зафіксував). */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "receiver_id")
+    private AppUser receiver;
+
+    @Column(name = "receiver_name", nullable = false, length = 200)
+    private String receiverName = "";
+
     protected BaRequest() {
     }
 
     public BaRequest(AppUser manager) {
         this.manager = manager;
         this.managerName = manager.getDisplayName();
+        this.receiver = manager;
+        this.receiverName = manager.getDisplayName();
+    }
+
+    public java.time.LocalDate getRequestDate() { return requestDate; }
+    public void setRequestDate(java.time.LocalDate d) { if (d != null) requestDate = d; }
+    public String getInitiatorPhone() { return initiatorPhone; }
+    public void setInitiatorPhone(String p) { initiatorPhone = p == null ? "" : p; }
+    public AppUser getReceiver() { return receiver; }
+    public String getReceiverName() { return receiver != null ? receiver.getDisplayName() : receiverName; }
+    public void setReceiver(AppUser u) {
+        receiver = u;
+        receiverName = u == null ? "" : u.getDisplayName();
     }
 
     public Long getId() { return id; }
@@ -93,12 +131,12 @@ public class BaRequest {
     public void setStatus(Status s) {
         if (s == null || s == status) return;
         status = s;
-        decidedAt = s == Status.NEW ? null : Instant.now();
+        decidedAt = s.isDecided() ? Instant.now() : null;
     }
 
     public void touch() { updatedAt = Instant.now(); }
 
     /** Для імпорту з Excel: дата створення та рішення з файлу. */
     public void setCreatedAt(Instant t) { if (t != null) { createdAt = t; updatedAt = t; } }
-    public void setDecidedAt(Instant t) { if (t != null && status != Status.NEW) decidedAt = t; }
+    public void setDecidedAt(Instant t) { if (t != null && status.isDecided()) decidedAt = t; }
 }

@@ -15,11 +15,11 @@
         <option value="me" th:selected="${manager == 'me'}">Лише мої</option>
         <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}" th:selected="${manager == '' + m.id}"></option>
       </select>
-      <input type="search" name="q" th:value="${q}" placeholder="Пошук: заклад, особа, текст…" style="width:260px">
+      <input type="search" name="q" th:value="${q}" placeholder="Пошук: заклад, особа, телефон, текст…" style="width:260px">
       <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
     </form>
     <div class="actions">
-      <th:block th:replace="~{fragments/ui :: excel(${'/requests/export.xlsx' + (#strings.isEmpty(current) ? '' : '?' + current)}, '/requests/import', ${isAdmin ? 'Колонки: «Запит» (обов’язково), «Дата», «Заклад», «Від кого», «Менеджер», «Статус», «Дата рішення», «Коментар до рішення». Порожній «Менеджер» — запит запишеться на вас. Для наявних запитів оновлюється статус і рішення.' : 'Колонки: «Запит» (обов’язково), «Дата», «Заклад», «Від кого», «Статус», «Коментар до рішення». Усі запити з файлу запишуться на вас.'})}"/>
+      <th:block th:replace="~{fragments/ui :: excel(${'/requests/export.xlsx' + (#strings.isEmpty(current) ? '' : '?' + current)}, '/requests/import', ${isAdmin ? 'Колонки: «Запит» (обов’язково), «Дата звернення», «Заклад», «Від кого», «Телефон ініціатора», «Менеджер, який отримав запит», «Менеджер», «Статус», «Дата рішення», «Коментар до рішення». Порожній «Менеджер» — запит запишеться на вас. Для наявних запитів оновлюється статус і рішення.' : 'Колонки: «Запит» (обов’язково), «Дата звернення», «Заклад», «Від кого», «Телефон ініціатора», «Менеджер, який отримав запит», «Статус», «Коментар до рішення». Усі запити з файлу запишуться на вас.'})}"/>
       <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запит</a>
     </div>
   </div>
@@ -30,9 +30,9 @@
         <a class="tab" th:classappend="${status == null} ? 'active'" th:href="${'/requests' + (#strings.isEmpty(base) ? '' : '?' + base)}">
           Усі <span class="badge" th:text="${@fmt.num(total)}"></span></a>
         <a th:each="s : ${statuses}" class="tab" th:classappend="${status == s} ? 'active'"
-           th:href="${'/requests?' + (#strings.isEmpty(base) ? '' : base + '&') + 'status=' + s.name()}">
-          <th:block th:text="${s.label}"/>
-          <span class="badge" th:classappend="${counts[s.name()] > 0} ? ${s.name() == 'NEW' ? 'warn' : s.css}" th:text="${@fmt.num(counts[s.name()])}"></span></a>
+           th:href="${'/requests?' + (#strings.isEmpty(base) ? '' : base + '&') + 'status=' + s.name()}" th:title="${s.label}">
+          <th:block th:text="${s.shortLabel}"/>
+          <span class="badge" th:classappend="${counts[s.name()] > 0} ? ${s.css}" th:text="${@fmt.num(counts[s.name()])}"></span></a>
       </div>
 
       <div class="alert info" style="margin:14px 16px 0" th:if="${!#strings.isEmpty(q)}">
@@ -45,24 +45,36 @@
           <div class="req-head">
             <div style="min-width:0">
               <div class="req-org" th:text="${r.establishment}"></div>
-              <div class="cell-sub" th:if="${!#strings.isEmpty(r.contactPerson)}" th:text="${'Від кого: ' + r.contactPerson}"></div>
+              <div class="cell-sub" th:if="${!#strings.isEmpty(r.contactPerson) or !#strings.isEmpty(r.initiatorPhone)}">
+                <th:block th:if="${!#strings.isEmpty(r.contactPerson)}" th:text="${'Від кого: ' + r.contactPerson}"/>
+                <th:block th:if="${!#strings.isEmpty(r.contactPerson) and !#strings.isEmpty(r.initiatorPhone)}"> · </th:block>
+                <a th:if="${!#strings.isEmpty(r.initiatorPhone)}" class="nowrap" th:href="${'tel:+' + r.initiatorPhone}" th:text="${@fmt.phone(r.initiatorPhone)}"></a>
+              </div>
+              <div class="req-meta req-meta-main">
+                <span><span class="muted">Дата звернення:</span> <strong th:text="${@fmt.date(r.requestDate)}"></strong></span>
+                <span><span class="muted">Отримав(-ла) запит:</span> <strong th:text="${#strings.isEmpty(r.receiverName) ? '—' : r.receiverName}"></strong></span>
+              </div>
               <div class="req-meta">
                 <span class="req-author" title="Менеджер, який зафіксував запит">
                   <span class="avatar xs" th:text="${#strings.isEmpty(r.managerName) ? '?' : #strings.toUpperCase(#strings.substring(r.managerName, 0, 1))}"></span>
                   <span>Зафіксував(-ла): <strong th:text="${#strings.isEmpty(r.managerName) ? '—' : r.managerName}"></strong>
                     <span class="muted" th:if="${r.managerDeleted}">(користувача видалено)</span></span></span>
-                <span class="muted" th:text="${@fmt.dt(r.createdAt)}"></span>
+                <span class="muted" th:text="${'внесено ' + @fmt.dt(r.createdAt)}"></span>
                 <span class="badge blue" th:if="${!isAdmin and r.isOwnedBy(me)}">Ваш запит</span>
               </div>
             </div>
-            <span class="badge" th:classappend="${r.status.css}"><span class="dot"></span><th:block th:text="${r.status.label}"/></span>
+            <span class="badge req-status" th:classappend="${r.status.css}"><span class="dot"></span><th:block th:text="${r.status.label}"/></span>
           </div>
           <div class="req-text" th:text="${r.text}"></div>
           <div class="req-decision" th:if="${r.decidedAt != null or !#strings.isEmpty(r.decisionComment)}">
-            <strong th:if="${r.decidedAt != null}" th:text="${r.status.label + ' ' + @fmt.dt(r.decidedAt)}"></strong>
+            <strong th:if="${r.decidedAt != null}" th:text="${r.status.shortLabel + ' ' + @fmt.dt(r.decidedAt)}"></strong>
             <span th:if="${!#strings.isEmpty(r.decisionComment)}" th:text="${(r.decidedAt != null ? ' — ' : '') + r.decisionComment}"></span>
           </div>
           <div class="req-actions" th:if="${isAdmin or r.isOwnedBy(me)}">
+            <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() == 'NEW'}">
+              <input type="hidden" name="status" value="IN_REVIEW"><input type="hidden" name="back" th:value="${back}">
+              <button class="btn btn-sm" type="submit"><th:block th:replace="~{fragments/ui :: icon('message')}"/>Передати на розгляд в БА</button>
+            </form>
             <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() != 'ACCEPTED'}">
               <input type="hidden" name="status" value="ACCEPTED"><input type="hidden" name="back" th:value="${back}">
               <button class="btn btn-sm btn-ok" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Прийнято</button>
@@ -73,7 +85,7 @@
             </form>
             <form method="post" th:action="@{/requests/{id}/status(id=${r.id})}" th:if="${r.status.name() != 'NEW'}">
               <input type="hidden" name="status" value="NEW"><input type="hidden" name="back" th:value="${back}">
-              <button class="btn btn-sm btn-ghost" type="submit">Повернути на розгляд</button>
+              <button class="btn btn-sm btn-ghost" type="submit">Повернути в очікування</button>
             </form>
             <details class="more has-pop" style="margin-left:auto"><summary class="btn btn-sm"><th:block th:replace="~{fragments/ui :: icon('edit')}"/>Редагувати</summary>
               <div class="card card-pad popover wide">
@@ -81,6 +93,14 @@
                   <input type="hidden" name="back" th:value="${back}">
                   <label class="field"><span>Заклад *</span><input type="text" name="establishment" th:value="${r.establishment}" required maxlength="200"></label>
                   <label class="field"><span>Від кого (ПІБ, посада)</span><input type="text" name="contactPerson" th:value="${r.contactPerson}" maxlength="200"></label>
+                  <div class="form-grid">
+                    <label class="field"><span>Дата звернення</span><input type="date" name="requestDate" th:value="${r.requestDate}" required></label>
+                    <label class="field"><span>Телефон ініціатора</span><input type="text" inputmode="tel" name="phone" maxlength="40" placeholder="+380…"
+                           th:value="${#strings.isEmpty(r.initiatorPhone) ? '' : @fmt.phone(r.initiatorPhone)}"></label>
+                  </div>
+                  <label class="field"><span>Менеджер, який отримав запит</span><select name="receiverId">
+                    <option th:if="${r.receiver == null}" value="" selected th:text="${#strings.isEmpty(r.receiverName) ? '—' : r.receiverName}"></option>
+                    <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}" th:selected="${r.receiver != null and r.receiver.id == m.id}"></option></select></label>
                   <label class="field"><span>Запит *</span><textarea name="text" required maxlength="4000" th:text="${r.text}"></textarea></label>
                   <label class="field"><span>Статус</span><select name="status">
                     <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${r.status == s}"></option></select></label>
@@ -117,14 +137,25 @@
     <form id="new" class="card req-form" method="post" th:action="@{/requests}">
       <div class="card-head"><h2>Новий запит</h2></div>
       <div class="card-body stack">
+        <div class="form-grid">
+          <label class="field"><span>Дата звернення *</span>
+            <input type="date" name="requestDate" required th:value="${draft != null and !#strings.isEmpty(draft.requestDate) ? draft.requestDate : today}"></label>
+          <label class="field"><span>Телефон ініціатора</span>
+            <input type="text" inputmode="tel" name="phone" maxlength="40" placeholder="+380…" th:value="${draft != null ? draft.phone : ''}"></label>
+        </div>
         <label class="field"><span>Заклад *</span>
           <input type="text" name="establishment" required maxlength="200" placeholder="наприклад, КНП «Міська лікарня №1»" th:value="${draft != null ? draft.establishment : ''}"></label>
         <label class="field"><span>Від кого запит</span>
-          <input type="text" name="contactPerson" maxlength="200" placeholder="ПІБ, посада" th:value="${draft != null ? draft.contactPerson : ''}"></label>
+          <input type="text" name="contactPerson" maxlength="200" placeholder="ПІБ, посада ініціатора" th:value="${draft != null ? draft.contactPerson : ''}"></label>
+        <label class="field"><span>Менеджер, який отримав запит від клієнта *</span>
+          <select name="receiverId" required>
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}"
+                    th:selected="${draft != null and !#strings.isEmpty(draft.receiverId) ? draft.receiverId == '' + m.id : me.id == m.id}"></option>
+          </select></label>
         <label class="field"><span>Запит *</span>
           <textarea name="text" required maxlength="4000" placeholder="Що просить заклад і навіщо: яка проблема, що хочуть змінити чи додати" th:text="${draft != null ? draft.text : ''}"></textarea></label>
         <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Додати запит</button>
-        <span class="hint">Новий запит отримує статус «На розгляді». Після обговорення з БА позначте «Прийнято» або «Відхилено».</span>
+        <span class="hint">Новий запит отримує статус «Очікує обговорення з БА». Далі: «На розгляді в БА» → «Прийнято» або «Відхилено» в результаті обговорення з БА.</span>
       </div>
     </form>
   </div>

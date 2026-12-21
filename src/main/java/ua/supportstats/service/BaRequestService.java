@@ -27,6 +27,10 @@ public class BaRequestService {
     public record Query(Long managerId, BaRequest.Status status, String q) {
     }
 
+    /** Дані звернення: дата, телефон ініціатора, менеджер, який отримав запит (null — той, хто фіксує). */
+    public record Details(java.time.LocalDate requestDate, String phone, Long receiverId) {
+    }
+
     private final BaRequestRepository repo;
     private final AppUserRepository users;
 
@@ -57,16 +61,29 @@ public class BaRequestService {
 
     @Transactional
     public BaRequest create(AppUser author, String establishment, String contactPerson, String text) {
+        return create(author, establishment, contactPerson, text, null);
+    }
+
+    @Transactional
+    public BaRequest create(AppUser author, String establishment, String contactPerson, String text, Details d) {
         BaRequest r = new BaRequest(author);
         fill(r, establishment, contactPerson, text);
+        details(r, d);
         return repo.save(r);
     }
 
     @Transactional
     public void update(long id, AppUser actor, boolean admin, String establishment, String contactPerson, String text,
                        BaRequest.Status status, String decisionComment) {
+        update(id, actor, admin, establishment, contactPerson, text, status, decisionComment, null);
+    }
+
+    @Transactional
+    public void update(long id, AppUser actor, boolean admin, String establishment, String contactPerson, String text,
+                       BaRequest.Status status, String decisionComment, Details d) {
         BaRequest r = editable(id, actor, admin);
         fill(r, establishment, contactPerson, text);
+        details(r, d);
         r.setStatus(status);
         r.setDecisionComment(limit(decisionComment, 4000, "Коментар"));
         r.touch();
@@ -96,6 +113,24 @@ public class BaRequestService {
         return r;
     }
 
+    private void details(BaRequest r, Details d) {
+        if (d == null) return;
+        if (d.requestDate() != null) {
+            if (d.requestDate().isAfter(java.time.LocalDate.now().plusDays(1)) || d.requestDate().isBefore(java.time.LocalDate.of(2000, 1, 1)))
+                throw new IllegalArgumentException("Невірна дата звернення");
+            r.setRequestDate(d.requestDate());
+        }
+        String phone = d.phone() == null ? "" : d.phone().strip();
+        if (!phone.isEmpty()) {
+            phone = Phones.normalize(phone);
+            if (phone.length() < 9 || phone.length() > 15) throw new IllegalArgumentException("Невірний номер телефону ініціатора");
+        }
+        r.setInitiatorPhone(phone);
+        if (d.receiverId() != null) {
+            r.setReceiver(users.findById(d.receiverId()).orElseThrow(() -> new IllegalArgumentException("Оберіть менеджера, який отримав запит")));
+        }
+    }
+
     private static void fill(BaRequest r, String establishment, String contactPerson, String text) {
         String e = limit(establishment, 200, "Заклад");
         String t = limit(text, 4000, "Запит");
@@ -115,12 +150,18 @@ public class BaRequestService {
     private static Specification<BaRequest> spec(Query q) {
         return (root, cq, cb) -> {
             var ps = new java.util.ArrayList<Predicate>();
-            if (q.managerId() != null) ps.add(cb.equal(root.get("manager").get("id"), q.managerId()));
+            if (q.managerId() != null) { // зафіксував або отримав запит від клієнта
+                ps.add(cb.or(cb.equal(root.get("manager").get("id"), q.managerId()),
+                        cb.equal(root.get("receiver").get("id"), q.managerId())));
+            }
             if (q.status() != null) ps.add(cb.equal(root.get("status"), q.status()));
             if (q.q() != null && !q.q().isBlank()) {
                 String like = "%" + q.q().strip().toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-                ps.add(cb.or(cb.like(cb.lower(root.get("establishment")), like, '\\'),
+                String digits = q.q().replaceAll("\\D", "").replaceFirst("^0", "");
+                var phone = digits.length() >= 3 ? cb.like(root.get("initiatorPhone"), "%" + digits + "%") : cb.disjunction();
+                ps.add(cb.or(phone, cb.like(cb.lower(root.get("establishment")), like, '\\'),
                         cb.like(cb.lower(root.get("contactPerson")), like, '\\'),
+                        cb.like(cb.lower(root.get("receiverName")), like, '\\'),
                         cb.like(cb.lower(root.get("text")), like, '\\')));
             }
             return cb.and(ps.toArray(Predicate[]::new));

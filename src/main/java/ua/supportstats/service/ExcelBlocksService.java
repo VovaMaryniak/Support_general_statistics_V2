@@ -321,15 +321,18 @@ public class ExcelBlocksService {
 
     // ================================================================ Запити до БА
 
-    private static final Map<String, List<String>> REQUEST_COLS = Map.of(
-            "date", List.of("Дата"),
-            "org", List.of("Заклад"),
-            "from", List.of("Від кого", "Контактна особа"),
-            "text", List.of("Запит"),
-            "manager", List.of("Менеджер"),
-            "status", List.of("Статус"),
-            "decided", List.of("Дата рішення"),
-            "decision", List.of("Коментар до рішення", "Коментар"));
+    private static final Map<String, List<String>> REQUEST_COLS = Map.ofEntries(
+            Map.entry("date", List.of("Дата")),
+            Map.entry("requestDate", List.of("Дата звернення")),
+            Map.entry("phone", List.of("Телефон ініціатора", "Телефон")),
+            Map.entry("receiver", List.of("Менеджер, який отримав запит", "Отримав запит")),
+            Map.entry("org", List.of("Заклад")),
+            Map.entry("from", List.of("Від кого", "Контактна особа")),
+            Map.entry("text", List.of("Запит")),
+            Map.entry("manager", List.of("Менеджер")),
+            Map.entry("status", List.of("Статус")),
+            Map.entry("decided", List.of("Дата рішення")),
+            Map.entry("decision", List.of("Коментар до рішення", "Коментар")));
 
     /**
      * Імпорт запитів. Менеджер імпортує лише власні запити; керівник відділу — будь-чиї (колонка «Менеджер»).
@@ -360,7 +363,11 @@ public class ExcelBlocksService {
                     c.updated();
                     continue;
                 }
-                BaRequest r = requestService.create(owner, org, from, text);
+                LocalDate reqDate = l.has("requestDate") ? l.date("requestDate") : null;
+                if (reqDate == null && l.has("date") && l.dateTime("date") != null) reqDate = l.dateTime("date").toLocalDate();
+                Long receiver = l.has("receiver") && !l.text("receiver").isBlank() ? person(l.text("receiver")).getId() : null;
+                BaRequest r = requestService.create(owner, org, from, text,
+                        new BaRequestService.Details(reqDate, l.has("phone") ? l.text("phone") : "", receiver));
                 LocalDateTime created = l.dateTime("date");
                 if (created != null) r.setCreatedAt(created.atZone(zone).toInstant());
                 if (status != null) r.setStatus(status);
@@ -379,10 +386,13 @@ public class ExcelBlocksService {
     private static BaRequest.Status requestStatus(String text) {
         String t = norm(text);
         for (BaRequest.Status s : BaRequest.Status.values()) if (norm(s.getLabel()).equals(t) || s.name().equalsIgnoreCase(t)) return s;
+        for (BaRequest.Status s : BaRequest.Status.values()) if (norm(s.getShortLabel()).equals(t)) return s;
         if (t.startsWith("прийн")) return BaRequest.Status.ACCEPTED;
         if (t.startsWith("відхил")) return BaRequest.Status.REJECTED;
-        if (t.startsWith("на розгляд") || t.startsWith("нов")) return BaRequest.Status.NEW;
-        throw new IllegalArgumentException("невідомий статус «" + text + "» (На розгляді, Прийнято або Відхилено)");
+        if (t.startsWith("на розгляді в ба") || t.startsWith("розгляд в ба") || t.startsWith("в ба")) return BaRequest.Status.IN_REVIEW;
+        if (t.startsWith("очіку") || t.startsWith("на розгляд") || t.startsWith("нов")) return BaRequest.Status.NEW;
+        throw new IllegalArgumentException("невідомий статус «" + text + "» (Очікує обговорення з БА, На розгляді в БА, "
+                + "Відхилено в результаті обговорення з БА або Прийнято в результаті обговорення з БА)");
     }
 
     // ================================================================ Напрямки звернень

@@ -19,8 +19,9 @@ import ua.supportstats.domain.BaRequest;
 /** Вивантаження запитів до БА в Excel: повний список і підсумок по менеджерах. */
 @Service
 public class BaRequestExportService {
-    private static final String[] HEAD = {"№", "Дата", "Заклад", "Від кого", "Запит", "Менеджер", "Статус", "Дата рішення", "Коментар до рішення"};
-    private static final int[] WIDTHS = {6, 17, 32, 28, 60, 24, 14, 17, 40};
+    private static final String[] HEAD = {"№", "Дата звернення", "Заклад", "Від кого", "Телефон ініціатора", "Запит",
+            "Менеджер, який отримав запит", "Менеджер", "Статус", "Дата рішення", "Коментар до рішення", "Дата"};
+    private static final int[] WIDTHS = {6, 14, 32, 28, 18, 60, 26, 24, 30, 17, 40, 17};
 
     private final ZoneId zone;
 
@@ -43,6 +44,9 @@ public class BaRequestExportService {
             CellStyle date = wb.createCellStyle();
             date.cloneStyleFrom(wrap);
             date.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("dd.mm.yyyy hh:mm"));
+            CellStyle day = wb.createCellStyle();
+            day.cloneStyleFrom(wrap);
+            day.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("dd.mm.yyyy"));
 
             Sheet sh = wb.createSheet("Запити");
             Row h = sh.createRow(0);
@@ -56,14 +60,17 @@ public class BaRequestExportService {
             for (BaRequest q : rows) {
                 Row row = sh.createRow(r);
                 text(row, 0, wrap).setCellValue(r);
-                dateCell(row, 1, date, q.getCreatedAt());
+                text(row, 1, day).setCellValue(q.getRequestDate());
                 text(row, 2, wrap).setCellValue(q.getEstablishment());
                 text(row, 3, wrap).setCellValue(q.getContactPerson());
-                text(row, 4, wrap).setCellValue(q.getText());
-                text(row, 5, wrap).setCellValue(q.getManagerName());
-                text(row, 6, wrap).setCellValue(q.getStatus().getLabel());
-                dateCell(row, 7, date, q.getDecidedAt());
-                text(row, 8, wrap).setCellValue(q.getDecisionComment());
+                text(row, 4, wrap).setCellValue(q.getInitiatorPhone().isBlank() ? "" : Phones.pretty(q.getInitiatorPhone()));
+                text(row, 5, wrap).setCellValue(q.getText());
+                text(row, 6, wrap).setCellValue(q.getReceiverName());
+                text(row, 7, wrap).setCellValue(q.getManagerName());
+                text(row, 8, wrap).setCellValue(q.getStatus().getLabel());
+                dateCell(row, 9, date, q.getDecidedAt());
+                text(row, 10, wrap).setCellValue(q.getDecisionComment());
+                dateCell(row, 11, date, q.getCreatedAt());
                 r++;
             }
             sh.createFreezePane(0, 1);
@@ -72,17 +79,21 @@ public class BaRequestExportService {
             // Підсумок: менеджер × статус
             Sheet sum = wb.createSheet("Підсумок");
             Row sh0 = sum.createRow(0);
-            String[] sumHead = {"Менеджер", "Усього", "На розгляді", "Прийнято", "Відхилено"};
+            int n = BaRequest.Status.values().length;
+            String[] sumHead = new String[n + 2];
+            sumHead[0] = "Менеджер, який отримав запит";
+            sumHead[1] = "Усього";
+            for (BaRequest.Status s : BaRequest.Status.values()) sumHead[s.ordinal() + 2] = s.getLabel();
             for (int i = 0; i < sumHead.length; i++) {
                 Cell c = sh0.createCell(i);
                 c.setCellValue(sumHead[i]);
                 c.setCellStyle(head);
-                sum.setColumnWidth(i, (i == 0 ? 30 : 14) * 256);
+                sum.setColumnWidth(i, (i == 0 ? 30 : i == 1 ? 10 : 22) * 256);
             }
             Map<String, long[]> by = new LinkedHashMap<>();
-            long[] total = new long[4];
+            long[] total = new long[n + 1];
             for (BaRequest q : rows) {
-                long[] v = by.computeIfAbsent(q.getManagerName(), k -> new long[4]);
+                long[] v = by.computeIfAbsent(q.getReceiverName(), k -> new long[n + 1]);
                 int idx = q.getStatus().ordinal() + 1;
                 v[0]++; v[idx]++;
                 total[0]++; total[idx]++;
@@ -112,7 +123,7 @@ public class BaRequestExportService {
         Cell c = row.createCell(0);
         c.setCellValue(label);
         if (style != null) c.setCellStyle(style);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < v.length; i++) {
             Cell x = row.createCell(i + 1);
             x.setCellValue(v[i]);
             if (style != null) x.setCellStyle(style);

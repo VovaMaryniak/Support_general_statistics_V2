@@ -78,6 +78,7 @@ public class BaRequestController {
         model.addAttribute("current", query(with(base, "status", st == null ? "" : st.name())));
         model.addAttribute("me", me);
         model.addAttribute("managers", service.managers());
+        model.addAttribute("today", LocalDate.now(zone).toString());
         return "requests/index";
     }
 
@@ -108,13 +109,23 @@ public class BaRequestController {
     public String create(@RequestParam(defaultValue = "") String establishment,
                          @RequestParam(defaultValue = "") String contactPerson,
                          @RequestParam(defaultValue = "") String text,
+                         @RequestParam(defaultValue = "") String requestDate,
+                         @RequestParam(defaultValue = "") String phone,
+                         @RequestParam(defaultValue = "") String receiverId,
                          Authentication principal, RedirectAttributes flash) {
         try {
-            service.create(me(principal), establishment, contactPerson, text);
-            flash.addFlashAttribute("success", "Запит додано — він має статус «На розгляді»");
+            service.create(me(principal), establishment, contactPerson, text, details(requestDate, phone, receiverId));
+            flash.addFlashAttribute("success", "Запит додано — статус «" + BaRequest.Status.NEW.getLabel() + "»");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
-            flash.addFlashAttribute("draft", Map.of("establishment", establishment, "contactPerson", contactPerson, "text", text));
+            Map<String, String> draft = new LinkedHashMap<>();
+            draft.put("establishment", establishment);
+            draft.put("contactPerson", contactPerson);
+            draft.put("text", text);
+            draft.put("requestDate", requestDate);
+            draft.put("phone", phone);
+            draft.put("receiverId", receiverId);
+            flash.addFlashAttribute("draft", draft);
         }
         return "redirect:/requests";
     }
@@ -126,11 +137,14 @@ public class BaRequestController {
                          @RequestParam(defaultValue = "") String text,
                          @RequestParam(defaultValue = "NEW") String status,
                          @RequestParam(defaultValue = "") String decisionComment,
+                         @RequestParam(defaultValue = "") String requestDate,
+                         @RequestParam(defaultValue = "") String phone,
+                         @RequestParam(defaultValue = "") String receiverId,
                          @RequestParam(defaultValue = "") String back,
                          Authentication principal, RedirectAttributes flash) {
         try {
             service.update(id, me(principal), isAdmin(principal), establishment, contactPerson, text,
-                    parseStatusOr(status, BaRequest.Status.NEW), decisionComment);
+                    parseStatusOr(status, BaRequest.Status.NEW), decisionComment, details(requestDate, phone, receiverId));
             flash.addFlashAttribute("success", "Запит збережено");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -162,6 +176,16 @@ public class BaRequestController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:" + safeBack(back);
+    }
+
+    private static BaRequestService.Details details(String date, String phone, String receiverId) {
+        LocalDate d;
+        try {
+            d = date.isBlank() ? null : LocalDate.parse(date.strip());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("Невірна дата звернення");
+        }
+        return new BaRequestService.Details(d, phone, receiverId.isBlank() ? null : parseLong(receiverId));
     }
 
     private AppUser me(Authentication a) {

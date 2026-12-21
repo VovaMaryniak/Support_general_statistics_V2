@@ -11,5 +11,9 @@ public interface BaRequestRepository extends JpaRepository<BaRequest, Long>, Jpa
     @org.springframework.data.jpa.repository.Query("update BaRequest r set r.managerName = :name where r.manager.id = :userId")
     int rememberManagerName(long userId, String name);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("update BaRequest r set r.receiverName = :name where r.receiver.id = :userId")
+    int rememberReceiverName(long userId, String name);
+
     long countByManagerId(Long managerId);
 }

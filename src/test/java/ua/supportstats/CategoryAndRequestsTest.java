@@ -122,9 +122,10 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
             var sh = wb.getSheet("Запити");
             assertThat(sh.getLastRowNum()).isEqualTo(1);
             assertThat(sh.getRow(1).getCell(2).getStringCellValue()).isEqualTo("КНП «Лікарня №1»");
-            assertThat(sh.getRow(1).getCell(5).getStringCellValue()).isEqualTo("Катерина Вітик");
-            assertThat(sh.getRow(1).getCell(6).getStringCellValue()).isEqualTo("Відхилено");
-            assertThat(sh.getRow(1).getCell(8).getStringCellValue()).isEqualTo("Вже є в плані на Q3");
+            assertThat(sh.getRow(1).getCell(6).getStringCellValue()).isEqualTo("Катерина Вітик"); // отримала запит
+            assertThat(sh.getRow(1).getCell(7).getStringCellValue()).isEqualTo("Катерина Вітик");
+            assertThat(sh.getRow(1).getCell(8).getStringCellValue()).isEqualTo("Відхилено в результаті обговорення з БА");
+            assertThat(sh.getRow(1).getCell(10).getStringCellValue()).isEqualTo("Вже є в плані на Q3");
         }
         var xlsAll = mvc.perform(get("/requests/export.xlsx").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
@@ -139,5 +140,28 @@ class CategoryAndRequestsTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Катерина Вітик")));
         mvc.perform(get("/requests?status=ACCEPTED&q=звіт").with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Нічого не знайдено")));
+
+        // Дата звернення, телефон ініціатора, менеджер, який отримав запит; статус «На розгляді в БА»
+        long twoId = users.byUsername("mgr.two").getId();
+        mvc.perform(post("/requests").with(one).with(csrf()).param("establishment", "КНП «ЦПМСД №2»").param("text", "Масовий друк декларацій")
+                        .param("requestDate", "2026-12-15").param("phone", "067 123 45 67").param("receiverId", "" + twoId))
+                .andExpect(flash().attribute("success", containsString("Очікує обговорення з БА")));
+        var d = requests.findAll().stream().filter(x -> x.getText().equals("Масовий друк декларацій")).findFirst().orElseThrow();
+        assertThat(d.getRequestDate()).isEqualTo(java.time.LocalDate.of(2026, 12, 15));
+        assertThat(d.getInitiatorPhone()).isEqualTo("380671234567");
+        assertThat(d.getReceiverName()).isEqualTo(users.byUsername("mgr.two").getDisplayName());
+        assertThat(d.getManagerName()).isEqualTo("Катерина Вітик");
+        mvc.perform(post("/requests/" + d.getId() + "/status").with(one).with(csrf()).param("status", "IN_REVIEW"))
+                .andExpect(flash().attribute("success", containsString("На розгляді в БА")));
+        assertThat(requests.findById(d.getId()).orElseThrow().getDecidedAt()).isNull();
+        mvc.perform(get("/requests?q=1234567").with(two)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Масовий друк декларацій")))
+                .andExpect(content().string(containsString("+380 67 123 45 67")))
+                .andExpect(content().string(containsString("15.12.2026")))
+                .andExpect(content().string(not(containsString("Додати звіт по відвідуваннях"))));
+        mvc.perform(get("/requests?manager=me").with(two)) // отримав запит — бачить його в «Лише мої»
+                .andExpect(content().string(containsString("Масовий друк декларацій")));
+        mvc.perform(post("/requests").with(one).with(csrf()).param("establishment", "X").param("text", "Y").param("phone", "12"))
+                .andExpect(flash().attribute("error", containsString("телефону")));
     }
 }
