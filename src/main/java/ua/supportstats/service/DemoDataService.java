@@ -21,7 +21,7 @@ import ua.supportstats.repo.InteractionRepository;
 @Service
 public class DemoDataService {
     /** Версія набору тестових даних: якщо в базі старіша — при старті вони перегенеровуються самі. */
-    public static final String VERSION = "mis-1";
+    public static final String VERSION = "mis-2";
     static final String STATE_KEY = "demo_version";
     /** Категорії, які створювала попередня версія тестових даних (не стосуються МІС). */
     static final List<String> LEGACY_CATEGORIES = List.of("Налаштування", "Оплата", "Навчання", "Інтеграції");
@@ -124,10 +124,13 @@ public class DemoDataService {
     private final DirectionMemberRepository directionMembers;
     private final ZoneId zone;
     private final IntegrationState state;
+    private final ua.supportstats.repo.BugRepository bugs;
 
     public DemoDataService(InteractionRepository repo, CategoryRepository categories, AppUserRepository users,
-                           DirectionMemberRepository directionMembers, IntegrationState state, AppProperties props) {
+                           DirectionMemberRepository directionMembers, IntegrationState state,
+                           ua.supportstats.repo.BugRepository bugs, AppProperties props) {
         this.state = state;
+        this.bugs = bugs;
         this.repo = repo;
         this.categories = categories;
         this.users = users;
@@ -158,11 +161,13 @@ public class DemoDataService {
 
     @Transactional
     public int clear() {
+        bugs.deleteDemo();
         return repo.deleteDemo();
     }
 
     @Transactional
     public int generate(int days) {
+        bugs.deleteDemo();
         repo.deleteDemo();
         Random rnd = new Random(42);
         List<AppUser> managerUsers = users.findAllByOrderByUsername().stream()
@@ -259,8 +264,50 @@ public class DemoDataService {
             }
         }
         repo.saveAll(batch);
+        demoBugs(batch, managerUsers, now);
         state.put(STATE_KEY, VERSION);
         return batch.size();
+    }
+
+    /** Тестові баги для сторінки «Баги та фідбек»: клієнти — із демо-звернень з таким самим питанням. */
+    private void demoBugs(List<Interaction> batch, List<AppUser> managers, ZonedDateTime now) {
+        record Demo(String question, Bug.Status status, int fixedDaysAgo, int notified, String fixNote, String tracker) {
+        }
+        List<Demo> list = List.of(
+                new Demo("Помилка 422 при відправці епізоду в ЕСОЗ", Bug.Status.FIXED, 1, 2,
+                        "у версії МІС 3.14 епізоди знову відправляються в ЕСОЗ без помилки", "https://jira.example.ua/browse/MIS-1423"),
+                new Demo("Помилка у довіднику МКХ-10 / ICPC-2", Bug.Status.FIXED, 9, 99,
+                        "довідник діагнозів оновлено, пошук за кодом працює", "https://jira.example.ua/browse/MIS-1398"),
+                new Demo("Не відкривається електронна медична картка пацієнта", Bug.Status.IN_PROGRESS, 0, 0, "",
+                        "https://jira.example.ua/browse/MIS-1440"),
+                new Demo("Не друкується інформаційна довідка декларації", Bug.Status.OPEN, 0, 0, "", ""));
+        Random r = new Random(11);
+        AppUser author = managers.isEmpty() ? null : managers.get(0);
+        for (Demo d : list) {
+            List<Interaction> from = batch.stream().filter(i -> d.question().equals(i.getQuestion()) && i.getDirection() != Direction.OUT)
+                    .sorted(java.util.Comparator.comparing(Interaction::getCreatedAt).reversed()).limit(7).toList();
+            Bug b = new Bug(author);
+            b.update(d.question(), "Тестовий баг: клієнти зверталися з цією проблемою різними каналами.", d.tracker());
+            b.setDemo(true);
+            b.setStatus(d.status(), d.fixNote());
+            if (d.status() == Bug.Status.FIXED) b.setFixedAt(now.minusDays(d.fixedDaysAgo()).toInstant());
+            if (!from.isEmpty()) b.setCreatedAt(from.get(from.size() - 1).getCreatedAt());
+            int k = 0;
+            for (Interaction it : from) {
+                BugClient c = new BugClient(b, managers.isEmpty() ? null : managers.get(r.nextInt(managers.size())));
+                c.setDetails(it.getCustomerOrg(), it.getCustomerName(), it.getCustomerPosition(), it.getCustomerPhone(),
+                        it.getSource() == Source.OUTLOOK || it.getSource() == Source.TELEGRAM ? it.getChatId() : "",
+                        it.getSource().getLabel(), it.getCreatedAt(), "");
+                c.setInteraction(it);
+                if (k++ < d.notified()) {
+                    c.markNotified(managers.isEmpty() ? null : managers.get(r.nextInt(managers.size())),
+                            pick(r, List.of("Телефон", "Telegram", "Viber", "E-mail")));
+                    c.setNotifiedAt(b.getFixedAt().plusSeconds(3600L * (1 + r.nextInt(20))));
+                }
+                b.getClients().add(c);
+            }
+            bugs.save(b);
+        }
     }
 
     /** Категорії: беремо наявні в системі з такими назвами; якщо своїх категорій мало — створюємо типові. */

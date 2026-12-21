@@ -33,3 +33,21 @@ document.addEventListener('submit', (e) => {
   const msg = e.target.dataset.confirm;
   if (msg && !confirm(msg)) e.preventDefault();
 });
+
+// Копіювання тексту (напр. повідомлення клієнту про виправлення бага)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  const done = () => {
+    const label = b.querySelector('span') || b;
+    const old = label.textContent;
+    label.textContent = 'Скопійовано ✓';
+    setTimeout(() => { label.textContent = old; }, 1600);
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(b.dataset.copy).then(done);
+  else {
+    const t = document.createElement('textarea');
+    t.value = b.dataset.copy; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } finally { t.remove(); }
+  }
+});

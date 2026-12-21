@@ -492,3 +492,26 @@ tr.row-past td { opacity: .6; }
 .cb-client_called .cb-title { color: #15803d; }
 .cb-tried .cb-title { color: #b45309; }
 .cb-none .cb-title { color: #b91c1c; }
+
+/* Баги та фідбек */
+.bug-title { color: inherit; font-weight: 600; }
+.bug-title:hover { color: var(--accent); }
+.bug-bar { display: block; height: 6px; margin-top: 5px; max-width: 160px; }
+.bug-pending td { background: #fffbeb; }
+.bug-notify { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.bug-notify select { max-width: 150px; padding: 5px 8px; font-size: 13px; }
+.bug-desc { white-space: pre-wrap; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.link-btn:hover { color: var(--accent); }
+.bug-link { display: flex; gap: 8px; flex-wrap: wrap; }
+.bug-link select, .bug-link input { flex: 1; min-width: 160px; }
+@media (max-width: 860px) {
+  table.stack-table.bug-table td, table.stack-table.bug-table td.r,
+  table.stack-table.bug-clients td, table.stack-table.bug-clients td.r { position: static; text-align: left; padding: 3px 0; width: 100%; }
+  .bug-actions { padding-top: 8px !important; }
+}
+.bug-linked { padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; }
+.bug-linked a { font-weight: 600; }
+.bug-table .truncate { max-width: 360px; }
+.bug-table .badge, .bug-clients .badge { white-space: nowrap; }
+.bug-clients td { vertical-align: top; }

@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/workoffs/**").hasRole("ADMIN")
                         // Інструкції МІС: додають і редагують усі, видаляє лише керівник відділу
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/instructions/*/delete").hasRole("ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/bugs/*/delete").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/", false).permitAll())
                 .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))

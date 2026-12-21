@@ -15,9 +15,21 @@ public class GlobalModel {
     private final UserService users;
     private final ua.supportstats.service.DirectionService directions;
 
-    public GlobalModel(UserService users, ua.supportstats.service.DirectionService directions) {
+    private final ua.supportstats.repo.BugRepository bugs;
+
+    public GlobalModel(UserService users, ua.supportstats.service.DirectionService directions,
+                       ua.supportstats.repo.BugRepository bugs) {
         this.users = users;
         this.directions = directions;
+        this.bugs = bugs;
+    }
+
+    /** Скільки клієнтам треба повідомити про виправлені баги — лічильник у меню «Баги та фідбек». */
+    @ModelAttribute("bugFeedbackPending")
+    public long bugFeedbackPending() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        if (a == null || !a.isAuthenticated() || "anonymousUser".equals(a.getName())) return 0;
+        return bugs.countPendingFeedback();
     }
 
     /** Напрямки, за які відповідає поточний користувач (показуються в боковому меню). */

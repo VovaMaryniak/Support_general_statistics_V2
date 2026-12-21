@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Баги та фідбек', ~{::section}, ~{})}">
+<body>
+<section th:with="filterQuery=${'view=' + view + '&q=' + #uris.escapeQueryParam(q)}">
+  <div class="page-head">
+    <div><h1>Баги та фідбек клієнтам</h1>
+      <p>Фіксуйте клієнтів, які зверталися з багом, — після виправлення буде видно, кому дати фідбек, і хто його вже отримав.</p></div>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: excel(${'/bugs/export.xlsx?' + filterQuery}, '/bugs/import', 'Колонки: «Баг» (обов’язково), «Заклад», «ПІБ», «Посада», «Телефон», «Контакт», «Канал звернення», «Дата звернення», «Фідбек надано» (Так/Ні). Нові баги створюються за назвою, той самий клієнт двічі не додається.')}"/>
+      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий баг</a>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb">
+    <a class="card kpi" th:href="@{/bugs(view='active')}">
+      <div class="label"><span class="icon" style="background:#eff6ff;color:#2563eb"><th:block th:replace="~{fragments/ui :: icon('bug')}"/></span>Ще не виправлені</div>
+      <div class="value" th:text="${summary.active}">0</div>
+      <div class="foot">багів у роботі</div>
+    </a>
+    <div class="card kpi">
+      <div class="label"><span class="icon" style="background:#f5f3ff;color:#7c3aed"><th:block th:replace="~{fragments/ui :: icon('users')}"/></span>Клієнти чекають</div>
+      <div class="value" th:text="${summary.waitingClients}">0</div>
+      <div class="foot">на виправлення багів</div>
+    </div>
+    <a class="card kpi" th:classappend="${summary.pendingFeedback > 0} ? 'attention'" th:href="@{/bugs(view='feedback')}">
+      <div class="label"><span class="icon" style="background:#fff7ed;color:#ea580c"><th:block th:replace="~{fragments/ui :: icon('message')}"/></span>Потрібно повідомити</div>
+      <div class="value" th:text="${summary.pendingFeedback}">0</div>
+      <div class="foot" th:text="${summary.pendingFeedback > 0} ? 'баг виправлено, клієнт ще не знає' : 'усім повідомлено'"></div>
+    </a>
+    <div class="card kpi">
+      <div class="label"><span class="icon" style="background:#f0fdf4;color:#16a34a"><th:block th:replace="~{fragments/ui :: icon('check')}"/></span>Фідбек надано</div>
+      <div class="value" th:text="${summary.notified30}">0</div>
+      <div class="foot">клієнтам за 30 днів</div>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div class="card">
+      <div class="tabs">
+        <a th:each="t : ${tabs}" class="tab" th:classappend="${view == t[0]} ? 'active'"
+           th:href="@{/bugs(view=${t[0]},q=${q})}">
+          <th:block th:text="${t[1]}"/>
+          <span class="badge" th:classappend="${t[0] == 'feedback' and counts[t[0]] > 0} ? 'warn'" th:text="${counts[t[0]]}"></span>
+        </a>
+      </div>
+      <div class="card-head" style="flex-wrap:wrap;gap:10px">
+        <form method="get" action="/bugs" class="actions ins-filter" style="flex:1">
+          <input type="hidden" name="view" th:value="${view}">
+          <input type="search" name="q" th:value="${q}" placeholder="Пошук: баг, заклад, ПІБ, телефон…" aria-label="Пошук" style="flex:1;min-width:200px">
+          <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
+          <a class="btn btn-ghost" th:if="${!#strings.isEmpty(q)}" th:href="@{/bugs(view=${view})}">Скинути</a>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="stack-table bug-table">
+          <thead class="hide-mobile"><tr><th>Баг</th><th>Статус</th><th class="r">Клієнтів</th><th>Фідбек</th><th>Оновлено</th></tr></thead>
+          <tbody>
+          <tr th:each="b : ${rows}" class="clickable" th:attr="data-href=@{/bugs/{id}(id=${b.id})}">
+            <td><a class="cell-main bug-title" th:href="@{/bugs/{id}(id=${b.id})}" th:text="${b.title}"></a>
+              <div class="cell-sub truncate" th:if="${!#strings.isEmpty(b.description)}" th:text="${b.description}"></div></td>
+            <td><th:block th:replace="~{fragments/ui :: bugStatus(${b})}"/></td>
+            <td class="r num"><span class="chat-lbl">Клієнтів: </span><th:block th:text="${b.clients.size()}"/></td>
+            <td style="min-width:150px">
+              <th:block th:if="${b.clients.isEmpty()}"><span class="muted small">клієнтів ще немає</span></th:block>
+              <th:block th:if="${!b.clients.isEmpty()}">
+                <div class="small" th:classappend="${b.needsFeedback} ? 'warn-text'"
+                     th:text="${'Повідомлено ' + b.notifiedCount + ' з ' + b.clients.size()}"></div>
+                <span class="bar-track bug-bar"><span class="bar-fill"
+                      th:style="|width:${@fmt.pct(b.notifiedCount, b.clients.size())}%;background:${b.notifiedCount == b.clients.size() ? '#16a34a' : '#ea580c'}|"></span></span>
+              </th:block>
+            </td>
+            <td class="nowrap muted small"><span class="chat-lbl">Оновлено: </span><th:block th:text="${@fmt.smart(b.updatedAt)}"/></td>
+          </tr>
+          <tr th:if="${rows.isEmpty()}"><td colspan="5">
+            <div class="empty"><th:block th:replace="~{fragments/ui :: icon('bug')}"/>
+              <strong th:text="${counts[''] == 0 ? 'Багів поки немає' : 'Нічого не знайдено'}"></strong>
+              <th:block th:text="${counts[''] == 0 ? 'Додайте баг у формі праворуч або з картки дзвінка: «Клієнт звертався з багом».' : 'Змініть вкладку або пошук.'}"/></div>
+          </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <form class="card req-form" id="new" method="post" th:action="@{/bugs}">
+      <div class="card-head"><h2>Новий баг</h2></div>
+      <div class="card-body stack">
+        <label class="field"><span>Що не працює *</span>
+          <input type="text" name="title" required maxlength="300" placeholder="Напр.: Помилка 422 при відправці епізоду в ЕСОЗ"
+                 th:value="${draft != null ? draft.title : ''}"></label>
+        <label class="field"><span>Опис</span>
+          <textarea name="description" maxlength="4000" placeholder="Як відтворити, на яких закладах, скріни…"
+                    th:text="${draft != null ? draft.description : ''}"></textarea></label>
+        <label class="field"><span>Посилання на задачу (Jira тощо)</span>
+          <input type="text" name="trackerUrl" maxlength="2000" inputmode="url" placeholder="https://…"
+                 th:value="${draft != null ? draft.trackerUrl : ''}"></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Додати баг</button>
+        <p class="hint" style="margin:0">Клієнтів можна додати вручну на сторінці бага або прямо з картки дзвінка — дані клієнта підставляться самі.</p>
+      </div>
+    </form>
+  </div>
+</section>
+</body>
+</html>

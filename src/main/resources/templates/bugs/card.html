@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Баг', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div style="min-width:0">
+      <a class="btn btn-ghost btn-sm" href="/bugs" style="margin-bottom:8px;padding-left:4px">
+        <th:block th:replace="~{fragments/ui :: icon('back')}"/>Усі баги</a>
+      <h1 th:text="${b.title}"></h1>
+      <p><th:block th:replace="~{fragments/ui :: bugStatus(${b})}"/>
+        <span th:text="${' · додано ' + @fmt.dt(b.createdAt) + (#strings.isEmpty(b.createdByLabel) ? '' : ' · ' + b.createdByLabel)}"></span></p>
+    </div>
+    <div class="actions">
+      <a class="btn" th:if="${!edit}" th:href="@{/bugs/{id}(id=${b.id},edit=true)}"><th:block th:replace="~{fragments/ui :: icon('edit')}"/>Редагувати</a>
+      <form th:if="${isAdmin}" method="post" th:action="@{/bugs/{id}/delete(id=${b.id})}"
+            th:attr="data-confirm=${'Видалити баг «' + b.title + '» разом зі списком клієнтів?'}">
+        <button class="btn btn-ghost btn-danger" type="submit"><th:block th:replace="~{fragments/ui :: icon('trash')}"/>Видалити</button>
+      </form>
+    </div>
+  </div>
+
+  <form class="card mb" th:if="${edit}" method="post" th:action="@{/bugs/{id}(id=${b.id})}">
+    <div class="card-head"><h2>Редагування бага</h2><a class="btn btn-sm btn-ghost" th:href="@{/bugs/{id}(id=${b.id})}">Скасувати</a></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <label class="field full"><span>Що не працює *</span><input type="text" name="title" required maxlength="300" th:value="${b.title}"></label>
+        <label class="field full"><span>Опис</span><textarea name="description" maxlength="4000" th:text="${b.description}"></textarea></label>
+        <label class="field full"><span>Посилання на задачу (Jira тощо)</span><input type="text" name="trackerUrl" maxlength="2000" th:value="${b.trackerUrl}"></label>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Зберегти</button></div>
+    </div>
+  </form>
+
+  <div class="alert warn mb" th:if="${b.needsFeedback}">
+    <th:block th:replace="~{fragments/ui :: icon('message')}"/>
+    <span>Баг виправлено — повідомте клієнтів, які ще не знають: <strong th:text="${b.pendingCount}"></strong>.
+      Скопіюйте готовий текст у рядку клієнта, надішліть його зручним каналом і натисніть «Фідбек надано».</span>
+  </div>
+
+      <div class="card mb" id="clients">
+        <div class="card-head" style="flex-wrap:wrap;gap:10px">
+          <h2 th:text="${'Клієнти, які зверталися (' + b.clients.size() + ')'}"></h2>
+          <span class="muted small" th:if="${!b.clients.isEmpty()}" th:text="${'Повідомлено ' + b.notifiedCount + ' з ' + b.clients.size()}"></span>
+          <form th:if="${b.needsFeedback and b.pendingCount > 1}" method="post" th:action="@{/bugs/{id}/notify-all(id=${b.id})}" class="actions"
+                th:attr="data-confirm=${'Позначити, що фідбек надано всім ' + b.pendingCount + ' клієнтам?'}">
+            <select name="via" aria-label="Як повідомили"><option value="">Як повідомили…</option>
+              <option th:each="ch : ${channels}" th:value="${ch}" th:text="${ch}"></option></select>
+            <button class="btn btn-sm" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Повідомили всім</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table class="stack-table bug-clients">
+            <thead class="hide-mobile"><tr><th>Клієнт</th><th>Контакт</th><th>Звернувся</th><th>Фідбек</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${b.clients}" th:classappend="${b.status.name() == 'FIXED' and !c.notified} ? 'bug-pending'">
+              <td><div class="cell-main" th:text="${#strings.isEmpty(c.customerOrg) ? '—' : c.customerOrg}"></div>
+                <div class="cell-sub" th:text="${c.customerName + (#strings.isEmpty(c.customerPosition) ? '' : (#strings.isEmpty(c.customerName) ? '' : ' · ') + c.customerPosition)}"></div></td>
+              <td><div class="nowrap" th:if="${!#strings.isEmpty(c.phone)}"><a th:href="${'tel:+' + c.phone}" th:text="${@fmt.phone(c.phone)}"></a></div>
+                <div class="cell-sub" th:text="${c.contact}"></div>
+                <span class="muted" th:if="${#strings.isEmpty(c.phone) and #strings.isEmpty(c.contact)}">—</span></td>
+              <td><div class="small" th:text="${#strings.isEmpty(c.channel) ? '—' : c.channel}"></div>
+                <div class="cell-sub nowrap"><th:block th:text="${@fmt.smart(c.reportedAt)}"/>
+                  <a th:if="${c.interaction != null}" th:href="@{/interactions/{id}(id=${c.interaction.id},back=${'/bugs/' + b.id})}"> · звернення</a></div>
+                <div class="cell-sub" th:if="${!#strings.isEmpty(c.note)}" th:text="${c.note}"></div></td>
+              <td style="min-width:190px">
+                <th:block th:if="${c.notified}">
+                  <span class="badge ok"><span class="dot"></span>Фідбек надано</span>
+                  <div class="cell-sub" th:text="${(#strings.isEmpty(c.notifiedVia) ? '' : c.notifiedVia + ' · ') + (#strings.isEmpty(c.notifiedByLabel) ? '' : c.notifiedByLabel + ' · ') + @fmt.smart(c.notifiedAt)}"></div>
+                  <form method="post" th:action="@{/bugs/clients/{id}/notified(id=${c.id})}" style="display:inline">
+                    <input type="hidden" name="done" value="false">
+                    <button class="link-btn small" type="submit">скасувати</button>
+                  </form>
+                </th:block>
+                <form th:if="${!c.notified}" method="post" th:action="@{/bugs/clients/{id}/notified(id=${c.id})}" class="bug-notify">
+                  <select name="via" aria-label="Як повідомили"><option value="">Як повідомили…</option>
+                    <option th:each="ch : ${channels}" th:value="${ch}" th:text="${ch}"></option></select>
+                  <button class="btn btn-sm" th:classappend="${b.status.name() == 'FIXED'} ? 'btn-primary'" type="submit">
+                    <th:block th:replace="~{fragments/ui :: icon('check')}"/>Фідбек надано</button>
+                </form>
+                <div class="cell-sub" th:if="${!c.notified and b.status.name() != 'FIXED'}">повідомити після виправлення</div>
+              </td>
+              <td class="r nowrap bug-actions">
+                <button class="btn btn-sm btn-ghost" type="button" th:attr="data-copy=${messages[c.id]}" title="Скопіювати текст повідомлення для цього клієнта">
+                  <th:block th:replace="~{fragments/ui :: icon('file')}"/><span>Текст</span></button>
+                <form th:if="${isAdmin or c.isAddedBy(currentUser)}" method="post" th:action="@{/bugs/clients/{id}/delete(id=${c.id})}" style="display:inline"
+                      th:attr="data-confirm=${'Прибрати клієнта «' + c.greetingName + '» зі списку?'}">
+                  <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Прибрати"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button>
+                </form>
+              </td>
+            </tr>
+            <tr th:if="${b.clients.isEmpty()}"><td colspan="5"><div class="empty"><th:block th:replace="~{fragments/ui :: icon('users')}"/>
+              <strong>Клієнтів ще немає</strong>Додайте їх нижче або з картки дзвінка: «Клієнт звертався з багом».</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+  <div class="grid grid-2">
+      <form class="card" method="post" th:action="@{/bugs/{id}/clients(id=${b.id})}">
+        <div class="card-head"><h2>Додати клієнта</h2><span class="muted small">хто звертався з цим багом</span></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <label class="field full"><span>Заклад</span><input type="text" name="org" maxlength="300" placeholder="КНП «Центр ПМСД №1»"></label>
+            <label class="field"><span>ПІБ</span><input type="text" name="name" maxlength="200"></label>
+            <label class="field"><span>Посада</span><input type="text" name="position" maxlength="200" placeholder="Сімейний лікар"></label>
+            <label class="field"><span>Телефон</span><input type="text" inputmode="tel" name="phone" maxlength="40" placeholder="+380…"></label>
+            <label class="field"><span>Інший контакт</span><input type="text" name="contact" maxlength="300" placeholder="e-mail, Telegram…"></label>
+            <label class="field"><span>Канал звернення</span>
+              <select name="channel"><option value="">—</option>
+                <option th:each="ch : ${sources}" th:value="${ch}" th:text="${ch}"></option>
+              </select></label>
+            <label class="field"><span>Дата звернення</span><input type="date" name="reportedOn" th:value="${today}"></label>
+            <label class="field full"><span>Примітка</span><input type="text" name="note" maxlength="1000" placeholder="Що саме не працювало у клієнта"></label>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Додати клієнта</button></div>
+        </div>
+      </form>
+    <div style="display:grid;gap:16px;align-content:start;min-width:0">
+      <form class="card" method="post" th:action="@{/bugs/{id}/status(id=${b.id})}">
+        <div class="card-head"><h2>Статус</h2></div>
+        <div class="card-body stack">
+          <label class="field"><span>Статус бага</span>
+            <select name="status">
+              <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${b.status == s}"></option>
+            </select></label>
+          <label class="field"><span>Що виправлено (піде в повідомлення клієнтам)</span>
+            <textarea name="fixNote" maxlength="2000" placeholder="Напр.: у версії 3.14 від 20.12 — епізоди знову відправляються в ЕСОЗ"
+                      th:text="${b.fixNote}"></textarea></label>
+          <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Зберегти статус</button>
+          <dl class="props" style="margin-top:6px">
+            <dt th:if="${b.fixedAt != null}">Виправлено</dt><dd th:if="${b.fixedAt != null}" th:text="${@fmt.dt(b.fixedAt)}"></dd>
+            <dt th:if="${!#strings.isEmpty(b.trackerUrl)}">Задача</dt>
+            <dd th:if="${!#strings.isEmpty(b.trackerUrl)}"><a th:href="${b.trackerUrl}" target="_blank" rel="noopener noreferrer" class="ins-link">
+              <th:block th:replace="~{fragments/ui :: icon('external')}"/><span>відкрити</span></a></dd>
+          </dl>
+          <div th:if="${!#strings.isEmpty(b.description)}">
+            <div class="muted small" style="margin-bottom:6px">Опис</div>
+            <div class="bug-desc" th:text="${b.description}"></div>
+          </div>
+        </div>
+      </form>
+
+      <div class="card">
+        <div class="card-head"><h2>Повідомлення клієнтам</h2></div>
+        <div class="card-body stack">
+          <div class="bug-desc" th:text="${sample}"></div>
+          <button class="btn" type="button" th:attr="data-copy=${sample}"><th:block th:replace="~{fragments/ui :: icon('file')}"/><span>Скопіювати текст</span></button>
+          <p class="hint" style="margin:0">Для кожного клієнта текст із його ім’ям — кнопка «Текст» у рядку. Опис виправлення підставляється з поля «Що виправлено».</p>
+          <div class="src-fetch">
+            <span class="tip-wrap" tabindex="0" data-tip="Кнопка стане активною, коли буде підключено канали розсилки (Telegram, Viber, WhatsApp, пошта): клієнти автоматично отримають повідомлення, а позначка «Фідбек надано» з’явиться сама.">
+              <button class="btn" type="button" disabled aria-disabled="true"><th:block th:replace="~{fragments/ui :: icon('message')}"/>Надіслати всім автоматично</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

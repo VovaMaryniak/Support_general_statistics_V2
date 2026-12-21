@@ -18,6 +18,7 @@
       <a th:if="${isAdmin}" th:href="@{/import}" th:classappend="${#strings.startsWith(path, '/import')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('upload')}"/>Імпорт Excel</a>
       <a th:href="@{/requests}" th:classappend="${#strings.startsWith(path, '/requests')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('message')}"/>Запити до БА</a>
       <a th:href="@{/workoffs}" th:classappend="${#strings.startsWith(path, '/workoffs')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('clock')}"/>Відпрацювання</a>
+      <a th:href="@{/bugs}" th:classappend="${#strings.startsWith(path, '/bugs')} ? 'active'" title="Клієнти, які зверталися з багами, і фідбек після виправлення"><th:block th:replace="~{fragments/ui :: icon('bug')}"/>Баги та фідбек<span class="badge count" th:if="${bugFeedbackPending > 0}" th:text="${bugFeedbackPending}" title="Потрібно повідомити клієнтів про виправлення"></span></a>
       <a th:href="@{/instructions}" th:classappend="${#strings.startsWith(path, '/instructions')} ? 'active'" title="Робота з інструкціями для користувачів МІС"><th:block th:replace="~{fragments/ui :: icon('book')}"/>Інструкції МІС</a>
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Керування</div>

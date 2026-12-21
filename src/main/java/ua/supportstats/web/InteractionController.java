@@ -37,6 +37,12 @@ public class InteractionController {
     private FilterOptions filterOptions;
     private ua.supportstats.service.CallbackService callbacks;
     private SourceStates sourceStates;
+    private ua.supportstats.service.BugService bugs;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setBugs(ua.supportstats.service.BugService b) {
+        this.bugs = b;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     void setSourceStates(SourceStates s) {
@@ -96,6 +102,8 @@ public class InteractionController {
         Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
         if (it.getCategory() != null) it.getCategory().getName();
         model.addAttribute("it", it);
+        model.addAttribute("bugLinks", bugs.ofInteraction(it.getId()));
+        model.addAttribute("bugsForLink", bugs.forLinking());
         model.addAttribute("callback", it.isMissedCall() ? callbacks.of(java.util.List.of(it)).get(it.getId()) : null);
         model.addAttribute("back", safeBack(back));
         var cats = new java.util.ArrayList<>(categories.findByActiveTrueOrderByName());

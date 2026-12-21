@@ -72,6 +72,28 @@
           </div>
         </div>
       </div>
+      <div class="card" id="bugs">
+        <div class="card-head"><h2>Клієнт звертався з багом?</h2></div>
+        <div class="card-body stack">
+          <div th:each="bc : ${bugLinks}" class="bug-linked">
+            <a th:href="@{/bugs/{id}(id=${bc.bug.id})}" th:text="${bc.bug.title}"></a>
+            <div class="cell-sub">
+              <th:block th:replace="~{fragments/ui :: bugStatus(${bc.bug})}"/>
+              <th:block th:text="${bc.notified ? ' · фідбек надано' : ''}"/></div>
+          </div>
+          <form method="post" action="/bugs/link" class="stack">
+            <input type="hidden" name="interactionId" th:value="${it.id}">
+            <input type="hidden" name="back" th:value="${back}">
+            <select name="bugId" aria-label="Баг">
+              <option value="">— оберіть баг —</option>
+              <option th:each="b : ${bugsForLink}" th:value="${b.id}" th:text="${b.title + (b.active ? '' : ' (виправлено)')}"></option>
+            </select>
+            <input type="text" name="newTitle" maxlength="300" placeholder="…або новий баг: що не працює">
+            <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('bug')}"/>Додати клієнта до бага</button>
+            <p class="hint" style="margin:0">Після виправлення бага цього клієнта буде видно у списку на фідбек («Баги та фідбек»).</p>
+          </form>
+        </div>
+      </div>
       <div class="card" th:if="${!history.isEmpty()}">
         <div class="card-head"><h2>Попередні звернення з цього номера</h2></div>
         <div class="card-body" style="padding:10px 0 0">
