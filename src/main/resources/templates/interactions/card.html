@@ -8,7 +8,13 @@
         <th:block th:replace="~{fragments/ui :: icon('back')}"/>Назад до списку</a>
       <h1 th:text="${it.source.name() == 'BINOTEL' or it.source.name() == 'EXCEL'} ? 'Дзвінок' : 'Звернення'">Звернення</h1>
       <p><th:block th:text="${@fmt.dt(it.createdAt)}"/> · <th:block th:replace="~{fragments/ui :: source(${it.source})}"/>
-        <th:block th:replace="~{fragments/ui :: status(${it})}"/></p>
+        <th:block th:replace="~{fragments/ui :: status(${it})}"/>
+        <span class="badge violet" th:if="${manual}">Внесено вручну</span></p>
+    </div>
+    <div class="actions" th:if="${manual and (isAdmin or (currentUser != null and it.managerUser != null and it.managerUser.id == currentUser.id))}">
+      <form method="post" th:action="@{/interactions/{id}/delete-manual(id=${it.id})}" data-confirm="Видалити цю картку, створену вручну?">
+        <button class="btn btn-ghost btn-danger" type="submit"><th:block th:replace="~{fragments/ui :: icon('trash')}"/>Видалити картку</button>
+      </form>
     </div>
     <div class="actions" th:if="${!#strings.isEmpty(it.url)}">
       <a class="btn" th:href="${it.url}" target="_blank" rel="noopener"><th:block th:replace="~{fragments/ui :: icon('external')}"/>Відкрити в джерелі</a>
@@ -84,7 +90,7 @@
               <th:block th:replace="~{fragments/ui :: bugStatus(${bc.bug})}"/>
               <th:block th:text="${bc.notified ? ' · фідбек надано' : ''}"/></div>
           </div>
-          <form method="post" action="/bugs/link" class="stack">
+          <form method="post" th:action="@{/bugs/link}" class="stack">
             <input type="hidden" name="interactionId" th:value="${it.id}">
             <input type="hidden" name="back" th:value="${back}">
             <select name="bugId" aria-label="Баг">

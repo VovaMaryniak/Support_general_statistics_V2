@@ -538,3 +538,12 @@ tr.row-past td { opacity: .6; }
   .wo-tabs .tab svg { display: none; }
   .wo-tabs .tab .badge { display: none; }
 }
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; text-align: center; padding: 9px 8px; font-weight: 550; color: var(--text-2); }
+.seg label + label span { border-left: 1px solid var(--line); }
+.seg input:checked + span { background: var(--accent-soft); color: var(--accent); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+.btn-ok-solid { background: #16a34a; border-color: #16a34a; color: #fff; }
+.btn-ok-solid:hover { background: #15803d; color: #fff; text-decoration: none; }

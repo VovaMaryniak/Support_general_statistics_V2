@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Нова картка звернення', ~{::section}, ~{})}">
+<body>
+<section>
+  <div class="page-head">
+    <div>
+      <a class="btn btn-ghost btn-sm" href="/interactions" style="margin-bottom:8px;padding-left:4px">
+        <th:block th:replace="~{fragments/ui :: icon('back')}"/>Статистика дзвінків Binotel</a>
+      <h1>Нова картка звернення</h1>
+      <p>Для дзвінка, який не потрапив у Binotel: наприклад, клієнт зателефонував на мобільний. Картка рахується в статистиці дзвінків з позначкою «Внесено вручну».</p>
+    </div>
+  </div>
+
+  <form class="grid grid-3-1" method="post" th:action="@{/interactions/new}">
+    <div class="card">
+      <div class="card-head"><h2>Клієнт і питання</h2></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <label class="field"><span>Телефон клієнта</span>
+            <input type="text" name="phone" inputmode="tel" maxlength="40" placeholder="+380…" th:value="${draft != null ? draft.phone : ''}"></label>
+          <label class="field"><span>ПІБ клієнта</span>
+            <input type="text" name="customerName" maxlength="200" th:value="${draft != null ? draft.customerName : ''}"></label>
+          <label class="field full"><span>Заклад</span>
+            <input type="text" name="customerOrg" maxlength="300" list="dl-orgs" autocomplete="off" placeholder="Почніть вводити — підкажемо з довідника закладів"
+                   th:value="${draft != null ? draft.customerOrg : ''}"></label>
+          <datalist id="dl-orgs"><option th:each="o : ${orgOptions}" th:value="${o}"></option></datalist>
+          <label class="field full"><span>Посада / категорія клієнта</span>
+            <input type="text" name="customerPosition" maxlength="200" list="dl-positions" autocomplete="off" th:value="${draft != null ? draft.customerPosition : ''}"></label>
+          <datalist id="dl-positions"><option th:each="o : ${positionOptions}" th:value="${o}"></option></datalist>
+          <label class="field full"><span>Питання клієнта *</span>
+            <textarea name="question" required maxlength="4000" placeholder="Коротко: з чим звернувся клієнт" th:text="${draft != null ? draft.question : ''}"></textarea></label>
+          <label class="field full"><span>Коментар до питання</span>
+            <textarea name="comment" maxlength="4000" style="min-height:70px" placeholder="Що зроблено, домовленості" th:text="${draft != null ? draft.comment : ''}"></textarea></label>
+          <label class="field full"><span>Категорія звернення</span>
+            <select name="categoryId">
+              <option value="">— не вибрано —</option>
+              <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${draft != null and draft.categoryId == '' + c.id}"></option>
+            </select></label>
+        </div>
+        <div class="hint" style="margin-top:10px">Якщо ПІБ, заклад чи посаду не вказано, вони підставляться з попередніх звернень з цього номера.</div>
+      </div>
+    </div>
+
+    <div class="card" style="align-self:start">
+      <div class="card-head"><h2>Дзвінок</h2></div>
+      <div class="card-body stack">
+        <label class="field"><span>Дата і час *</span>
+          <input type="datetime-local" name="createdAt" required th:value="${draft != null and !#strings.isEmpty(draft.createdAt) ? draft.createdAt : now}"></label>
+        <div class="field"><span>Напрям</span>
+          <div class="seg">
+            <label><input type="radio" name="direction" value="IN" th:checked="${draft == null or draft.direction != 'OUT'}"><span>Вхідний</span></label>
+            <label><input type="radio" name="direction" value="OUT" th:checked="${draft != null and draft.direction == 'OUT'}"><span>Вихідний</span></label>
+          </div>
+        </div>
+        <label class="field"><span>Лінія</span>
+          <input type="text" name="line" maxlength="200" list="dl-lines" placeholder="Необов’язково: напр., мобільний" th:value="${draft != null ? draft.line : ''}"></label>
+        <datalist id="dl-lines"><option th:each="l : ${lines}" th:value="${l}"></option></datalist>
+        <label class="field"><span>Тривалість, хв</span>
+          <input type="number" name="durationMin" min="0" max="600" inputmode="numeric" placeholder="Необов’язково" th:value="${draft != null ? draft.durationMin : ''}"></label>
+        <label class="field"><span>Менеджер, який опрацював дзвінок</span>
+          <select name="managerId">
+            <option th:each="m : ${managers}" th:value="${m.id}" th:text="${@fmt.person(m)}"
+                    th:selected="${draft != null and !#strings.isEmpty(draft.managerId) ? draft.managerId == '' + m.id : me != null and me.id == m.id}"></option>
+          </select></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Створити картку</button>
+        <a class="btn btn-ghost" href="/interactions">Скасувати</a>
+      </div>
+    </div>
+  </form>
+</section>
+</body>
+</html>

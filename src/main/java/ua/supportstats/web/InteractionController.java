@@ -108,6 +108,7 @@ public class InteractionController {
         Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
         if (it.getCategory() != null) it.getCategory().getName();
         model.addAttribute("it", it);
+        model.addAttribute("manual", ManualCallController.isManual(it));
         model.addAttribute("orgOptions", directory == null ? java.util.List.of() : directory.names(ua.supportstats.domain.DirectoryItem.Kind.ORG));
         model.addAttribute("positionOptions", directory == null ? java.util.List.of() : directory.names(ua.supportstats.domain.DirectoryItem.Kind.POSITION));
         model.addAttribute("bugLinks", bugs.ofInteraction(it.getId()));
