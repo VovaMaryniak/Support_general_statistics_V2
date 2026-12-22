@@ -155,6 +155,36 @@ class SyncAndStatsTest extends IntegrationTestBase {
     }
 
     @Test
+    void overviewSplitsSourcesByRule() {
+        Instant now = Instant.now();
+        interactions.upsert(Source.BINOTEL, "c1", now, it -> { it.setStatus(CallStatus.ANSWERED); it.setManager("Олеся"); });
+        interactions.upsert(Source.OUTLOOK, "m1", now, it -> it.setManager("Катерина"));
+        interactions.upsert(Source.JIRA, "SD-7", now, it -> it.setManager("Катерина"));
+        interactions.upsert(Source.VIBER, "v1", now, it -> { it.setManager("Олеся"); it.setChatId("bot"); });
+        interactions.upsert(Source.WHATSAPP, "w1", now, it -> it.setChatId("380501112233"));
+        interactions.upsert(Source.WHATSAPP, "w2", now, it -> it.setChatId("380501112244"));
+        interactions.upsert(Source.EXCEL, "x1", now, it -> it.setManager("Олеся"));
+
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Kyiv"));
+        var s = stats.compute(Filters.of(Map.of("from", today.toString(), "to", today.toString()), ZoneId.of("Europe/Kyiv")));
+        assertThat(s.total()).isEqualTo(6); // «Дзвінки (Excel)» не рахуються
+        assertThat(s.bySource()).extracting(StatsService.Row::sub).doesNotContain("EXCEL");
+        // «За менеджером» — лише дзвінки Binotel
+        assertThat(s.byManager()).singleElement().satisfies(r -> { assertThat(r.label()).isEqualTo("Олеся"); assertThat(r.n()).isEqualTo(1); });
+        // Outlook і Jira — за відповідальним
+        assertThat(s.responsible()).singleElement().satisfies(r -> {
+            assertThat(r.label()).isEqualTo("Катерина");
+            assertThat(r.outlook()).isEqualTo(1);
+            assertThat(r.jira()).isEqualTo(1);
+        });
+        // Чати — загально, WhatsApp одним рядком
+        assertThat(s.chatsTotal()).isEqualTo(3);
+        assertThat(s.chats()).filteredOn(c -> c.source().equals("WHATSAPP")).singleElement()
+                .satisfies(c -> { assertThat(c.n()).isEqualTo(2); assertThat(c.chats()).isEqualTo(2); });
+        assertThat(s.byChannelChat()).filteredOn(r -> r.extra().equals("WhatsApp")).hasSize(1);
+    }
+
+    @Test
     void oldSyncLogIsCleanedButLastSuccessKept() {
         String ins = "INSERT INTO sync_log (source, started_at, status, window_end) VALUES (?, now() - (? || ' days')::interval, ?, now() - (? || ' days')::interval)";
         jdbc.update(ins, "JIRA", "20", "SUCCESS", "20");   // остання успішна Jira — лишається

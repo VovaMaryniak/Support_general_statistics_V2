@@ -72,6 +72,17 @@ public class Fmt {
         return Formats.duration(sec);
     }
 
+    /** Кодування значення для параметра адреси. */
+    public String url(String v) {
+        return java.net.URLEncoder.encode(v == null ? "" : v, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Відмінювання: plural(1, "чат", "чати", "чатів"). */
+    public String plural(long n, String one, String few, String many) {
+        long m = Math.abs(n) % 100, d = m % 10;
+        return m >= 11 && m <= 14 ? many : d == 1 ? one : d >= 2 && d <= 4 ? few : many;
+    }
+
     public String num(Number n) {
         return n == null ? "0" : NumberFormat.getIntegerInstance(Locale.forLanguageTag("uk")).format(n);
     }

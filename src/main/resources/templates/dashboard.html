@@ -51,6 +51,84 @@
     </a>
   </div>
 
+  <div class="ov-section-head">
+    <h2>Хто що опрацював</h2>
+    <span class="muted small">кожне джерело рахується за своїм правилом — підказки в картках</span>
+  </div>
+  <div class="grid grid-3 mb ov-split">
+    <!-- Дзвінки: за менеджером, дані сторінки «Статистика дзвінків Binotel» -->
+    <div class="card ov-card">
+      <div class="card-head">
+        <h2><span class="ov-ic green"><th:block th:replace="~{fragments/ui :: icon('phone')}"/></span>Дзвінки — за менеджером</h2>
+        <span class="ov-total" th:text="${@fmt.num(s.callsTotal())}">0</span>
+      </div>
+      <div class="card-body">
+        <div class="ov-hint"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+          <span>Тут інформація зі сторінки <a th:href="${'/interactions?from=' + f.from + '&to=' + f.to}">«Статистика дзвінків Binotel»</a>
+            — суто по дзвінках (прийняті вхідні). Пропущені не враховуються.</span></div>
+        <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Дзвінків за період немає</strong></div>
+        <div class="bars">
+          <a class="bar-row" th:each="r : ${s.byManager}" th:href="@{/interactions(from=${f.from},to=${f.to},manager=${r.sub})}" style="color:inherit"
+             th:title="${'Відкрити дзвінки: ' + (#strings.isEmpty(r.label) ? 'Не вказано' : r.label)}">
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label)} ? 'Не вказано' : ${r.label}"></span>
+            <span class="bar-value"><th:block th:text="${@fmt.num(r.n)}"/> <span class="muted small" th:text="${@fmt.pct(r.n, s.callsTotal()) + '%'}"></span></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:#16a34a|"></span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Outlook і Jira: за відповідальним із «Напрямків звернень» -->
+    <div class="card ov-card">
+      <div class="card-head">
+        <h2><span class="ov-ic blue"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/></span>Outlook і Jira — відповідальні</h2>
+        <span class="ov-total" th:text="${@fmt.num(s.responsibleTotal())}">0</span>
+      </div>
+      <div class="card-body">
+        <div class="ov-hint"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+          <span>Листи Outlook і заявки Jira Service Desk рахуються за відповідальним менеджером, якого керівник відділу
+            зазначив на сторінці <a th:if="${isAdmin}" th:href="@{/directions}">«Напрямки звернень»</a><th:block th:unless="${isAdmin}">«Напрямки звернень»</th:block>.</span></div>
+        <div class="ov-legend">
+          <span><i style="background:#0891b2"></i>Outlook <b th:text="${@fmt.num(s.responsibleOutlook())}"></b></span>
+          <span><i style="background:#2563eb"></i>Jira SD <b th:text="${@fmt.num(s.responsibleJira())}"></b></span>
+        </div>
+        <div th:if="${s.responsible.isEmpty()}" class="empty"><strong>Листів і заявок за період немає</strong></div>
+        <div class="bars">
+          <div class="bar-row" th:each="r : ${s.responsible}">
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label)} ? 'Відповідального не призначено' : ${r.label}"></span>
+            <span class="bar-value" th:text="${@fmt.num(r.total())}"></span>
+            <span class="bar-track"><span class="ov-stack" th:style="|width:${@fmt.pct(r.total(), s.maxResponsible())}%|">
+              <span th:if="${r.outlook > 0}" th:style="|flex:${r.outlook};background:#0891b2|" th:title="${'Outlook: ' + r.outlook}"></span>
+              <span th:if="${r.jira > 0}" th:style="|flex:${r.jira};background:#2563eb|" th:title="${'Jira SD: ' + r.jira}"></span>
+            </span></span>
+            <span class="cell-sub ov-sub" th:text="${'Outlook ' + r.outlook + ' · Jira ' + r.jira}"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Чати: загально по команді -->
+    <div class="card ov-card">
+      <div class="card-head">
+        <h2><span class="ov-ic violet"><th:block th:replace="~{fragments/ui :: icon('chats')}"/></span>Чати — загально</h2>
+        <span class="ov-total" th:text="${@fmt.num(s.chatsTotal())}">0</span>
+      </div>
+      <div class="card-body">
+        <div class="ov-hint"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+          <span>Viber, Telegram і WhatsApp рахуються загально для всієї техпідтримки, без прив’язки до конкретного менеджера.
+            Деталі — на сторінці <a th:href="${'/chats?from=' + f.from + '&to=' + f.to}">«Статистика по чатах»</a>.</span></div>
+        <div class="bars">
+          <a class="bar-row" th:each="r : ${s.chats}" th:href="${'/?' + f.queryWith('source', r.source)}" style="color:inherit">
+            <span class="bar-label"><span class="ov-dot" th:style="|background:${r.color}|"></span><th:block th:text="${r.label}"/></span>
+            <span class="bar-value"><th:block th:text="${@fmt.num(r.n)}"/> <span class="muted small" th:text="${@fmt.pct(r.n, s.chatsTotal()) + '%'}"></span></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxChat())}%;background:${r.color}|"></span></span>
+            <span class="cell-sub ov-sub" th:text="${r.chats == 0 ? 'звернень немає' : 'повідомлень з ' + r.chats + ' ' + @fmt.plural(r.chats, 'чату', 'чатів', 'чатів')}"></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="card mb">
     <div class="card-head"><h2>Динаміка по днях</h2><span class="muted small">стовпці — звернення за джерелами, лінія — пропущені дзвінки</span></div>
     <div class="card-body"><div class="chart-box"><canvas id="daily"></canvas></div></div>
@@ -58,11 +136,11 @@
 
   <div class="grid grid-2 mb">
     <div class="card">
-      <div class="card-head"><h2>За джерелом</h2></div>
+      <div class="card-head"><h2>За джерелом</h2><span class="muted small">натисніть, щоб відфільтрувати</span></div>
       <div class="card-body">
         <div th:if="${s.bySource.isEmpty()}" class="empty"><strong>Немає даних за період</strong></div>
-        <div th:unless="${s.bySource.isEmpty()}" style="display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center">
-          <div class="chart-box sm" style="height:200px"><canvas id="bySource"></canvas></div>
+        <div th:unless="${s.bySource.isEmpty()}" class="ov-donut">
+          <div class="chart-box sm" style="height:190px"><canvas id="bySource"></canvas></div>
           <div class="legend">
             <a class="legend-item" th:each="r : ${s.bySource}" th:href="${'/?' + f.queryWith('source', r.sub)}" style="color:inherit">
               <span class="sw" th:style="|background:${r.color}|"></span><span th:text="${r.label}"></span>
@@ -87,78 +165,51 @@
     </div>
   </div>
 
-  <div class="grid grid-3-1 mb">
+  <div class="grid grid-2 mb">
     <div class="card">
-      <div class="card-head"><h2>За каналом і чатом</h2></div>
-      <div class="card-body" style="padding:12px 0 0">
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Джерело</th><th>Канал</th><th>Чат / черга / лінія</th><th class="r">Звернень</th><th class="r">Частка</th></tr></thead>
-            <tbody>
-            <tr th:each="r : ${s.byChannelChat}">
-              <td><span class="badge" th:style="|background:${r.color}14;color:${r.color}|"><span class="dot"></span><th:block th:text="${r.extra}"/></span></td>
-              <td th:text="${#strings.isEmpty(r.label)} ? '—' : ${r.label}"></td>
-              <td th:text="${#strings.isEmpty(r.sub)} ? '—' : ${r.sub}"></td>
-              <td class="r num" th:text="${@fmt.num(r.n)}"></td>
-              <td class="r num muted" th:text="${@fmt.pct(r.n, s.total) + '%'}"></td>
-            </tr>
-            <tr th:if="${s.byChannelChat.isEmpty()}"><td colspan="5"><div class="empty"><strong>Немає даних за період</strong></div></td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="card-head"><h2>За каналом і чатом</h2><span class="muted small" th:if="${!s.byChannelChat.isEmpty()}" th:text="${s.byChannelChat.size() + ' ' + @fmt.plural(s.byChannelChat.size(), 'рядок', 'рядки', 'рядків')}"></span></div>
+      <div class="card-body" style="padding:10px 0 6px">
+        <div th:if="${s.byChannelChat.isEmpty()}" class="empty"><strong>Немає даних за період</strong></div>
+        <table class="ov-compact" th:unless="${s.byChannelChat.isEmpty()}">
+          <thead><tr><th>Канал · чат / черга / лінія</th><th class="r">Звернень</th><th class="r">Частка</th></tr></thead>
+          <tbody>
+          <th:block th:each="r : ${s.channelTop()}"><tr th:replace="~{::chanRow(${r})}"></tr></th:block>
+          </tbody>
+          <tbody th:if="${!s.channelRest().isEmpty()}" class="ov-rest" hidden>
+          <th:block th:each="r : ${s.channelRest()}"><tr th:replace="~{::chanRow(${r})}"></tr></th:block>
+          </tbody>
+        </table>
+        <button type="button" class="link-btn small ov-more" th:if="${!s.channelRest().isEmpty()}" data-toggle-rest
+                th:attr="data-more=${'Показати всі (' + s.byChannelChat.size() + ')'}" th:text="${'Показати всі (' + s.byChannelChat.size() + ')'}"></button>
       </div>
     </div>
-    <div class="card">
-      <div class="card-head"><h2>За менеджером</h2></div>
-      <div class="card-body">
-        <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Немає даних</strong></div>
-        <div class="bars">
-          <a class="bar-row" th:each="r : ${s.byManager}" th:href="${'/?' + f.queryWith('manager', r.sub)}" style="color:inherit">
-            <span class="bar-label" th:text="${#strings.isEmpty(r.label)} ? 'Не вказано' : ${r.label}"></span>
-            <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
-            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:#16a34a|"></span></span>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="grid grid-3-1 mb">
     <div class="card">
       <div class="card-head">
         <h2>Дзвінки без заповненої картки</h2>
         <a class="btn btn-sm" th:if="${s.withoutCard > 0}" th:href="${'/interactions?' + f.withView('nocard').query()}">Усі (<th:block th:text="${s.withoutCard}"/>)</a>
       </div>
-      <div class="card-body" style="padding:12px 0 0">
+      <div class="card-body" style="padding:10px 0 6px">
         <div th:if="${noCard.isEmpty()}" class="empty"><th:block th:replace="~{fragments/ui :: icon('check')}"/><strong>Усі картки заповнені</strong>Нових дзвінків, що потребують опису, немає.</div>
-        <div class="table-wrap" th:unless="${noCard.isEmpty()}">
-          <table>
-            <thead><tr><th>Час</th><th>Клієнт</th><th>Менеджер</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="it : ${noCard}" class="clickable" th:attr="data-href=@{/interactions/{id}(id=${it.id},back='/')}">
-              <td class="nowrap" th:text="${@fmt.smart(it.createdAt)}"></td>
-              <td>
-                <div class="cell-main" th:text="${#strings.isEmpty(it.customerName)} ? ${@fmt.phone(it.customerPhone)} : ${it.customerName}"></div>
-                <div class="cell-sub"><th:block th:text="${it.customerOrg}"/><th:block th:if="${!#strings.isEmpty(it.customerName)}" th:text="${' · ' + @fmt.phone(it.customerPhone)}"/></div>
-              </td>
-              <td th:text="${it.manager}"></td>
-              <td class="r"><a class="btn btn-sm btn-primary" th:href="@{/interactions/{id}(id=${it.id},back='/')}">Заповнити</a></td>
-            </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head"><h2>По місяцях</h2></div>
-      <div class="card-body" style="padding:12px 0 0">
-        <table>
+        <table class="ov-compact" th:unless="${noCard.isEmpty()}">
           <tbody>
-          <tr th:each="r : ${s.monthly}"><td th:text="${r.label}"></td><td class="r num" th:text="${@fmt.num(r.n)}"></td></tr>
-          <tr th:if="${s.monthly.isEmpty()}"><td><div class="empty"><strong>Немає даних</strong></div></td></tr>
+          <tr th:each="it : ${noCard}" class="clickable" th:attr="data-href=@{/interactions/{id}(id=${it.id},back='/')}">
+            <td class="nowrap muted" th:text="${@fmt.smart(it.createdAt)}"></td>
+            <td>
+              <div class="cell-main" th:text="${#strings.isEmpty(it.customerName)} ? ${@fmt.phone(it.customerPhone)} : ${it.customerName}"></div>
+              <div class="cell-sub" th:text="${#strings.isEmpty(it.customerOrg) ? it.manager : it.customerOrg + ' · ' + it.manager}"></div>
+            </td>
+            <td class="r"><a class="btn btn-sm btn-primary" th:href="@{/interactions/{id}(id=${it.id},back='/')}">Заповнити</a></td>
+          </tr>
           </tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <div class="card mb" th:if="${s.monthly.size() > 1}">
+    <div class="card-head"><h2>По місяцях</h2></div>
+    <div class="card-body ov-months">
+      <div th:each="r : ${s.monthly}"><span class="muted small" th:text="${r.label}"></span><b th:text="${@fmt.num(r.n)}"></b></div>
     </div>
   </div>
 
@@ -172,6 +223,12 @@
   </div>
 </section>
 
+<table th:remove="all"><tr th:fragment="chanRow(r)">
+  <td><span class="ov-dot" th:style="|background:${r.color}|" th:title="${r.extra}"></span><b th:text="${#strings.isEmpty(r.label)} ? ${r.extra} : ${r.label}"></b>
+    <span class="muted" th:if="${!#strings.isEmpty(r.sub)}" th:text="${' · ' + r.sub}"></span></td>
+  <td class="r num" th:text="${@fmt.num(r.n)}"></td>
+  <td class="r num muted" th:text="${@fmt.pct(r.n, s.total) + '%'}"></td>
+</tr></table>
 <script th:src="@{/js/chart.umd.min.js}"></script>
 <script id="chart-data" type="application/json" th:utext="${chartJson}"></script>
 <script>
@@ -197,6 +254,11 @@
         scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } },
       },
     });
+    document.querySelectorAll('[data-toggle-rest]').forEach((b) => b.addEventListener('click', () => {
+      const rest = b.parentElement.querySelector('.ov-rest');
+      rest.hidden = !rest.hidden;
+      b.textContent = rest.hidden ? b.dataset.more : 'Згорнути';
+    }));
     const src = document.getElementById('bySource');
     if (src) new Chart(src, {
       type: 'doughnut',

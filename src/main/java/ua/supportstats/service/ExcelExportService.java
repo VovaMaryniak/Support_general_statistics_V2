@@ -59,8 +59,14 @@ public class ExcelExportService {
             r = row(sum, r, bold, "Джерело", "Канал", "Чат / черга", "Звернень");
             for (var x : s.byChannelChat()) r = row(sum, r, null, x.extra(), x.label(), x.sub(), x.n());
             r++;
-            r = row(sum, r, bold, "Менеджер", "Звернень");
+            r = row(sum, r, bold, "Дзвінки Binotel — менеджер", "Дзвінків");
             for (var x : s.byManager()) r = row(sum, r, null, x.label().isBlank() ? "—" : x.label(), x.n());
+            r++;
+            r = row(sum, r, bold, "Outlook і Jira — відповідальний", "Outlook", "Jira SD", "Разом");
+            for (var x : s.responsible()) r = row(sum, r, null, x.label().isBlank() ? "Не призначено" : x.label(), x.outlook(), x.jira(), x.total());
+            r++;
+            r = row(sum, r, bold, "Чати — загально", "Звернень", "Чатів");
+            for (var x : s.chats()) r = row(sum, r, null, x.label(), x.n(), x.chats());
             r++;
             r = row(sum, r, bold, "Категорія", "Звернень");
             for (var x : s.byCategory()) r = row(sum, r, null, x.label().isBlank() ? "Без категорії" : x.label(), x.n());

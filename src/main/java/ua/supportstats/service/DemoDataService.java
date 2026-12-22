@@ -21,7 +21,7 @@ import ua.supportstats.repo.InteractionRepository;
 @Service
 public class DemoDataService {
     /** Версія набору тестових даних: якщо в базі старіша — при старті вони перегенеровуються самі. */
-    public static final String VERSION = "mis-3";
+    public static final String VERSION = "mis-4";
     static final String STATE_KEY = "demo_version";
     /** Категорії, які створювала попередня версія тестових даних (не стосуються МІС). */
     static final List<String> LEGACY_CATEGORIES = List.of("Налаштування", "Оплата", "Навчання", "Інтеграції");
@@ -203,8 +203,7 @@ public class DemoDataService {
                 if (ts.isAfter(now)) continue;
                 int roll = rnd.nextInt(100);
                 Source src = roll < 42 ? Source.BINOTEL : roll < 56 ? Source.JIRA : roll < 70 ? Source.TELEGRAM
-                        : roll < 80 ? Source.VIBER : roll < 88 ? Source.WHATSAPP : roll < 97 ? Source.OUTLOOK : Source.EXCEL;
-                if (src == Source.EXCEL && d < 14) src = Source.BINOTEL; // імпорт з Excel — старіша історія
+                        : roll < 80 ? Source.VIBER : roll < 88 ? Source.WHATSAPP : Source.OUTLOOK;
                 Client cl = pick(rnd, clients);
                 Case cs = pick(rnd, CASES);
                 Interaction it = new Interaction(src, "demo-" + n, ts.toInstant());

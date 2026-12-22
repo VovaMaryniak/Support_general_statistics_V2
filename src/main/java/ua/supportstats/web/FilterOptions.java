@@ -25,7 +25,7 @@ public class FilterOptions {
     }
 
     public void add(Model model) {
-        model.addAttribute("sources", Source.values());
+        model.addAttribute("sources", java.util.Arrays.stream(Source.values()).filter(s -> s != Source.EXCEL).toList());
         model.addAttribute("channels", interactions.distinctChannels());
         model.addAttribute("managers", names.filterOptions(people));
         model.addAttribute("categories", categories.findAllByOrderByActiveDescNameAsc());
