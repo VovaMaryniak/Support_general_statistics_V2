@@ -547,3 +547,19 @@ tr.row-past td { opacity: .6; }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
 .btn-ok-solid { background: #16a34a; border-color: #16a34a; color: #fff; }
 .btn-ok-solid:hover { background: #15803d; color: #fff; text-decoration: none; }
+.bug-fb-cell { min-width: 300px; }
+.bug-notify { display: grid; gap: 6px; }
+.bug-notify-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.bug-note { padding: 5px 8px; font-size: 12.5px; }
+.bug-btn-noanswer { color: var(--danger); }
+.bug-btn-noanswer svg, .bug-btn-waiting svg { width: 14px; height: 14px; }
+.bug-btn-waiting { color: var(--accent); }
+.bug-state { margin-bottom: 8px; }
+.bug-state-note { font-style: italic; }
+@media (max-width: 860px) { .bug-fb-cell { min-width: 0; } }
+.bug-fb-cell { min-width: 350px; }
+.bug-notify-row { flex-wrap: nowrap; }
+.bug-notify-row .btn { white-space: nowrap; padding: 5px 9px; font-size: 12.5px; }
+.bug-notify-row select { flex: 1; min-width: 0; }
+.bug-note { max-width: 100%; }
+@media (max-width: 860px) { .bug-fb-cell { min-width: 0; } .bug-notify-row { flex-wrap: wrap; } }

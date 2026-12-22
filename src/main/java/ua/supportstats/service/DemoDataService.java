@@ -21,7 +21,7 @@ import ua.supportstats.repo.InteractionRepository;
 @Service
 public class DemoDataService {
     /** Версія набору тестових даних: якщо в базі старіша — при старті вони перегенеровуються самі. */
-    public static final String VERSION = "mis-2";
+    public static final String VERSION = "mis-3";
     static final String STATE_KEY = "demo_version";
     /** Категорії, які створювала попередня версія тестових даних (не стосуються МІС). */
     static final List<String> LEGACY_CATEGORIES = List.of("Налаштування", "Оплата", "Навчання", "Інтеграції");
@@ -313,6 +313,15 @@ public class DemoDataService {
                     c.markNotified(managers.isEmpty() ? null : managers.get(r.nextInt(managers.size())),
                             pick(r, List.of("Телефон", "Telegram", "Viber", "E-mail")));
                     c.setNotifiedAt(b.getFixedAt().plusSeconds(3600L * (1 + r.nextInt(20))));
+                } else if (d.status() == Bug.Status.FIXED && k == d.notified() + 1) { // не додзвонились двічі
+                    AppUser m = managers.isEmpty() ? null : managers.get(r.nextInt(managers.size()));
+                    c.markNoAnswer(m, "Телефон", "");
+                    c.markNoAnswer(m, "Телефон", "Не бере слухавку, передзвонити після 14:00");
+                    c.setLastAttemptAt(b.getFixedAt().plusSeconds(3600L * 3));
+                } else if (d.status() == Bug.Status.FIXED && k == d.notified() + 2) { // написали, чекаємо відповіді
+                    c.markWaiting(managers.isEmpty() ? null : managers.get(r.nextInt(managers.size())), "Viber",
+                            "Надіслали повідомлення, чекаємо підтвердження");
+                    c.setLastAttemptAt(b.getFixedAt().plusSeconds(3600L * 5));
                 }
                 b.getClients().add(c);
             }

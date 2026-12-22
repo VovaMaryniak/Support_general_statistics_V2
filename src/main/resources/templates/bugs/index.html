@@ -25,7 +25,10 @@
     <a class="card kpi" th:classappend="${summary.pendingFeedback > 0} ? 'attention'" th:href="@{/bugs(view='feedback')}">
       <div class="label"><span class="icon" style="background:#fff7ed;color:#ea580c"><th:block th:replace="~{fragments/ui :: icon('message')}"/></span>Потрібно повідомити</div>
       <div class="value" th:text="${summary.pendingFeedback}">0</div>
-      <div class="foot" th:text="${summary.pendingFeedback > 0} ? 'баг виправлено, клієнт ще не знає' : 'усім повідомлено'"></div>
+      <div class="foot" th:text="${summary.pendingFeedback == 0 ? 'усім повідомлено'
+           : (summary.noAnswer + summary.awaiting > 0
+              ? 'не додзвонились: ' + summary.noAnswer + ' · очікуємо фідбек: ' + summary.awaiting
+              : 'баг виправлено, клієнт ще не знає')}"></div>
     </a>
     <div class="card kpi">
       <div class="label"><span class="icon" style="background:#f0fdf4;color:#16a34a"><th:block th:replace="~{fragments/ui :: icon('check')}"/></span>Фідбек надано</div>
@@ -65,6 +68,8 @@
               <th:block th:if="${!b.clients.isEmpty()}">
                 <div class="small" th:classappend="${b.needsFeedback} ? 'warn-text'"
                      th:text="${'Повідомлено ' + b.notifiedCount + ' з ' + b.clients.size()}"></div>
+                <div class="cell-sub" th:if="${b.noAnswerCount + b.waitingCount > 0}"
+                     th:text="${(b.noAnswerCount > 0 ? 'не додзвонились: ' + b.noAnswerCount : '') + (b.noAnswerCount > 0 and b.waitingCount > 0 ? ' · ' : '') + (b.waitingCount > 0 ? 'очікуємо: ' + b.waitingCount : '')}"></div>
                 <span class="bar-track bug-bar"><span class="bar-fill"
                       th:style="|width:${@fmt.pct(b.notifiedCount, b.clients.size())}%;background:${b.notifiedCount == b.clients.size() ? '#16a34a' : '#ea580c'}|"></span></span>
               </th:block>

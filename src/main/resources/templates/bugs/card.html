@@ -40,7 +40,9 @@
       <div class="card mb" id="clients">
         <div class="card-head" style="flex-wrap:wrap;gap:10px">
           <h2 th:text="${'Клієнти, які зверталися (' + b.clients.size() + ')'}"></h2>
-          <span class="muted small" th:if="${!b.clients.isEmpty()}" th:text="${'Повідомлено ' + b.notifiedCount + ' з ' + b.clients.size()}"></span>
+          <span class="muted small" th:if="${!b.clients.isEmpty()}" th:text="${'Повідомлено ' + b.notifiedCount + ' з ' + b.clients.size()
+                + (b.noAnswerCount > 0 ? ' · не додзвонились: ' + b.noAnswerCount : '')
+                + (b.waitingCount > 0 ? ' · очікуємо фідбек: ' + b.waitingCount : '')}"></span>
           <form th:if="${b.needsFeedback and b.pendingCount > 1}" method="post" th:action="@{/bugs/{id}/notify-all(id=${b.id})}" class="actions"
                 th:attr="data-confirm=${'Позначити, що фідбек надано всім ' + b.pendingCount + ' клієнтам?'}">
             <select name="via" aria-label="Як повідомили"><option value="">Як повідомили…</option>
@@ -50,7 +52,7 @@
         </div>
         <div class="table-wrap">
           <table class="stack-table bug-clients">
-            <thead class="hide-mobile"><tr><th>Клієнт</th><th>Контакт</th><th>Звернувся</th><th>Фідбек</th><th></th></tr></thead>
+            <thead class="hide-mobile"><tr><th>Клієнт</th><th>Контакт</th><th>Звернувся</th><th>Фідбек клієнту</th><th></th></tr></thead>
             <tbody>
             <tr th:each="c : ${b.clients}" th:classappend="${b.status.name() == 'FIXED' and !c.notified} ? 'bug-pending'">
               <td><div class="cell-main" th:text="${#strings.isEmpty(c.customerOrg) ? '—' : c.customerOrg}"></div>
@@ -62,7 +64,7 @@
                 <div class="cell-sub nowrap"><th:block th:text="${@fmt.smart(c.reportedAt)}"/>
                   <a th:if="${c.interaction != null}" th:href="@{/interactions/{id}(id=${c.interaction.id},back=${'/bugs/' + b.id})}"> · звернення</a></div>
                 <div class="cell-sub" th:if="${!#strings.isEmpty(c.note)}" th:text="${c.note}"></div></td>
-              <td style="min-width:190px">
+              <td class="bug-fb-cell">
                 <th:block th:if="${c.notified}">
                   <span class="badge ok"><span class="dot"></span>Фідбек надано</span>
                   <div class="cell-sub" th:text="${(#strings.isEmpty(c.notifiedVia) ? '' : c.notifiedVia + ' · ') + (#strings.isEmpty(c.notifiedByLabel) ? '' : c.notifiedByLabel + ' · ') + @fmt.smart(c.notifiedAt)}"></div>
@@ -71,12 +73,33 @@
                     <button class="link-btn small" type="submit">скасувати</button>
                   </form>
                 </th:block>
-                <form th:if="${!c.notified}" method="post" th:action="@{/bugs/clients/{id}/notified(id=${c.id})}" class="bug-notify">
-                  <select name="via" aria-label="Як повідомили"><option value="">Як повідомили…</option>
-                    <option th:each="ch : ${channels}" th:value="${ch}" th:text="${ch}"></option></select>
-                  <button class="btn btn-sm" th:classappend="${b.status.name() == 'FIXED'} ? 'btn-primary'" type="submit">
-                    <th:block th:replace="~{fragments/ui :: icon('check')}"/>Фідбек надано</button>
-                </form>
+                <th:block th:if="${!c.notified}">
+                  <div class="bug-state" th:if="${c.feedbackState.name() == 'NO_ANSWER' or c.feedbackState.name() == 'WAITING'}">
+                    <span class="badge" th:classappend="${c.feedbackState.css}"><span class="dot"></span>
+                      <th:block th:text="${c.feedbackState.label + (c.feedbackState.name() == 'NO_ANSWER' ? ' · ' + c.attemptsText : '')}"/></span>
+                    <div class="cell-sub" th:text="${(#strings.isEmpty(c.notifiedVia) ? '' : c.notifiedVia + ' · ') + (#strings.isEmpty(c.lastAttemptByLabel) ? '' : c.lastAttemptByLabel + ' · ') + @fmt.smart(c.lastAttemptAt)}"></div>
+                    <div class="cell-sub bug-state-note" th:if="${!#strings.isEmpty(c.stateNote)}" th:text="${'«' + c.stateNote + '»'}"></div>
+                  </div>
+                  <form method="post" th:action="@{/bugs/clients/{id}/notified(id=${c.id})}" class="bug-notify">
+                    <div class="bug-notify-row">
+                      <select name="via" aria-label="Яким каналом"><option value="">Яким каналом…</option>
+                        <option th:each="ch : ${channels}" th:value="${ch}" th:text="${ch}" th:selected="${ch == c.notifiedVia}"></option></select>
+                      <button class="btn btn-sm" th:classappend="${b.status.name() == 'FIXED'} ? 'btn-primary'" type="submit" name="state" value="DONE">
+                        <th:block th:replace="~{fragments/ui :: icon('check')}"/>Фідбек надано</button>
+                    </div>
+                    <input type="text" name="note" maxlength="500" class="bug-note" placeholder="Коментар, напр.: передзвонити після 14:00">
+                    <div class="bug-notify-row">
+                      <button class="btn btn-sm bug-btn-noanswer" type="submit" name="state" value="NO_ANSWER" title="Телефонували, але клієнт не відповів — додасться спроба">
+                        <th:block th:replace="~{fragments/ui :: icon('phone-missed')}"/>Не додзвонились</button>
+                      <button class="btn btn-sm bug-btn-waiting" type="submit" name="state" value="WAITING" title="Повідомили клієнта (напр., написали) і чекаємо його відповіді">
+                        <th:block th:replace="~{fragments/ui :: icon('clock')}"/>Очікуємо фідбек</button>
+                    </div>
+                  </form>
+                  <form th:if="${c.feedbackState.name() != 'NONE'}" method="post" th:action="@{/bugs/clients/{id}/notified(id=${c.id})}" style="display:inline">
+                    <input type="hidden" name="state" value="NONE">
+                    <button class="link-btn small" type="submit">скинути стан</button>
+                  </form>
+                </th:block>
                 <div class="cell-sub" th:if="${!c.notified and b.status.name() != 'FIXED'}">повідомити після виправлення</div>
               </td>
               <td class="r nowrap bug-actions">

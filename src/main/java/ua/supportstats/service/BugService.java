@@ -40,7 +40,7 @@ public class BugService {
     }
 
     /** Підсумки для карток угорі сторінки. */
-    public record Summary(long active, long waitingClients, long pendingFeedback, long notified30) {
+    public record Summary(long active, long waitingClients, long pendingFeedback, long notified30, long noAnswer, long awaiting) {
     }
 
     private final BugRepository repo;
@@ -94,7 +94,10 @@ public class BugService {
         long pending = all.stream().filter(b -> b.getStatus() == Bug.Status.FIXED).mapToLong(Bug::getPendingCount).sum();
         long notified = all.stream().flatMap(b -> b.getClients().stream())
                 .filter(c -> c.isNotified() && c.getNotifiedAt() != null && c.getNotifiedAt().isAfter(monthAgo)).count();
-        return new Summary(active, waiting, pending, notified);
+        var fixed = all.stream().filter(b -> b.getStatus() == Bug.Status.FIXED).flatMap(b -> b.getClients().stream()).toList();
+        long noAnswer = fixed.stream().filter(c -> c.getFeedbackState() == BugClient.FeedbackState.NO_ANSWER).count();
+        long awaiting = fixed.stream().filter(c -> c.getFeedbackState() == BugClient.FeedbackState.WAITING).count();
+        return new Summary(active, waiting, pending, notified, noAnswer, awaiting);
     }
 
     public long pendingFeedback() {
@@ -203,9 +206,22 @@ public class BugService {
 
     @Transactional
     public BugClient notified(long clientId, boolean done, String via, AppUser by) {
+        return feedback(clientId, done ? BugClient.FeedbackState.DONE : BugClient.FeedbackState.NONE, via, "", by);
+    }
+
+    /** Змінити стан фідбеку клієнта: надано, не додзвонились (+1 спроба), очікуємо фідбек або скинути. */
+    @Transactional
+    public BugClient feedback(long clientId, BugClient.FeedbackState state, String via, String note, AppUser by) {
         BugClient c = client(clientId);
-        if (done) c.markNotified(by, CHANNELS.contains(via) ? via : "");
-        else c.unmarkNotified();
+        String v = CHANNELS.contains(via) ? via : "";
+        String n = note == null ? "" : note.strip().replaceAll("\\s+", " ");
+        if (n.length() > 500) throw new IllegalArgumentException("Коментар задовгий (до 500 символів)");
+        switch (state) {
+            case DONE -> c.markNotified(by, v);
+            case NO_ANSWER -> c.markNoAnswer(by, v.isEmpty() ? "Телефон" : v, n);
+            case WAITING -> c.markWaiting(by, v, n);
+            case NONE -> c.unmarkNotified();
+        }
         return c;
     }
 
@@ -249,6 +265,16 @@ public class BugService {
         return sb.toString();
     }
 
+    private static BugClient.FeedbackState feedbackState(String text) {
+        String t = norm(text);
+        if (t.isEmpty()) return null;
+        for (BugClient.FeedbackState s : BugClient.FeedbackState.values()) if (norm(s.getLabel()).equals(t) || s.name().equalsIgnoreCase(t)) return s;
+        if (t.startsWith("не додзвон") || t.startsWith("недодзвон")) return BugClient.FeedbackState.NO_ANSWER;
+        if (t.startsWith("очіку")) return BugClient.FeedbackState.WAITING;
+        if (t.startsWith("наданo") || t.startsWith("надано") || t.startsWith("повідомл")) return BugClient.FeedbackState.DONE;
+        throw new IllegalArgumentException("невідомий стан фідбеку «" + text + "»");
+    }
+
     private static String clean(String s) {
         return s == null ? "" : s.replaceAll("\\s+", " ").strip();
     }
@@ -259,17 +285,18 @@ public class BugService {
 
     // ================================================================ Excel
 
-    private static final Map<String, List<String>> COLS = Map.of(
-            "bug", List.of("Баг", "Назва бага", "Проблема", "Помилка"),
-            "org", List.of("Заклад", "Організація", "Клієнт"),
-            "name", List.of("ПІБ", "ПІБ клієнта", "Контактна особа"),
-            "position", List.of("Посада"),
-            "phone", List.of("Телефон", "Номер телефону"),
-            "contact", List.of("Контакт", "Куди повідомити", "E-mail", "Email"),
-            "channel", List.of("Канал звернення", "Канал", "Джерело"),
-            "date", List.of("Дата звернення", "Дата"),
-            "notified", List.of("Фідбек надано", "Повідомлено", "Фідбек"),
-            "via", List.of("Як повідомили"));
+    private static final Map<String, List<String>> COLS = Map.ofEntries(
+            Map.entry("bug", List.of("Баг", "Назва бага", "Проблема", "Помилка")),
+            Map.entry("org", List.of("Заклад", "Організація", "Клієнт")),
+            Map.entry("name", List.of("ПІБ", "ПІБ клієнта", "Контактна особа")),
+            Map.entry("position", List.of("Посада")),
+            Map.entry("phone", List.of("Телефон", "Номер телефону")),
+            Map.entry("contact", List.of("Контакт", "Куди повідомити", "E-mail", "Email")),
+            Map.entry("channel", List.of("Канал звернення", "Канал", "Джерело")),
+            Map.entry("date", List.of("Дата звернення", "Дата")),
+            Map.entry("notified", List.of("Фідбек надано", "Повідомлено", "Фідбек")),
+            Map.entry("state", List.of("Стан фідбеку")),
+            Map.entry("via", List.of("Як повідомили")));
 
     @Transactional(readOnly = true)
     public byte[] export(String view, String q) throws Exception {
@@ -277,12 +304,14 @@ public class BugService {
         List<Object[]> rows = new ArrayList<>();
         for (Bug b : list(view, q)) {
             bugs.add(new Object[]{b.getTitle(), b.getStatus().getLabel(), b.getClients().size(), b.getNotifiedCount(),
-                    b.getPendingCount(), b.getFixNote(), b.getFixedAt() == null ? null : b.getFixedAt().atZone(zone).toLocalDateTime(),
+                    b.getPendingCount(), b.getNoAnswerCount(), b.getWaitingCount(), b.getFixNote(), b.getFixedAt() == null ? null : b.getFixedAt().atZone(zone).toLocalDateTime(),
                     b.getTrackerUrl(), b.getCreatedByLabel(), b.getCreatedAt().atZone(zone).toLocalDateTime()});
             for (BugClient c : b.getClients()) {
                 rows.add(new Object[]{b.getTitle(), b.getStatus().getLabel(), c.getCustomerOrg(), c.getCustomerName(),
                         c.getCustomerPosition(), c.getPhone().isBlank() ? "" : Phones.pretty(c.getPhone()), c.getContact(),
                         c.getChannel(), c.getReportedAt().atZone(zone).toLocalDateTime(), c.isNotified() ? "Так" : "Ні",
+                        c.getFeedbackState().getLabel(), c.getAttempts(),
+                        c.getLastAttemptAt() == null ? null : c.getLastAttemptAt().atZone(zone).toLocalDateTime(), c.getStateNote(),
                         c.getNotifiedAt() == null ? null : c.getNotifiedAt().atZone(zone).toLocalDateTime(),
                         c.getNotifiedByLabel(), c.getNotifiedVia(), c.getNote(), c.getAddedByLabel()});
             }
@@ -291,10 +320,13 @@ public class BugService {
                 new SheetData("Клієнти з багами", List.of(new Col("Баг", 40), new Col("Статус бага", 14), new Col("Заклад", 30),
                         new Col("ПІБ", 24), new Col("Посада", 20), new Col("Телефон", 18), new Col("Контакт", 24),
                         new Col("Канал звернення", 18), new Col("Дата звернення", 17), new Col("Фідбек надано", 13),
+                        new Col("Стан фідбеку", 20), new Col("Спроб додзвонитись", 12), new Col("Остання спроба", 17),
+                        new Col("Коментар до стану", 30),
                         new Col("Коли повідомили", 17), new Col("Хто повідомив", 22), new Col("Як повідомили", 14),
                         new Col("Примітка", 40), new Col("Додав", 22)), rows),
                 new SheetData("Баги", List.of(new Col("Баг", 40), new Col("Статус", 14), new Col("Клієнтів", 10),
-                        new Col("Повідомлено", 12), new Col("Чекають фідбеку", 15), new Col("Що виправлено", 40),
+                        new Col("Повідомлено", 12), new Col("Чекають фідбеку", 15), new Col("Не додзвонились", 14),
+                        new Col("Очікуємо фідбек", 14), new Col("Що виправлено", 40),
                         new Col("Дата виправлення", 17), new Col("Посилання на задачу", 40), new Col("Створив", 22),
                         new Col("Створено", 17)), bugs));
     }
@@ -319,9 +351,11 @@ public class BugService {
                 BugClient existing = b.getClients().stream().filter(x -> norm(x.getCustomerOrg()).equals(norm(clean(org)))
                         && norm(x.getCustomerName()).equals(norm(clean(name))) && x.getPhone().equals(nphone)).findFirst().orElse(null);
                 boolean notified = l.has("notified") && l.yes("notified", false);
+                BugClient.FeedbackState state = l.has("state") ? feedbackState(l.text("state")) : null;
+                if (notified) state = BugClient.FeedbackState.DONE;
                 if (existing != null) {
-                    if (notified && !existing.isNotified()) {
-                        existing.markNotified(by, l.has("via") ? l.text("via") : "");
+                    if (state != null && state != BugClient.FeedbackState.NONE && state != existing.getFeedbackState()) {
+                        feedback(existing.getId(), state, l.has("via") ? l.text("via") : "", "", by);
                         c.updated();
                     } else {
                         c.same();
@@ -331,7 +365,7 @@ public class BugService {
                 Instant at = l.has("date") && l.date("date") != null ? l.date("date").atStartOfDay(zone).toInstant() : null;
                 BugClient nc = addClient(b.getId(), new ClientForm(org, name, l.has("position") ? l.text("position") : "", phone,
                         l.has("contact") ? l.text("contact") : "", l.has("channel") ? l.text("channel") : "", at, ""), by);
-                if (notified) nc.markNotified(by, l.has("via") ? l.text("via") : "");
+                if (state != null && state != BugClient.FeedbackState.NONE) feedback(nc.getId(), state, l.has("via") ? l.text("via") : "", "", by);
                 c.created();
             } catch (IllegalArgumentException e) {
                 c.error(l, e.getMessage());

@@ -98,6 +98,25 @@ class BugTest extends IntegrationTestBase {
                         + " щодо проблеми «Помилка 422 при відправці епізоду». Повідомляємо, що її виправлено: у версії 3.14 епізоди відправляються.")))
                 .andExpect(content().string(containsString("Надіслати всім автоматично")));
 
+        // Не додзвонились (спроби рахуються) і «Очікуємо фідбек» — проміжні стани, фідбек ще потрібен
+        mvc.perform(post("/bugs/clients/" + fromCall.getId() + "/notified").with(m2).with(csrf()).param("state", "NO_ANSWER"))
+                .andExpect(flash().attribute("success", containsString("не додзвонились до клієнта (1 спроба)")));
+        mvc.perform(post("/bugs/clients/" + fromCall.getId() + "/notified").with(m2).with(csrf()).param("state", "NO_ANSWER")
+                .param("note", "передзвонити після 14:00")).andExpect(flash().attribute("success", containsString("2 спроби")));
+        var na = clients.findById(fromCall.getId()).orElseThrow();
+        assertThat(na.getFeedbackState()).isEqualTo(ua.supportstats.domain.BugClient.FeedbackState.NO_ANSWER);
+        assertThat(na.getAttempts()).isEqualTo(2);
+        assertThat(na.isNotified()).isFalse();
+        assertThat(service.pendingFeedback()).isEqualTo(2);
+        mvc.perform(get("/bugs/" + b.getId()).with(m1)).andExpect(content().string(containsString("Не додзвонились · 2 спроби")))
+                .andExpect(content().string(containsString("«передзвонити після 14:00»")))
+                .andExpect(content().string(containsString("не додзвонились: 1")));
+        mvc.perform(post("/bugs/clients/" + fromCall.getId() + "/notified").with(m2).with(csrf()).param("state", "WAITING").param("via", "Viber"))
+                .andExpect(flash().attribute("success", containsString("очікуємо фідбек")));
+        mvc.perform(get("/bugs").with(m1)).andExpect(content().string(containsString("очікуємо: 1")));
+        mvc.perform(post("/bugs/clients/" + fromCall.getId() + "/notified").with(m2).with(csrf()).param("state", "NONE"));
+        assertThat(clients.findById(fromCall.getId()).orElseThrow().getAttempts()).isZero();
+
         // Позначаємо фідбек
         mvc.perform(post("/bugs/clients/" + manual.getId() + "/notified").with(m2).with(csrf()).param("via", "Telegram"))
                 .andExpect(flash().attribute("success", containsString("фідбек надано")));

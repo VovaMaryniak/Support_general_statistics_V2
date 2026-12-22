@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import ua.supportstats.config.AppProperties;
 import ua.supportstats.domain.Bug;
+import ua.supportstats.domain.BugClient;
 import ua.supportstats.service.BugService;
 import ua.supportstats.service.UserService;
 
@@ -166,10 +167,22 @@ public class BugController {
 
     @PostMapping("/clients/{cid}/notified")
     public String notified(@PathVariable long cid, @RequestParam(defaultValue = "true") boolean done,
+                           @RequestParam(defaultValue = "") String state, @RequestParam(defaultValue = "") String note,
                            @RequestParam(defaultValue = "") String via, Authentication auth, RedirectAttributes flash) {
         try {
-            var c = service.notified(cid, done, via, users.byUsername(auth.getName()));
-            flash.addFlashAttribute("success", done ? "Позначено: фідбек надано — " + c.getGreetingName() : "Позначку фідбеку знято");
+            BugClient.FeedbackState st;
+            try {
+                st = state.isBlank() ? (done ? BugClient.FeedbackState.DONE : BugClient.FeedbackState.NONE) : BugClient.FeedbackState.valueOf(state);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Невідомий стан фідбеку");
+            }
+            var c = service.feedback(cid, st, via, note, users.byUsername(auth.getName()));
+            flash.addFlashAttribute("success", switch (st) {
+                case DONE -> "Позначено: фідбек надано — " + c.getGreetingName();
+                case NO_ANSWER -> "Позначено: не додзвонились до клієнта (" + c.getAttemptsText() + ") — " + c.getGreetingName();
+                case WAITING -> "Позначено: очікуємо фідбек — " + c.getGreetingName();
+                case NONE -> "Позначку фідбеку знято";
+            });
             return "redirect:/bugs/" + c.getBug().getId() + "#clients";
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

@@ -92,6 +92,8 @@ public class Bug {
 
     public long getNotifiedCount() { return clients.stream().filter(BugClient::isNotified).count(); }
     public long getPendingCount() { return clients.size() - getNotifiedCount(); }
+    public long getNoAnswerCount() { return clients.stream().filter(c -> c.getFeedbackState() == BugClient.FeedbackState.NO_ANSWER).count(); }
+    public long getWaitingCount() { return clients.stream().filter(c -> c.getFeedbackState() == BugClient.FeedbackState.WAITING).count(); }
     /** Виправлено, але ще не всім клієнтам повідомили. */
     public boolean isNeedsFeedback() { return status == Status.FIXED && getPendingCount() > 0; }
     public boolean isActive() { return status != Status.FIXED; }

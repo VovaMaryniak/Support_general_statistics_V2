@@ -8,6 +8,23 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "bug_clients")
 public class BugClient {
+    /** Стан фідбеку клієнту про виправлення. */
+    public enum FeedbackState {
+        NONE("Ще не повідомляли", ""), NO_ANSWER("Не додзвонились", "danger"),
+        WAITING("Очікуємо фідбек", "blue"), DONE("Фідбек надано", "ok");
+
+        private final String label;
+        private final String css;
+
+        FeedbackState(String label, String css) {
+            this.label = label;
+            this.css = css;
+        }
+
+        public String getLabel() { return label; }
+        public String getCss() { return css; }
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -61,6 +78,23 @@ public class BugClient {
     @Column(name = "notified_via", nullable = false, length = 60)
     private String notifiedVia = "";
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback_state", nullable = false, length = 20)
+    private FeedbackState feedbackState = FeedbackState.NONE;
+    /** Скільки разів намагались додзвонитись. */
+    @Column(nullable = false)
+    private int attempts;
+    @Column(name = "last_attempt_at")
+    private Instant lastAttemptAt;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "last_attempt_by_id")
+    private AppUser lastAttemptByUser;
+    @Column(name = "last_attempt_by", nullable = false, length = 200)
+    private String lastAttemptBy = "";
+    /** Коментар до стану: «передзвонити після 14:00», «надіслали в Viber» тощо. */
+    @Column(name = "state_note", nullable = false, length = 500)
+    private String stateNote = "";
+
     protected BugClient() {
     }
 
@@ -83,6 +117,7 @@ public class BugClient {
     }
 
     public void markNotified(AppUser by, String via) {
+        feedbackState = FeedbackState.DONE;
         notified = true;
         notifiedAt = Instant.now();
         notifiedByUser = by;
@@ -90,7 +125,40 @@ public class BugClient {
         notifiedVia = via == null ? "" : via;
     }
 
+    /** Не вдалося додзвонитись: +1 спроба. */
+    public void markNoAnswer(AppUser by, String via, String note) {
+        clearNotified();
+        feedbackState = FeedbackState.NO_ANSWER;
+        attempts++;
+        attempt(by, via, note);
+    }
+
+    /** Повідомили (напр., написали в месенджер), чекаємо відповіді клієнта. */
+    public void markWaiting(AppUser by, String via, String note) {
+        clearNotified();
+        feedbackState = FeedbackState.WAITING;
+        attempt(by, via, note);
+    }
+
+    private void attempt(AppUser by, String via, String note) {
+        lastAttemptAt = Instant.now();
+        lastAttemptByUser = by;
+        lastAttemptBy = by == null ? "" : by.getDisplayName();
+        notifiedVia = via == null ? "" : via;
+        stateNote = note == null ? "" : note;
+    }
+
     public void unmarkNotified() {
+        clearNotified();
+        feedbackState = FeedbackState.NONE;
+        attempts = 0;
+        lastAttemptAt = null;
+        lastAttemptByUser = null;
+        lastAttemptBy = "";
+        stateNote = "";
+    }
+
+    private void clearNotified() {
         notified = false;
         notifiedAt = null;
         notifiedByUser = null;
@@ -121,6 +189,18 @@ public class BugClient {
     public String getNote() { return note; }
     public Instant getAddedAt() { return addedAt; }
     public boolean isNotified() { return notified; }
+    public FeedbackState getFeedbackState() { return notified ? FeedbackState.DONE : feedbackState; }
+    public int getAttempts() { return attempts; }
+    public Instant getLastAttemptAt() { return lastAttemptAt; }
+    public String getLastAttemptByLabel() { return lastAttemptByUser != null ? lastAttemptByUser.getSignature() : lastAttemptBy; }
+    public String getStateNote() { return stateNote; }
+    public void setLastAttemptAt(Instant at) { this.lastAttemptAt = at; }
+    /** «1 спроба», «2 спроби», «5 спроб». */
+    public String getAttemptsText() {
+        int n = attempts % 100, d = attempts % 10;
+        String w = n >= 11 && n <= 14 ? "спроб" : d == 1 ? "спроба" : d >= 2 && d <= 4 ? "спроби" : "спроб";
+        return attempts + " " + w;
+    }
     public Instant getNotifiedAt() { return notifiedAt; }
     public String getNotifiedVia() { return notifiedVia; }
     public void setNotifiedAt(Instant at) { this.notifiedAt = at; }
