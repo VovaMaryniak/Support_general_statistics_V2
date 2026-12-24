@@ -92,7 +92,7 @@ class BugTest extends IntegrationTestBase {
         assertThat(service.pendingFeedback()).isEqualTo(2);
         mvc.perform(get("/bugs").with(m2)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Виправлено · потрібен фідбек")))
-                .andExpect(content().string(containsString("Повідомлено 0 з 2")));
+                .andExpect(content().string(containsString("не повідомлені 2")));
         mvc.perform(get("/bugs/" + b.getId()).with(m2)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Добрий день, Мороз Тетяна! Ви зверталися до технічної підтримки МІС"
                         + " щодо проблеми «Помилка 422 при відправці епізоду». Повідомляємо, що її виправлено: у версії 3.14 епізоди відправляються.")))
@@ -113,7 +113,7 @@ class BugTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("не додзвонились: 1")));
         mvc.perform(post("/bugs/clients/" + fromCall.getId() + "/notified").with(m2).with(csrf()).param("state", "WAITING").param("via", "Viber"))
                 .andExpect(flash().attribute("success", containsString("очікуємо фідбек")));
-        mvc.perform(get("/bugs").with(m1)).andExpect(content().string(containsString("очікуємо: 1")));
+        mvc.perform(get("/bugs").with(m1)).andExpect(content().string(containsString("очікуємо 1")));
         mvc.perform(post("/bugs/clients/" + fromCall.getId() + "/notified").with(m2).with(csrf()).param("state", "NONE"));
         assertThat(clients.findById(fromCall.getId()).orElseThrow().getAttempts()).isZero();
 
