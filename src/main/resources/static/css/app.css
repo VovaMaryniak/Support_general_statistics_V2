@@ -752,3 +752,18 @@ table.ov-compact b { font-weight: 550; }
 .bug-search { position: relative; margin-bottom: 12px; }
 .bug-search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
 .bug-search input[type=search] { width: 100%; padding-left: 34px; }
+
+/* Бокове меню: пунктів багато — прокручується лише список, блок користувача («Пароль», «Вийти») завжди внизу */
+.sidebar { height: 100vh; height: 100dvh; overflow: hidden; }
+.brand, .sidebar-foot { flex-shrink: 0; }
+.nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+       scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+.nav::-webkit-scrollbar { width: 6px; }
+.nav::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+.sidebar-foot { margin-top: 0; background: #0f172a; }
+@media (max-height: 760px) {
+  .brand { padding: 14px 20px 12px; }
+  .nav a { padding: 7px 12px; }
+  .nav-label { padding: 10px 12px 4px; }
+  .sidebar-foot { padding: 10px 14px; }
+}

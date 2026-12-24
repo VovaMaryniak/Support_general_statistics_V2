@@ -144,3 +144,12 @@ document.addEventListener('click', (e) => {
   poll();
   setInterval(poll, 30000);
 })();
+
+// Бокове меню: показати активний пункт, якщо він за межами видимої частини списку
+(function () {
+  const nav = document.querySelector('.sidebar .nav');
+  const active = nav && nav.querySelector('a.active');
+  if (!active) return;
+  const n = nav.getBoundingClientRect(), a = active.getBoundingClientRect();
+  if (a.bottom > n.bottom || a.top < n.top) nav.scrollTop += a.top - n.top - (n.height - a.height) / 2;
+})();
