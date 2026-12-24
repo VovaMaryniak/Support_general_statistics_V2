@@ -6,8 +6,10 @@
   <title th:text="${title} + ' · Статистика звернень'">Статистика звернень</title>
   <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
 </head>
-<body>
+<body th:attr="data-notify=${currentUser != null}">
 <div class="app">
   <aside class="sidebar">
     <div class="brand"><img th:src="@{/favicon.svg}" alt=""><div>Звернення<small>статистика техпідтримки</small></div></div>
@@ -20,6 +22,7 @@
       <a th:href="@{/workoffs}" th:classappend="${#strings.startsWith(path, '/workoffs')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('clock')}"/>Відпрацювання та напрацювання</a>
       <a th:href="@{/bugs}" th:classappend="${#strings.startsWith(path, '/bugs')} ? 'active'" title="Клієнти, які зверталися з багами, і фідбек після виправлення"><th:block th:replace="~{fragments/ui :: icon('bug')}"/>Баги та фідбек<span class="badge count" th:if="${bugFeedbackPending > 0}" th:text="${bugFeedbackPending}" title="Потрібно повідомити клієнтів про виправлення"></span></a>
       <a th:href="@{/instructions}" th:classappend="${#strings.startsWith(path, '/instructions')} ? 'active'" title="Робота з інструкціями для користувачів МІС"><th:block th:replace="~{fragments/ui :: icon('book')}"/>Інструкції МІС</a>
+      <a th:href="@{/notes}" th:classappend="${#strings.startsWith(path, '/notes')} ? 'active'" title="Особисті закладки та нагадування — бачите лише ви"><th:block th:replace="~{fragments/ui :: icon('bookmark')}"/>Закладки та нагадування<span class="badge count" data-notes-badge th:hidden="${notesDue == 0}" th:text="${notesDue}" title="Нагадування, час яких настав"></span></a>
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Керування</div>
         <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>

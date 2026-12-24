@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Закладки та нагадування', ~{::section}, ~{::script})}">
+<body>
+<section>
+  <div class="page-head">
+    <div><h1>Закладки та нагадування</h1>
+      <p>Ваші особисті записи: корисні посилання, нотатки, справи на потім. Бачите їх лише ви.</p></div>
+    <div class="actions">
+      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запис</a>
+    </div>
+  </div>
+
+  <div class="alert warn mb notify-perm" data-notify-perm hidden>
+    <th:block th:replace="~{fragments/ui :: icon('bell')}"/>
+    <span>Увімкніть сповіщення в браузері — тоді нагадування спливатиме навіть тоді, коли ви в іншій вкладці чи програмі.</span>
+    <button type="button" class="btn btn-sm btn-primary" data-notify-enable>Увімкнути сповіщення</button>
+  </div>
+  <div class="alert err mb notify-perm" data-notify-denied hidden>
+    <th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+    <span>Сповіщення для цього сайту заблоковані в браузері. Нагадування показуватимуться лише всередині програми.
+      Щоб увімкнути: натисніть значок замка ліворуч від адреси сайту → «Сповіщення» → «Дозволити».</span>
+  </div>
+
+  <div class="grid grid-4 mb notes-kpis">
+    <a class="card kpi" th:classappend="${counts.due > 0} ? 'attention'" th:href="@{/notes(tab='reminders')}">
+      <div class="label"><span class="icon red"><th:block th:replace="~{fragments/ui :: icon('bell')}"/></span>Час настав</div>
+      <div class="value" th:text="${counts.due}">0</div>
+      <div class="foot" th:text="${counts.due > 0} ? 'нагадування чекають на вас' : 'прострочених немає'"></div>
+    </a>
+    <a class="card kpi" th:href="@{/notes(tab='reminders')}">
+      <div class="label"><span class="icon amber"><th:block th:replace="~{fragments/ui :: icon('clock')}"/></span>Сьогодні ще</div>
+      <div class="value" th:text="${counts.today}">0</div>
+      <div class="foot">нагадувань до кінця дня</div>
+    </a>
+    <a class="card kpi" th:href="@{/notes(tab='reminders')}">
+      <div class="label"><span class="icon blue"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/></span>Усі нагадування</div>
+      <div class="value" th:text="${counts.reminders}">0</div>
+      <div class="foot">активних</div>
+    </a>
+    <a class="card kpi" th:href="@{/notes(tab='bookmarks')}">
+      <div class="label"><span class="icon green"><th:block th:replace="~{fragments/ui :: icon('bookmark')}"/></span>Закладки</div>
+      <div class="value" th:text="${counts.bookmarks}">0</div>
+      <div class="foot">нотатки й посилання</div>
+    </a>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div>
+      <div class="card mb">
+        <div class="card-head notes-toolbar">
+          <nav class="tabs notes-tabs">
+            <a class="tab" th:href="@{/notes(tab='all')}" th:classappend="${tab == 'all'} ? 'active'">Усі <span class="muted" th:text="${counts.all}"></span></a>
+            <a class="tab" th:href="@{/notes(tab='reminders')}" th:classappend="${tab == 'reminders'} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('bell')}"/>Нагадування <span class="muted" th:text="${counts.reminders}"></span></a>
+            <a class="tab" th:href="@{/notes(tab='bookmarks')}" th:classappend="${tab == 'bookmarks'} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('bookmark')}"/>Закладки <span class="muted" th:text="${counts.bookmarks}"></span></a>
+            <a class="tab" th:href="@{/notes(tab='done')}" th:classappend="${tab == 'done'} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Виконані <span class="muted" th:text="${counts.done}"></span></a>
+          </nav>
+          <form method="get" action="/notes" class="actions">
+            <input type="hidden" name="tab" th:value="${tab}">
+            <input type="search" name="q" th:value="${q}" placeholder="Пошук у записах…" aria-label="Пошук">
+          </form>
+        </div>
+        <div class="card-body">
+          <div th:if="${rows.isEmpty()}" class="empty">
+            <th:block th:replace="~{fragments/ui :: icon('bookmark')}"/>
+            <strong th:text="${!#strings.isEmpty(q) ? 'Нічого не знайдено' : (tab == 'done' ? 'Виконаних записів ще немає' : 'Тут поки порожньо')}"></strong>
+            <th:block th:if="${#strings.isEmpty(q) and tab != 'done'}">Додайте першу закладку чи нагадування у формі праворуч.</th:block>
+          </div>
+          <div class="notes-grid">
+            <article class="note" th:each="n : ${rows}" th:id="${'note-' + n.id}"
+                     th:classappend="${'c-' + n.color.css + (n.due ? ' is-due' : '') + (n.done ? ' is-done' : '') + (editId != null and editId == n.id ? ' selected' : '')}">
+              <header>
+                <h3><th:block th:if="${n.pinned}"><span class="note-pin" title="Закріплено"><th:block th:replace="~{fragments/ui :: icon('pin')}"/></span></th:block>
+                  <span th:text="${n.title}"></span></h3>
+              </header>
+              <div class="note-reminder" th:if="${n.reminder and !n.done}" th:classappend="${n.due} ? 'due' : (${n.isToday(zone)} ? 'today' : '')">
+                <th:block th:replace="~{fragments/ui :: icon('bell')}"/>
+                <span th:text="${(n.due ? 'Час настав · ' : '') + @fmt.smart(n.remindAt) + (n.repeat.name() == 'NONE' ? '' : ' · ' + #strings.toLowerCase(n.repeat.label))}"></span>
+              </div>
+              <div class="note-body" th:if="${!#strings.isEmpty(n.body)}" th:text="${n.body}"></div>
+              <a class="note-link" th:if="${!#strings.isEmpty(n.url)}" th:href="${n.url}" target="_blank" rel="noopener noreferrer">
+                <th:block th:replace="~{fragments/ui :: icon('external')}"/><span th:text="${n.host}"></span></a>
+              <div class="note-snooze" th:if="${n.due}">
+                <span class="muted small">Відкласти:</span>
+                <form method="post" th:action="@{/notes/{id}/snooze(id=${n.id})}" th:each="o : ${ {'15:15 хв', '60:1 год', 'tomorrow:завтра 9:00'} }">
+                  <input type="hidden" name="tab" th:value="${tab}">
+                  <input type="hidden" name="how" th:value="${#strings.substringBefore(o, ':')}">
+                  <button class="chip" type="submit" th:text="${#strings.substringAfter(o, ':')}"></button>
+                </form>
+              </div>
+              <footer>
+                <span class="muted small" th:text="${n.done ? 'виконано ' + @fmt.smart(n.doneAt) : 'змінено ' + @fmt.smart(n.updatedAt)}"></span>
+                <span class="note-actions">
+                  <form method="post" th:action="@{/notes/{id}/done(id=${n.id})}" th:if="${!n.done}">
+                    <input type="hidden" name="tab" th:value="${tab}">
+                    <button class="btn btn-sm" th:classappend="${n.due} ? 'btn-primary'" type="submit"
+                            th:title="${n.repeat.name() != 'NONE' ? 'Виконано — перенести на наступний раз' : 'Позначити виконаним'}">
+                      <th:block th:replace="~{fragments/ui :: icon('check')}"/><span th:text="${n.reminder ? 'Виконано' : 'В архів'}"></span></button>
+                  </form>
+                  <form method="post" th:action="@{/notes/{id}/reopen(id=${n.id})}" th:if="${n.done}">
+                    <input type="hidden" name="tab" th:value="${tab}">
+                    <button class="btn btn-sm" type="submit">Повернути</button>
+                  </form>
+                  <form method="post" th:action="@{/notes/{id}/pin(id=${n.id})}" th:if="${!n.done}">
+                    <input type="hidden" name="tab" th:value="${tab}">
+                    <button class="btn btn-sm btn-ghost" type="submit" th:title="${n.pinned ? 'Відкріпити' : 'Закріпити вгорі'}" th:classappend="${n.pinned} ? 'on'">
+                      <th:block th:replace="~{fragments/ui :: icon('pin')}"/></button>
+                  </form>
+                  <a class="btn btn-sm btn-ghost" th:href="@{/notes(tab=${tab},edit=${n.id})} + '#new'" title="Редагувати"><th:block th:replace="~{fragments/ui :: icon('edit')}"/></a>
+                  <form method="post" th:action="@{/notes/{id}/delete(id=${n.id})}" th:attr="data-confirm=${'Видалити «' + n.title + '»?'}">
+                    <input type="hidden" name="tab" th:value="${tab}">
+                    <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Видалити"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button>
+                  </form>
+                </span>
+              </footer>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card notes-form-card" id="new">
+      <div class="card-head"><h2 th:text="${editId != null} ? 'Редагувати запис' : 'Новий запис'"></h2>
+        <a class="btn btn-sm btn-ghost" th:if="${editId != null}" th:href="@{/notes(tab=${tab})}">Скасувати</a></div>
+      <div class="card-body">
+        <form method="post" th:action="@{/notes}" class="notes-form" th:with="d=${draft}">
+          <input type="hidden" name="id" th:if="${editId != null}" th:value="${editId}">
+          <input type="hidden" name="tab" th:value="${tab}">
+          <label class="field"><span>Назва</span>
+            <input type="text" name="title" maxlength="200" th:value="${d != null ? d.title : ''}" placeholder="Напр.: Передзвонити клієнту після оновлення МІС" autofocus></label>
+          <label class="field"><span>Текст</span>
+            <textarea name="body" rows="4" maxlength="4000" th:text="${d != null ? d.body : ''}" placeholder="Що саме, номер телефону, деталі…"></textarea></label>
+          <label class="field"><span>Посилання (необов’язково)</span>
+            <input type="text" name="url" inputmode="url" maxlength="2000" th:value="${d != null ? d.url : ''}" placeholder="https://…"></label>
+          <div>
+            <div class="field"><span>Колір</span></div>
+            <div class="note-colors">
+              <label th:each="c : ${colors}" th:title="${c.label}" th:class="${'swatch c-' + c.css}">
+                <input type="radio" name="color" th:value="${c.name()}" th:checked="${(d != null ? d.color : 'DEFAULT') == c.name()}"><span></span></label>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" name="pinned" value="true" th:checked="${d != null and d.pinned}"> Закріпити вгорі</label>
+
+          <div class="note-remind-box">
+            <label class="check"><input type="checkbox" name="remind" value="true" data-remind-toggle th:checked="${d != null and d.remind}">
+              <th:block th:replace="~{fragments/ui :: icon('bell')}"/><strong>Нагадати мені</strong></label>
+            <div class="note-remind-fields" data-remind-fields>
+              <label class="field"><span>Дата й час</span>
+                <input type="datetime-local" name="remindAt" th:min="${nowLocal}" th:value="${d != null ? d.remindAt : ''}"></label>
+              <div class="note-quick">
+                <button type="button" class="chip" th:attr="data-set-time=${inHour}">через 1 год</button>
+                <button type="button" class="chip" th:attr="data-set-time=${tomorrow9}">завтра о 9:00</button>
+              </div>
+              <label class="field"><span>Повторювати</span>
+                <select name="repeat">
+                  <option th:each="r : ${repeats}" th:value="${r.name()}" th:text="${r.label}" th:selected="${(d != null ? d.repeat : 'NONE') == r.name()}"></option>
+                </select></label>
+              <div class="muted small">У визначений час з’явиться сповіщення в програмі (на будь-якій сторінці), у браузері — якщо їх увімкнено,
+                а в меню — червоний лічильник.</div>
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>
+            <span th:text="${editId != null} ? 'Зберегти зміни' : 'Зберегти'"></span></button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  (function () {
+    const t = document.querySelector('[data-remind-toggle]');
+    const box = document.querySelector('[data-remind-fields]');
+    const input = box && box.querySelector('input[name=remindAt]');
+    const sync = () => { box.hidden = !t.checked; input.required = t.checked; };
+    if (t) { t.addEventListener('change', () => { sync(); if (t.checked && !input.value) input.focus(); }); sync(); }
+    document.querySelectorAll('[data-set-time]').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.setTime; }));
+  })();
+</script>
+</body>
+</html>

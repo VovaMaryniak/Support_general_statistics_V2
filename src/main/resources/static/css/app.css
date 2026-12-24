@@ -595,3 +595,96 @@ table.ov-compact b { font-weight: 550; }
 .ov-months b { font-size: 18px; font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .grid-3 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .ov-donut { grid-template-columns: 1fr; } .ov-donut .chart-box { max-width: 200px; margin: 0 auto; } }
+
+/* ---------- Закладки та нагадування ---------- */
+.notes-toolbar { flex-wrap: wrap; padding: 0 16px 0 0; border-bottom: 1px solid var(--line); }
+.notes-tabs { border-bottom: 0; }
+.notes-tabs .tab svg { width: 15px; height: 15px; }
+.notes-tabs .muted { font-weight: 500; font-size: 12px; }
+.notes-toolbar form { padding: 8px 0; }
+.notes-toolbar input[type=search] { width: 220px; }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.note { --nc: var(--line); --nb: var(--surface); position: relative; display: flex; flex-direction: column; gap: 8px;
+        background: var(--nb); border: 1px solid var(--line); border-top: 4px solid var(--nc); border-radius: 12px; padding: 12px 14px 10px; }
+.note.c-yellow { --nc: #eab308; --nb: #fefce8; }
+.note.c-green { --nc: #16a34a; --nb: #f0fdf4; }
+.note.c-blue { --nc: #2563eb; --nb: #eff6ff; }
+.note.c-red { --nc: #dc2626; --nb: #fef2f2; }
+.note.c-violet { --nc: #7c3aed; --nb: #f5f3ff; }
+.note.is-due { box-shadow: 0 0 0 2px #fca5a5; }
+.note.is-done { opacity: .72; }
+.note.is-done h3 span { text-decoration: line-through; }
+.note.selected { box-shadow: 0 0 0 2px var(--accent); }
+.note h3 { margin: 0; font-size: 14.5px; line-height: 1.35; display: flex; gap: 6px; align-items: flex-start; word-break: break-word; }
+.note-pin svg { width: 14px; height: 14px; color: var(--accent); margin-top: 2px; }
+.note-body { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; color: var(--text-2); line-height: 1.45; max-height: 12em; overflow: auto; }
+.note-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; max-width: 100%; }
+.note-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-link svg { width: 13px; height: 13px; flex: none; }
+.note-reminder { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: 12.5px; font-weight: 550;
+                 padding: 3px 9px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
+.note-reminder svg { width: 13px; height: 13px; }
+.note-reminder.today { background: #fef3c7; color: #92400e; }
+.note-reminder.due { background: #fee2e2; color: #b91c1c; }
+.note-snooze { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.note-snooze .chip { padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.note footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 6px;
+               border-top: 1px dashed rgba(15, 23, 42, .1); flex-wrap: wrap; }
+.note-actions { display: inline-flex; gap: 2px; align-items: center; margin-left: auto; }
+.note-actions form { display: inline; }
+.note-actions .btn-sm { padding: 5px 8px; }
+.note-actions .btn.on { color: var(--accent); }
+.notes-form { display: flex; flex-direction: column; gap: 14px; }
+.notes-form textarea { resize: vertical; }
+.note-colors { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.swatch { cursor: pointer; }
+.swatch input { position: absolute; opacity: 0; pointer-events: none; }
+.swatch span { display: block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); background: #fff; }
+.swatch.c-yellow span { background: #fde047; border-color: #eab308; }
+.swatch.c-green span { background: #86efac; border-color: #16a34a; }
+.swatch.c-blue span { background: #93c5fd; border-color: #2563eb; }
+.swatch.c-red span { background: #fca5a5; border-color: #dc2626; }
+.swatch.c-violet span { background: #c4b5fd; border-color: #7c3aed; }
+.swatch input:checked + span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--text); }
+.swatch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.note-remind-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
+.note-remind-box .check svg { width: 16px; height: 16px; color: var(--accent); }
+.note-remind-fields { display: flex; flex-direction: column; gap: 10px; }
+.note-remind-fields[hidden] { display: none; }
+.note-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+.note-quick .chip { cursor: pointer; padding: 4px 10px; font-size: 12.5px; }
+.notify-perm { align-items: center; }
+.notify-perm .btn { margin-left: auto; }
+@media (max-width: 860px) {
+  .notes-toolbar { padding: 0; }
+  .notes-toolbar form { padding: 8px 14px; width: 100%; }
+  .notes-toolbar input[type=search] { width: 100%; }
+  .notes-tabs .tab { padding: 11px 9px 10px; }
+  .notify-perm { flex-wrap: wrap; }
+}
+
+/* Спливаючі нагадування (на будь-якій сторінці) */
+.toasts { position: fixed; right: 18px; bottom: 18px; z-index: 100; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100vw - 24px)); }
+.toast { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--danger); border-radius: 12px;
+         box-shadow: 0 12px 32px rgba(15, 23, 42, .18); padding: 12px 14px; animation: toast-in .25s ease-out; }
+.toast-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--danger); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.toast-head svg { width: 15px; height: 15px; }
+.toast-head .x { margin-left: auto; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; }
+.toast h4 { margin: 6px 0 2px; font-size: 15px; word-break: break-word; }
+.toast p { margin: 0 0 4px; font-size: 13px; color: var(--text-2); white-space: pre-wrap; word-break: break-word; max-height: 6.5em; overflow: hidden; }
+.toast .when { font-size: 12px; color: var(--muted); }
+.toast .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.toast .acts .btn { padding: 5px 10px; font-size: 12.5px; }
+@keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 640px) { .toasts { right: 12px; left: 12px; bottom: 12px; width: auto; } }
+.notes-toolbar { flex-wrap: nowrap; padding-right: 14px; }
+.notes-tabs { flex: 1 1 auto; min-width: 0; }
+.notes-toolbar input[type=search] { width: 200px; }
+@media (max-width: 860px) {
+  .notes-toolbar { flex-wrap: wrap; padding-right: 0; }
+  .notes-tabs { padding: 0 6px; gap: 0; }
+  .notes-tabs .tab { flex: 1; justify-content: center; padding: 11px 4px 10px; font-size: 13px; gap: 4px; }
+  .notes-tabs .tab svg { display: none; }
+  .notes-toolbar form { width: 100%; }
+  .notes-toolbar input[type=search] { width: 100%; }
+}

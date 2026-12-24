@@ -16,6 +16,19 @@ public class GlobalModel {
     private final ua.supportstats.service.DirectionService directions;
 
     private final ua.supportstats.repo.BugRepository bugs;
+    private ua.supportstats.service.NoteService notes;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setNotes(ua.supportstats.service.NoteService notes) {
+        this.notes = notes;
+    }
+
+    /** Прострочені нагадування поточного користувача — лічильник у меню «Закладки та нагадування». */
+    @ModelAttribute("notesDue")
+    public long notesDue() {
+        AppUser u = currentUser();
+        return u == null || notes == null ? 0 : notes.dueCount(u);
+    }
 
     public GlobalModel(UserService users, ua.supportstats.service.DirectionService directions,
                        ua.supportstats.repo.BugRepository bugs) {
