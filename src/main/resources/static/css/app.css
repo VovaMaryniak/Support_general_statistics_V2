@@ -688,3 +688,17 @@ table.ov-compact b { font-weight: 550; }
   .notes-toolbar form { width: 100%; }
   .notes-toolbar input[type=search] { width: 100%; }
 }
+
+/* Статистика по чатах — у стилі «Огляду» */
+.ov-ic.amber { background: #fef3c7; color: #d97706; }
+.chat-legend { align-items: flex-start; }
+.chat-legend .sw { margin-top: 5px; }
+.chat-legend .cell-sub { display: block; }
+@media (max-width: 860px) {
+  table.ov-compact.stack-table td, table.ov-compact.stack-table td.r { padding: 2px 0; }
+}
+@media (max-width: 860px) {
+  table.ov-compact.stack-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; }
+  table.ov-compact.stack-table td:first-child { grid-column: 1 / -1; }
+  table.ov-compact.stack-table td { font-size: 12.5px; }
+}

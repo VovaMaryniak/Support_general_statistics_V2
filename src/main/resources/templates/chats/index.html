@@ -38,27 +38,95 @@
   <!-- Підсумки -->
   <div class="grid grid-4 mb">
     <div class="card kpi">
-      <div class="label"><span class="icon" style="background:#eff6ff;color:#2563eb"><th:block th:replace="~{fragments/ui :: icon('message')}"/></span>Звернень у чатах</div>
+      <div class="label"><span class="icon blue"><th:block th:replace="~{fragments/ui :: icon('message')}"/></span>Звернень у чатах</div>
       <div class="value" th:text="${@fmt.num(s.total)}">0</div>
-      <div class="foot" th:if="${s.delta() != null}">
-        <span th:style="${s.delta() >= 0 ? 'color:#16a34a' : 'color:#dc2626'}" th:text="${(s.delta() >= 0 ? '▲ +' : '▼ ') + s.delta() + '%'}"></span>
-        до попереднього періоду (<th:block th:text="${@fmt.num(s.prevTotal)}"/>)</div>
-      <div class="foot" th:if="${s.delta() == null}">одна розмова = одне звернення</div>
+      <div class="foot">
+        <th:block th:if="${s.delta() != null}">
+          <span class="trend" th:classappend="${s.delta() >= 0} ? 'up' : 'down'" th:text="${(s.delta() >= 0 ? '▲ +' : '▼ ') + s.delta() + '%'}"></span>
+          до попереднього періоду (<th:block th:text="${@fmt.num(s.prevTotal)}"/>)</th:block>
+        <th:block th:if="${s.delta() == null}">одна розмова = одне звернення</th:block>
+      </div>
     </div>
     <div class="card kpi">
-      <div class="label"><span class="icon" style="background:#f0fdf4;color:#16a34a"><th:block th:replace="~{fragments/ui :: icon('check')}"/></span>З відповіддю</div>
+      <div class="label"><span class="icon green"><th:block th:replace="~{fragments/ui :: icon('check')}"/></span>З відповіддю</div>
       <div class="value" th:text="${s.answeredPct() + '%'}">0%</div>
-      <div class="foot" th:text="${@fmt.num(s.total - s.unanswered) + ' з ' + @fmt.num(s.total)}"></div>
+      <div class="foot" th:text="${@fmt.num(s.total - s.unanswered) + ' з ' + @fmt.num(s.total) + ' звернень'}"></div>
     </div>
     <div class="card kpi" th:classappend="${s.unanswered > 0} ? 'attention'">
-      <div class="label"><span class="icon" style="background:#fef2f2;color:#dc2626"><th:block th:replace="~{fragments/ui :: icon('alert')}"/></span>Без відповіді</div>
+      <div class="label"><span class="icon red"><th:block th:replace="~{fragments/ui :: icon('alert')}"/></span>Без відповіді</div>
       <div class="value" th:text="${@fmt.num(s.unanswered)}">0</div>
-      <div class="foot">співробітник ще не відповів</div>
+      <div class="foot" th:text="${s.unanswered > 0 ? 'у ' + s.waitingChats() + ' ' + @fmt.plural(s.waitingChats(), 'чаті', 'чатах', 'чатах') + ' — список нижче' : 'усім відповіли'}"></div>
     </div>
     <div class="card kpi">
-      <div class="label"><span class="icon" style="background:#fff7ed;color:#ea580c"><th:block th:replace="~{fragments/ui :: icon('clock')}"/></span>Середня тривалість</div>
-      <div class="value chat-dur" th:text="${@fmt.minutes(s.avgMinutes)}">—</div>
+      <div class="label"><span class="icon amber"><th:block th:replace="~{fragments/ui :: icon('clock')}"/></span>Середня тривалість</div>
+      <div class="value" th:text="${@fmt.minutes(s.avgMinutes)}">—</div>
       <div class="foot" th:text="${'розмови · активних чатів: ' + @fmt.num(s.chats)}"></div>
+    </div>
+  </div>
+
+  <div class="ov-section-head">
+    <h2>Звідки пишуть</h2>
+    <span class="muted small">кожне джерело рахується за своїм правилом — підказки в картках</span>
+  </div>
+  <div class="grid mb ov-split" th:classappend="${managerSources.isEmpty()} ? 'grid-2' : 'grid-3'">
+    <!-- Месенджери: загально по команді -->
+    <div class="card ov-card" th:if="${!s.messengers().isEmpty() or selected == null}">
+      <div class="card-head">
+        <h2><span class="ov-ic violet"><th:block th:replace="~{fragments/ui :: icon('chats')}"/></span>Месенджери — загально</h2>
+        <span class="ov-total" th:text="${@fmt.num(s.messengersTotal())}">0</span>
+      </div>
+      <div class="card-body">
+        <div class="ov-hint"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+          <span>Viber, Telegram і WhatsApp рахуються загально для всієї техпідтримки, без прив’язки до конкретного менеджера.</span></div>
+        <div th:if="${s.messengers().isEmpty()}" class="empty"><strong>Звернень у месенджерах немає</strong></div>
+        <div class="bars">
+          <a class="bar-row" th:each="r : ${s.messengers()}" th:href="${'/chats?from=' + f.from + '&to=' + f.to + '&source=' + r.source.name()}" style="color:inherit">
+            <span class="bar-label"><span class="ov-dot" th:style="|background:${r.source.color}|"></span><th:block th:text="${r.source.label}"/></span>
+            <span class="bar-value"><th:block th:text="${@fmt.num(r.n)}"/> <span class="muted small" th:text="${@fmt.pct(r.n, s.messengersTotal()) + '%'}"></span></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxMessenger())}%;background:${r.source.color}|"></span></span>
+            <span class="cell-sub ov-sub">з відповіддю <b th:text="${r.answeredPct() + '%'}"></b>
+              <th:block th:if="${r.unanswered > 0}"> · <span class="warn-text" th:text="${'без відповіді ' + r.unanswered}"></span></th:block>
+              · сер. <th:block th:text="${@fmt.minutes(r.avgMinutes)}"/></span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Outlook і Jira: за відповідальним менеджером -->
+    <div class="card ov-card" th:if="${!managerSources.isEmpty()}">
+      <div class="card-head">
+        <h2><span class="ov-ic blue"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/></span>Outlook і Jira — відповідальні</h2>
+        <span class="ov-total" th:text="${@fmt.num(s.managersTotal())}">0</span>
+      </div>
+      <div class="card-body">
+        <div class="ov-hint"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+          <span>Листи Outlook і заявки Jira Service Desk рахуються за відповідальним менеджером, якого керівник відділу
+            зазначив на сторінці <a th:if="${isAdmin}" th:href="@{/directions}">«Напрямки звернень»</a><th:block th:unless="${isAdmin}">«Напрямки звернень»</th:block>.</span></div>
+        <div class="ov-legend">
+          <span th:each="r : ${s.directions()}"><i th:style="|background:${r.source.color}|"></i><th:block th:text="${r.source.name() == 'JIRA' ? 'Jira SD' : r.source.label}"/>
+            <b th:text="${@fmt.num(r.n)}"></b></span>
+        </div>
+        <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Листів і заявок за період немає</strong></div>
+        <div class="bars">
+          <div class="bar-row" th:each="r : ${s.byManager}">
+            <span class="bar-label" th:text="${#strings.isEmpty(r.label) ? 'Відповідального не призначено' : r.label}"></span>
+            <span class="bar-value"><th:block th:text="${@fmt.num(r.n)}"/> <span class="muted small" th:text="${@fmt.pct(r.n, s.managersTotal()) + '%'}"></span></span>
+            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:${#strings.isEmpty(r.label) ? '#dc2626' : '#2563eb'}|"></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Коли пишуть -->
+    <div class="card ov-card">
+      <div class="card-head">
+        <h2><span class="ov-ic amber"><th:block th:replace="~{fragments/ui :: icon('clock')}"/></span>Коли пишуть</h2>
+        <span class="muted small">за годинами доби</span>
+      </div>
+      <div class="card-body">
+        <div th:if="${s.total == 0}" class="empty"><strong>Немає даних</strong></div>
+        <div class="chart-box sm" style="height:260px" th:if="${s.total > 0}"><canvas id="hours"></canvas></div>
+      </div>
     </div>
   </div>
 
@@ -71,80 +139,75 @@
     </div>
   </div>
 
-  <div class="grid grid-3-1 mb">
+  <div class="grid grid-2 mb">
     <div class="card">
-      <div class="card-head"><h2>За джерелами</h2></div>
-      <div class="card-body" style="padding:12px 0 0">
-        <div class="table-wrap">
-          <table class="stack-table chat-table chat-src">
-            <thead class="hide-mobile"><tr><th>Джерело</th><th class="r">Звернень</th><th class="r">З відповіддю</th><th class="r">Без відповіді</th><th class="r">Сер. тривалість</th></tr></thead>
-            <tbody>
-            <tr th:each="r : ${s.bySource}" class="clickable" th:attr="data-href=${'/chats?from=' + f.from + '&to=' + f.to + '&source=' + r.source.name()}">
-              <td><span class="badge" th:style="|background:${r.source.color}14;color:${r.source.color}|"><span class="dot"></span><th:block th:text="${r.source.label}"/></span></td>
-              <td class="r num"><span class="chat-lbl">Звернень: </span><th:block th:text="${@fmt.num(r.n)}"/></td>
-              <td class="r num"><span class="chat-lbl">З відповіддю: </span><th:block th:text="${r.answeredPct() + '%'}"/></td>
-              <td class="r num" th:classappend="${r.unanswered > 0} ? 'chat-warn'"><span class="chat-lbl">Без відповіді: </span><th:block th:text="${@fmt.num(r.unanswered)}"/></td>
-              <td class="r nowrap"><span class="chat-lbl">Сер. тривалість: </span><th:block th:text="${@fmt.minutes(r.avgMinutes)}"/></td>
-            </tr>
-            </tbody>
-          </table>
+      <div class="card-head"><h2>За джерелом</h2><span class="muted small">натисніть, щоб відкрити джерело</span></div>
+      <div class="card-body">
+        <div th:if="${s.bySource.isEmpty()}" class="empty"><strong>Немає даних за період</strong></div>
+        <div th:unless="${s.bySource.isEmpty()}" class="ov-donut">
+          <div class="chart-box sm" style="height:190px"><canvas id="bySource"></canvas></div>
+          <div class="legend">
+            <a class="legend-item chat-legend" th:each="r : ${s.bySource}" th:href="${'/chats?from=' + f.from + '&to=' + f.to + '&source=' + r.source.name()}" style="color:inherit">
+              <span class="sw" th:style="|background:${r.source.color}|"></span>
+              <span><th:block th:text="${r.source.label}"/><span class="cell-sub" th:text="${'з відповіддю ' + r.answeredPct() + '% · сер. ' + @fmt.minutes(r.avgMinutes)}"></span></span>
+              <span class="v"><th:block th:text="${@fmt.num(r.n)}"/> <span class="muted small" th:text="${'(' + @fmt.pct(r.n, s.total) + '%)'}"></span></span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2>Коли пишуть</h2><span class="muted small">звернення за годинами доби</span></div>
-      <div class="card-body">
-        <div th:if="${s.total == 0}" class="empty"><strong>Немає даних</strong></div>
-        <div class="chart-box sm" style="height:220px" th:if="${s.total > 0}"><canvas id="hours"></canvas></div>
+      <div class="card-head"><h2>Чекають на відповідь</h2>
+        <span class="badge danger" th:if="${s.unanswered > 0}" th:text="${@fmt.num(s.unanswered) + ' без відповіді'}"></span></div>
+      <div class="card-body" style="padding:10px 0 6px">
+        <div th:if="${s.waiting().isEmpty()}" class="empty"><th:block th:replace="~{fragments/ui :: icon('check')}"/><strong>Усім відповіли</strong>Звернень без відповіді за період немає.</div>
+        <table class="ov-compact" th:unless="${s.waiting().isEmpty()}">
+          <thead><tr><th>Чат</th><th class="r">Без відповіді</th><th>Остання активність</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${s.waiting()}">
+            <td><span class="ov-dot" th:style="|background:${r.source.color}|" th:title="${r.source.label}"></span><b th:text="${#strings.isEmpty(r.label) ? 'Без назви' : r.label}"></b>
+              <span class="muted" th:text="${' · ' + r.source.label}"></span></td>
+            <td class="r num chat-warn" th:text="${@fmt.num(r.unanswered)}"></td>
+            <td class="nowrap muted" th:text="${r.last == null ? '—' : @fmt.smart(r.last)}"></td>
+          </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <div class="grid mb" th:classappend="${managerSources.isEmpty()} ? '' : 'grid-3-1'">
-    <div class="card">
-      <div class="card-head"><h2>За чатами</h2><span class="muted small">чат, група, скринька або проєкт</span></div>
-      <div class="card-body" style="padding:12px 0 0">
-        <div class="table-wrap">
-          <table class="stack-table chat-table" id="chat-table">
-            <thead class="hide-mobile"><tr><th>Чат</th><th class="r">Звернень</th><th class="r">Без відповіді</th><th class="r">Сер. тривалість</th><th>Остання активність</th></tr></thead>
-            <tbody>
-            <tr th:each="r, st : ${s.byChat}" th:classappend="${st.index >= 12} ? 'chat-more'">
-              <td><div class="cell-main" th:text="${#strings.isEmpty(r.label) ? 'Без назви' : r.label}"></div>
-                <div class="cell-sub"><span class="src-dot sm" th:style="|background:${r.source.color}|"></span> <th:block th:text="${r.source.label}"/></div></td>
-              <td class="r num"><span class="chat-lbl">Звернень: </span><th:block th:text="${@fmt.num(r.n)}"/></td>
-              <td class="r num" th:classappend="${r.unanswered > 0} ? 'chat-warn'"><span class="chat-lbl">Без відповіді: </span><th:block th:text="${@fmt.num(r.unanswered)}"/></td>
-              <td class="r nowrap"><span class="chat-lbl">Сер. тривалість: </span><th:block th:text="${@fmt.minutes(r.avgMinutes)}"/></td>
-              <td class="nowrap muted"><span class="chat-lbl">Остання активність: </span><th:block th:text="${r.last == null ? '—' : @fmt.smart(r.last)}"/></td>
-            </tr>
-            <tr th:if="${s.byChat.isEmpty()}"><td colspan="5"><div class="empty"><strong>Немає даних за період</strong></div></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="chat-all" th:if="${s.byChat.size() > 12}">
-          <button class="btn btn-sm" type="button" onclick="var t=document.getElementById('chat-table');t.classList.toggle('show-all');this.textContent=t.classList.contains('show-all')?'Згорнути':this.dataset.label"
-                  th:attr="data-label=${'Показати всі чати (' + s.byChat.size() + ')'}" th:text="${'Показати всі чати (' + s.byChat.size() + ')'}"></button>
-        </div>
+  <div class="card mb">
+    <div class="card-head"><h2>За чатами</h2><span class="muted small" th:text="${'чат, група, скринька або проєкт · ' + s.byChat.size() + ' ' + @fmt.plural(s.byChat.size(), 'чат', 'чати', 'чатів')}"></span></div>
+    <div class="card-body" style="padding:10px 0 6px">
+      <div th:if="${s.byChat.isEmpty()}" class="empty"><strong>Немає даних за період</strong></div>
+      <div class="table-wrap" th:unless="${s.byChat.isEmpty()}">
+        <table class="stack-table chat-table ov-compact">
+          <thead class="hide-mobile"><tr><th>Чат</th><th class="r">Звернень</th><th class="r">Частка</th><th class="r">Без відповіді</th><th class="r">Сер. тривалість</th><th>Остання активність</th></tr></thead>
+          <tbody>
+          <th:block th:each="r : ${s.chatTop()}"><tr th:replace="~{::chatRow(${r})}"></tr></th:block>
+          </tbody>
+          <tbody th:if="${!s.chatRest().isEmpty()}" class="ov-rest" hidden>
+          <th:block th:each="r : ${s.chatRest()}"><tr th:replace="~{::chatRow(${r})}"></tr></th:block>
+          </tbody>
+        </table>
       </div>
-    </div>
-    <div class="card" th:if="${!managerSources.isEmpty()}">
-      <div class="card-head"><h2>За менеджерами</h2>
-        <span class="muted small" th:text="${#strings.listJoin(managerSources.![label], ', ')}"></span></div>
-      <div class="card-body">
-        <div th:if="${s.byManager.isEmpty()}" class="empty"><strong>Немає даних</strong></div>
-        <div class="bars">
-          <div class="bar-row" th:each="r : ${s.byManager}">
-            <span class="bar-label" th:text="${#strings.isEmpty(r.label) ? 'Без відповідального' : r.label}"></span>
-            <span class="bar-value" th:text="${@fmt.num(r.n)}"></span>
-            <span class="bar-track"><span class="bar-fill" th:style="|width:${@fmt.pct(r.n, s.maxManager())}%;background:${#strings.isEmpty(r.label) ? '#dc2626' : '#16a34a'}|"></span></span>
-          </div>
-        </div>
-      </div>
+      <button type="button" class="link-btn small ov-more" th:if="${!s.chatRest().isEmpty()}" data-toggle-rest
+              th:attr="data-more=${'Показати всі чати (' + s.byChat.size() + ')'}" th:text="${'Показати всі чати (' + s.byChat.size() + ')'}"></button>
     </div>
   </div>
 
   <th:block th:replace="~{fragments/ui :: sourceStates(${states}, ${!hidden.isEmpty()} ? 'Статистику Jira Service Management та Outlook бачать лише керівник відділу та менеджери, відповідальні за напрямок.' : '')}"/>
 </section>
 
+<table th:remove="all"><tr th:fragment="chatRow(r)">
+  <td><span class="ov-dot" th:style="|background:${r.source.color}|" th:title="${r.source.label}"></span><b th:text="${#strings.isEmpty(r.label) ? 'Без назви' : r.label}"></b>
+    <span class="muted" th:text="${' · ' + r.source.label}"></span></td>
+  <td class="r num"><span class="chat-lbl">Звернень: </span><th:block th:text="${@fmt.num(r.n)}"/></td>
+  <td class="r num muted"><span class="chat-lbl">Частка: </span><th:block th:text="${@fmt.pct(r.n, s.total) + '%'}"/></td>
+  <td class="r num" th:classappend="${r.unanswered > 0} ? 'chat-warn'"><span class="chat-lbl">Без відповіді: </span><th:block th:text="${@fmt.num(r.unanswered)}"/></td>
+  <td class="r nowrap"><span class="chat-lbl">Сер. тривалість: </span><th:block th:text="${@fmt.minutes(r.avgMinutes)}"/></td>
+  <td class="nowrap muted"><span class="chat-lbl">Остання активність: </span><th:block th:text="${r.last == null ? '—' : @fmt.smart(r.last)}"/></td>
+</tr></table>
 <script th:src="@{/js/chart.umd.min.js}"></script>
 <script id="chart-data" type="application/json" th:utext="${chartJson}"></script>
 <script>
@@ -172,9 +235,20 @@
                  tooltip: { callbacks: { title: (i) => i[0].label + ':00–' + i[0].label + ':59' } } },
         scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } } },
     });
+    const src = document.getElementById('bySource');
+    if (src) new Chart(src, {
+      type: 'doughnut',
+      data: { labels: D.bySource.map(r => r.label), datasets: [{ data: D.bySource.map(r => r.n), backgroundColor: D.bySource.map(r => r.color), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } },
+    });
+    document.querySelectorAll('[data-toggle-rest]').forEach((b) => b.addEventListener('click', () => {
+      const rest = b.parentElement.querySelector('.ov-rest');
+      rest.hidden = !rest.hidden;
+      b.textContent = rest.hidden ? b.dataset.more : 'Згорнути';
+    }));
     // Автооновлення: нові звернення надходять автоматично — сторінка перечитується кожні 2 хв, якщо вона відкрита
     setInterval(() => {
-      if (document.visibilityState === 'visible' && !document.querySelector('details[open], input:focus, select:focus')) location.reload();
+      if (document.visibilityState === 'visible' && !document.querySelector('details[open], input:focus, select:focus, .ov-rest:not([hidden])')) location.reload();
     }, 60000);
   })();
 </script>

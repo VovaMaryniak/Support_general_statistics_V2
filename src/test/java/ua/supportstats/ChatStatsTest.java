@@ -85,7 +85,7 @@ class ChatStatsTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Статистика по чатах")))
                 .andExpect(content().string(containsString("Telegram")))
                 .andExpect(content().string(not(containsString("support@company.ua"))))
-                .andExpect(content().string(not(containsString("За менеджерами"))));
+                .andExpect(content().string(not(containsString("Outlook і Jira — відповідальні"))));
         mvc.perform(get("/chats").param("source", "OUTLOOK").with(user("chat_m2").roles("USER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("бачать лише керівник відділу")))
@@ -94,9 +94,9 @@ class ChatStatsTest extends IntegrationTestBase {
         // Відповідальна за Outlook бачить Outlook, але не Jira
         mvc.perform(get("/chats").param("source", "OUTLOOK").with(user("chat_m1").roles("USER")))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("support@company.ua")))
-                .andExpect(content().string(containsString("За менеджерами")));
+                .andExpect(content().string(containsString("Outlook і Jira — відповідальні")));
         mvc.perform(get("/chats").param("source", "TELEGRAM").with(user("chat_m1").roles("USER")))
-                .andExpect(content().string(not(containsString("За менеджерами"))));
+                .andExpect(content().string(not(containsString("Outlook і Jira — відповідальні"))));
         mvc.perform(get("/chats").param("source", "JIRA").with(user("chat_m1").roles("USER")))
                 .andExpect(content().string(containsString("бачать лише керівник відділу")));
 
@@ -104,7 +104,7 @@ class ChatStatsTest extends IntegrationTestBase {
         mvc.perform(get("/chats").with(user("admin").roles("ADMIN"))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("support@company.ua")))
                 .andExpect(content().string(containsString("Jira Service Management")))
-                .andExpect(content().string(containsString("За менеджерами")))
+                .andExpect(content().string(containsString("Outlook і Jira — відповідальні")))
                 .andExpect(content().string(containsString("Марія Чатова")));
 
         mvc.perform(get("/chats/export.xlsx").with(user("chat_m2").roles("USER"))).andExpect(status().isForbidden());

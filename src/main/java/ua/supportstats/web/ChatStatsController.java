@@ -74,6 +74,8 @@ public class ChatStatsController {
         chart.put("labels", s.days());
         chart.put("series", s.daily());
         chart.put("hours", s.byHour());
+        chart.put("bySource", s.bySource().stream().map(x -> Map.of("label", x.source().getLabel(), "n", x.n(),
+                "color", x.source().getColor())).toList());
         model.addAttribute("chartJson", json.of(chart));
         return "chats/index";
     }

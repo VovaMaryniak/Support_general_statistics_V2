@@ -49,6 +49,22 @@ public class ChatStatsService {
         public long maxManager() { return byManager.stream().mapToLong(Row::n).max().orElse(1); }
         public long maxHour() { return Math.max(1, Arrays.stream(byHour).max().orElse(1)); }
         public long maxSource() { return bySource.stream().mapToLong(SourceStat::n).max().orElse(1); }
+        /** Месенджери (Viber, Telegram, WhatsApp) — рахуються загально по команді. */
+        public List<SourceStat> messengers() { return bySource.stream().filter(x -> !DirectionService.isDirection(x.source())).toList(); }
+        public long messengersTotal() { return messengers().stream().mapToLong(SourceStat::n).sum(); }
+        public long maxMessenger() { return Math.max(1, messengers().stream().mapToLong(SourceStat::n).max().orElse(1)); }
+        /** Outlook і Jira — за відповідальним менеджером. */
+        public List<SourceStat> directions() { return bySource.stream().filter(x -> DirectionService.isDirection(x.source())).toList(); }
+        public long directionsTotal() { return directions().stream().mapToLong(SourceStat::n).sum(); }
+        public long managersTotal() { return byManager.stream().mapToLong(Row::n).sum(); }
+        /** Чати, де є звернення без відповіді. */
+        public List<Row> waiting() {
+            return byChat.stream().filter(r -> r.unanswered() > 0)
+                    .sorted(java.util.Comparator.comparingLong(Row::unanswered).reversed()).limit(8).toList();
+        }
+        public long waitingChats() { return byChat.stream().filter(r -> r.unanswered() > 0).count(); }
+        public List<Row> chatTop() { return byChat.subList(0, Math.min(8, byChat.size())); }
+        public List<Row> chatRest() { return byChat.size() <= 8 ? List.of() : byChat.subList(8, byChat.size()); }
     }
 
     private final NamedParameterJdbcTemplate jdbc;
