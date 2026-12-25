@@ -81,6 +81,8 @@ class BinotelPageTest extends IntegrationTestBase {
                 .andExpect(content().string(containsString("Зберегти і наступний")));
         jdbc.update("insert into categories(name) values ('Швидка категорія') on conflict do nothing");
         Long cat = jdbc.queryForObject("select id from categories where name = 'Швидка категорія'", Long.class);
+        String auditSql = "select count(*) from audit_log where module = 'INTERACTIONS' and entity_id = ? and message = 'Зміни збережено'";
+        int auditBefore = jdbc.queryForObject(auditSql, Integer.class, id);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/" + id + "/quick")
                         .with(u).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .param("question", "Не працює \"КЕП\"").param("categoryId", String.valueOf(cat)).param("customerName", "Іваненко"))
@@ -91,8 +93,7 @@ class BinotelPageTest extends IntegrationTestBase {
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select question from interactions where id = ?", String.class, id))
                 .isEqualTo("Не працює \"КЕП\"");
         // зміни потрапляють в історію
-        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
-                "select count(*) from audit_log where module = 'INTERACTIONS' and entity_id = ?", Integer.class, id)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(auditSql, Integer.class, id)).isEqualTo(auditBefore + 1);
         // без CSRF — відмова
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/" + id + "/quick").with(u)
                 .param("question", "x")).andExpect(status().isForbidden());
