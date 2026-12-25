@@ -28,8 +28,10 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, ua.supportstats.service.ActingHeadService acting) throws Exception {
         http
+                // В.о. керівника відділу: права керівника на визначений період
+                .addFilterBefore(new ActingHeadFilter(acting), org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/css/**", "/js/**", "/favicon.svg", "/favicon.ico", "/login", "/error",
                                 "/actuator/health", "/actuator/health/**", "/webhooks/**").permitAll()

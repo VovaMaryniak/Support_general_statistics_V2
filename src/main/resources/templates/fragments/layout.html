@@ -39,7 +39,8 @@
         <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(currentUser.displayName, 0, 1))}">A</div>
         <div style="min-width:0">
           <div class="name" th:text="${currentUser.displayName}"></div>
-          <div class="role" th:text="${currentUser.role.label}"></div>
+          <div class="role" th:unless="${isActingHead}" th:text="${currentUser.role.label}"></div>
+          <div class="role acting-role" th:if="${isActingHead}" th:text="${'В.о. керівника відділу технічної підтримки до ' + @fmt.date(actingHead.toDate)}"></div>
           <div class="role my-dirs" th:if="${!#strings.isEmpty(myDirections)}" th:text="${'Відповідальний: ' + myDirections}" title="Напрямки, за які ви відповідаєте"></div>
         </div>
       </div>

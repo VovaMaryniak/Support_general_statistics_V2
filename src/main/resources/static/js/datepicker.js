@@ -113,7 +113,7 @@
     // Маска: крапки ставляться самі
     text.addEventListener('input', (e) => {
       if (e.inputType && e.inputType.startsWith('delete')) return;
-      let s = text.value.replace(/[^\d.:\s]/g, '');
+      let s = text.value.replace(/[^\d.:\s]/g, '').replace(/\.{2,}/g, '.').replace(/:{2,}/g, ':');
       if (/^\d{3}$/.test(s)) s = s.slice(0, 2) + '.' + s.slice(2);
       else if (/^\d{2}\.\d{3}$/.test(s)) s = s.slice(0, 5) + '.' + s.slice(5);
       else if (/^\d{2}$/.test(s) || /^\d{2}\.\d{2}$/.test(s)) s += '.';
@@ -130,10 +130,11 @@
       else if (e.key === 'ArrowDown' || (e.key === ' ' && touch)) { e.preventDefault(); open(); }
       else if (e.key === 'Escape' && current) { current.close(); show(); }
     });
-    text.addEventListener('blur', () => setTimeout(() => {
-      if (current && current.input === input && current.panel.contains(document.activeElement)) return;
+    // Підтверджуємо введене одразу, щойно фокус пішов (щоб кнопка «Зберегти» вже бачила дату)
+    text.addEventListener('blur', (e) => {
+      if (current && current.input === input && e.relatedTarget && current.panel.contains(e.relatedTarget)) return;
       commitText();
-    }, 150));
+    });
     text.addEventListener('click', () => { if (!current || current.input !== input) open(); });
     cal.addEventListener('mousedown', (e) => e.preventDefault());
     cal.addEventListener('click', () => { if (current && current.input === input) current.close(); else { if (!touch) text.focus(); open(); } });

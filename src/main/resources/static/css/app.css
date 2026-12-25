@@ -988,3 +988,26 @@ table.ov-compact b { font-weight: 550; }
 .dp-link.muted { color: var(--muted); font-weight: 500; }
 .dp-link.muted:hover { background: var(--danger-soft); color: var(--danger); }
 @media (pointer: coarse) { .dp-day { height: 40px; } }
+
+/* ---------- В.о. керівника відділу ---------- */
+.acting-card .card-head h2 { display: flex; align-items: center; gap: 10px; }
+.acting-card .card-head h2 .icon { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+.acting-card .card-head h2 .icon svg { width: 16px; height: 16px; }
+.acting-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.acting-now { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.acting-now.on { background: #f5f3ff; border-color: #ddd6fe; }
+.acting-now.on .avatar { background: #7c3aed; color: #fff; }
+.acting-name { font-weight: 650; font-size: 15px; }
+.acting-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; }
+.acting-list li { padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.acting-list li:last-child { border-bottom: 0; }
+.acting-list li.past { opacity: .65; }
+.acting-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.acting-info { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-width: 0; }
+.acting-info > div { flex-basis: 100%; }
+.acting-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.acting-actions form { margin: 0; }
+.acting-form { background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 16px; }
+.acting-form h3 { margin: 0; font-size: 14px; }
+.acting-role { color: #c4b5fd !important; }
+@media (max-width: 900px) { .acting-body { grid-template-columns: 1fr; } }

@@ -42,6 +42,23 @@ public class AdminController {
     private final UserSessions sessions;
     private final ua.supportstats.service.AbsenceService absences;
     private final ua.supportstats.service.ManagerNameService names;
+    private ua.supportstats.service.ActingHeadService acting;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setActing(ua.supportstats.service.ActingHeadService acting) {
+        this.acting = acting;
+    }
+
+    /** Справжній керівник відділу (не в.о.). */
+    private boolean isHead(Principal principal) {
+        return users.byUsername(principal.getName()).getRole() == AppUser.Role.ADMIN;
+    }
+
+    /** В.о. керівника не змінює облікового запису самого керівника відділу. */
+    private void guardHead(long targetId, Principal principal) {
+        if (users.byId(targetId).getRole() == AppUser.Role.ADMIN && !isHead(principal))
+            throw new IllegalArgumentException("Обліковий запис керівника відділу технічної підтримки може змінювати лише він сам");
+    }
 
     public AdminController(UserService users, SyncScheduler scheduler, SyncLogRepository logs,
                            DemoDataService demo, AppProperties props, ViberService viber, IntegrationState state,
@@ -164,6 +181,9 @@ public class AdminController {
         model.addAttribute("unknownNames", names.unknown());
         model.addAttribute("roles", AppUser.Role.values());
         model.addAttribute("minPassword", UserService.MIN_PASSWORD);
+        model.addAttribute("actingList", acting.list());
+        model.addAttribute("actingCandidates", acting.candidates());
+        model.addAttribute("actingToday", acting.today());
         return "users/index";
     }
 
@@ -172,7 +192,7 @@ public class AdminController {
                              @RequestParam String password, @RequestParam AppUser.Role role, RedirectAttributes flash) {
         try {
             users.create(username, fullName, password, role);
-            flash.addFlashAttribute("success", "Користувача «" + username.strip() + "» додано");
+            flash.addFlashAttribute("success", "Менеджера «" + username.strip() + "» додано");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -186,6 +206,7 @@ public class AdminController {
                              Principal principal, RedirectAttributes flash,
                              jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
         try {
+            guardHead(id, principal);
             // знімок значень до зміни (у межах запиту це той самий об'єкт, що й після)
             AppUser current = users.byId(id);
             String oldUsername = current.getUsername(), oldName = current.getDisplayName();
@@ -228,6 +249,7 @@ public class AdminController {
     @PostMapping("/users/{id}/delete")
     public String deleteUser(@PathVariable long id, Principal principal, RedirectAttributes flash) {
         try {
+            guardHead(id, principal);
             AppUser u = users.delete(id, principal.getName());
             sessions.expire(u.getUsername());
             flash.addFlashAttribute("success", "Користувача «" + u.getDisplayName() + "» видалено");
@@ -245,6 +267,7 @@ public class AdminController {
             if (!passwordConfirm.isEmpty() && !password.equals(passwordConfirm)) {
                 throw new IllegalArgumentException("Паролі не збігаються");
             }
+            guardHead(id, principal);
             users.setPassword(id, password);
             if (!users.byId(id).getUsername().equalsIgnoreCase(principal.getName())) sessions.expire(users.byId(id).getUsername());
             flash.addFlashAttribute("success", "Пароль змінено. Користувач увійде з новим паролем; запам'ятований вхід на його пристроях скинуто.");
@@ -252,5 +275,62 @@ public class AdminController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/users";
+    }
+
+    // ---------- Виконувач обов'язків керівника відділу ----------
+
+    @PostMapping("/users/acting")
+    public String addActing(@RequestParam(defaultValue = "") String userId, @RequestParam(defaultValue = "") String fromDate,
+                            @RequestParam(defaultValue = "") String toDate, @RequestParam(defaultValue = "") String note,
+                            Principal principal, RedirectAttributes flash) {
+        try {
+            if (!isHead(principal)) throw new IllegalArgumentException("Призначати виконувача обов'язків може лише керівник відділу технічної підтримки");
+            var a = acting.create(userId.isBlank() ? null : Long.parseLong(userId.strip()), date(fromDate), date(toDate), note,
+                    users.byUsername(principal.getName()));
+            ua.supportstats.service.Audit.target(a.getId(), a.getUser().getDisplayName() + " · " + ua.supportstats.service.ActingHeadService.period(a), "/users#acting");
+            flash.addFlashAttribute("success", "«" + a.getUser().getDisplayName() + "» виконуватиме обов'язки керівника відділу "
+                    + ua.supportstats.service.ActingHeadService.period(a) + " і в цей період матиме права керівника.");
+        } catch (NumberFormatException e) {
+            flash.addFlashAttribute("error", "Оберіть менеджера");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/users#acting";
+    }
+
+    @PostMapping("/users/acting/{id}/finish")
+    public String finishActing(@PathVariable long id, Principal principal, RedirectAttributes flash) {
+        try {
+            if (!isHead(principal)) throw new IllegalArgumentException("Завершити виконання обов'язків може лише керівник відділу технічної підтримки");
+            var a = acting.finish(id);
+            ua.supportstats.service.Audit.target(id, a.getUser().getDisplayName(), "/users#acting");
+            flash.addFlashAttribute("success", "Виконання обов'язків керівника «" + a.getUser().getDisplayName() + "» завершено");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/users#acting";
+    }
+
+    @PostMapping("/users/acting/{id}/delete")
+    public String deleteActing(@PathVariable long id, Principal principal, RedirectAttributes flash) {
+        try {
+            if (!isHead(principal)) throw new IllegalArgumentException("Видаляти призначення може лише керівник відділу технічної підтримки");
+            var a = acting.delete(id);
+            ua.supportstats.service.Audit.target(id, a.getUser().getDisplayName(), "/users#acting");
+            flash.addFlashAttribute("success", "Призначення «" + a.getUser().getDisplayName() + "» ("
+                    + ua.supportstats.service.ActingHeadService.period(a) + ") видалено");
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/users#acting";
+    }
+
+    private static java.time.LocalDate date(String s) {
+        if (s == null || s.isBlank()) return null;
+        try {
+            return java.time.LocalDate.parse(s.strip());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("Невірна дата: " + s);
+        }
     }
 }

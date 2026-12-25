@@ -73,6 +73,28 @@ public class GlobalModel {
         return users.byUsername(a.getName());
     }
 
+    private ua.supportstats.service.ActingHeadService acting;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setActing(ua.supportstats.service.ActingHeadService acting) {
+        this.acting = acting;
+    }
+
+    /** Хто сьогодні виконує обов'язки керівника відділу (або null). */
+    @ModelAttribute("actingHead")
+    public ua.supportstats.domain.ActingHead actingHead() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        if (acting == null || a == null || !a.isAuthenticated() || "anonymousUser".equals(a.getName())) return null;
+        return acting.current().orElse(null);
+    }
+
+    /** Поточний користувач — в.о. керівника відділу. */
+    @ModelAttribute("isActingHead")
+    public boolean isActingHead() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        return a != null && a.getAuthorities().stream().anyMatch(g -> ua.supportstats.config.ActingHeadFilter.ROLE_ACTING.equals(g.getAuthority()));
+    }
+
     @ModelAttribute("isAdmin")
     public boolean isAdmin() {
         Authentication a = SecurityContextHolder.getContext().getAuthentication();

@@ -3,7 +3,7 @@
 <body>
 <section>
   <div class="page-head">
-    <div><h1>Менеджери технічної підтримки</h1><p>Хто має доступ до системи. Керівник відділу технічної підтримки також керує користувачами та синхронізацією.</p></div>
+    <div><h1>Менеджери технічної підтримки</h1><p>Хто має доступ до системи. Керівник відділу технічної підтримки керує менеджерами й призначає виконувача обов’язків на час своєї відсутності.</p></div>
     <div class="actions">
       <th:block th:replace="~{fragments/ui :: historyLink('USERS')}"/>
       <th:block th:replace="~{fragments/ui :: excel('/users/export.xlsx', '/users/import', 'Колонки: «Логін» (обов’язково), «ПІБ», «Роль», «Доступ» (Активний/Вимкнений), «Новий пароль». Для нового логіна пароль обов’язковий (від 8 символів); для наявного — лише якщо треба змінити. Після імпорту видаліть файл з паролями.')}"/>
@@ -68,7 +68,7 @@
 
     <form class="card" method="post" action="/users">
       <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-      <div class="card-head"><h2>Додати користувача</h2></div>
+      <div class="card-head"><h2>Додати менеджера технічної підтримки</h2></div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
         <label class="field"><span>Логін</span><input type="text" name="username" required pattern="[A-Za-z0-9._@\-]{3,100}" placeholder="наприклад, olena.koval"></label>
         <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" placeholder="Олена Коваль"></label>
@@ -80,6 +80,77 @@
         <button class="btn btn-primary" type="submit">Додати</button>
       </div>
     </form>
+  </div>
+
+
+  <div class="card mt acting-card" id="acting" th:with="head=${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+    <div class="card-head">
+      <div><h2><span class="icon violet"><th:block th:replace="~{fragments/ui :: icon('user')}"/></span>Виконувач обов’язків керівника відділу технічної підтримки</h2>
+        <p class="small muted" style="margin:4px 0 0">На час своєї відсутності керівник відділу призначає менеджера. У вказаний період цей менеджер має права керівника:
+          бачить і змінює все, що й керівник. Після завершення періоду права зникають автоматично.</p></div>
+    </div>
+    <div class="card-body acting-body">
+      <div class="acting-left">
+        <div class="acting-now" th:classappend="${actingHead != null} ? 'on'">
+          <th:block th:if="${actingHead != null}">
+            <div class="avatar" th:text="${#strings.toUpperCase(#strings.substring(actingHead.user.displayName, 0, 1))}"></div>
+            <div><div class="muted small">Зараз обов’язки керівника виконує</div>
+              <div class="acting-name" th:text="${actingHead.user.displayName}"></div>
+              <div class="small" th:text="${'до ' + @fmt.date(actingHead.toDate) + ' включно'}"></div></div>
+          </th:block>
+          <th:block th:if="${actingHead == null}">
+            <div class="avatar" style="background:#e2e8f0;color:#334155">✓</div>
+            <div><div class="acting-name">Керівник відділу на місці</div>
+              <div class="muted small">Зараз ніхто не виконує обов’язки керівника.</div></div>
+          </th:block>
+        </div>
+
+        <div class="muted small" th:if="${actingList.isEmpty()}" style="margin-top:12px">Призначень ще не було.</div>
+        <ul class="acting-list" th:unless="${actingList.isEmpty()}">
+          <li th:each="a : ${actingList}" th:classappend="${a.isPast(actingToday)} ? 'past'">
+            <div class="acting-row">
+              <div class="acting-info">
+                <b th:text="${a.user.displayName}"></b>
+                <span class="badge" th:if="${a.isActive(actingToday)}" th:classappend="'ok'"><span class="dot"></span>Зараз</span>
+                <span class="badge blue" th:if="${a.isUpcoming(actingToday)}">Заплановано</span>
+                <span class="badge" th:if="${a.isPast(actingToday)}">Завершено</span>
+                <div class="small"><span th:text="${@fmt.date(a.fromDate) + ' – ' + @fmt.date(a.toDate)}"></span>
+                  <span class="muted" th:text="${' · ' + a.days + ' ' + @fmt.plural(a.days, 'день', 'дні', 'днів')}"></span></div>
+                <div class="muted small" th:if="${!#strings.isEmpty(a.note)}" th:text="${a.note}"></div>
+              </div>
+              <div class="acting-actions" th:if="${head}">
+                <form method="post" th:action="@{/users/acting/{id}/finish(id=${a.id})}" th:if="${a.isActive(actingToday)}"
+                      th:attr="data-confirm=${'Завершити виконання обов’язків «' + a.user.displayName + '» зараз? Права керівника зникнуть одразу.'}">
+                  <button class="btn btn-sm" type="submit">Завершити зараз</button></form>
+                <form method="post" th:action="@{/users/acting/{id}/delete(id=${a.id})}" th:if="${!a.isActive(actingToday)}"
+                      th:attr="data-confirm=${a.isUpcoming(actingToday) ? 'Скасувати призначення «' + a.user.displayName + '»?' : 'Видалити запис про призначення?'}">
+                  <button class="btn btn-sm btn-ghost btn-danger" type="submit" th:title="${a.isUpcoming(actingToday) ? 'Скасувати' : 'Видалити'}">
+                    <th:block th:replace="~{fragments/ui :: icon('trash')}"/></button></form>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <form class="acting-form stack" method="post" th:action="@{/users/acting}" th:if="${head}">
+        <h3>Призначити виконувача обов’язків</h3>
+        <label class="field"><span>Менеджер</span>
+          <select name="userId" required>
+            <option value="">— оберіть менеджера —</option>
+            <option th:each="m : ${actingCandidates}" th:value="${m.id}" th:text="${m.displayName}"></option>
+          </select></label>
+        <div class="form-grid">
+          <label class="field"><span>З дати</span><input type="date" name="fromDate" required th:value="${actingToday}" th:min="${actingToday}"></label>
+          <label class="field"><span>По дату (включно)</span><input type="date" name="toDate" required th:min="${actingToday}"></label>
+        </div>
+        <label class="field"><span>Коментар (необов’язково)</span>
+          <input type="text" name="note" maxlength="500" placeholder="Напр.: відпустка, відрядження"></label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/>Призначити</button>
+      </form>
+      <div class="acting-form muted small" th:unless="${head}">
+        Призначати й завершувати виконання обов’язків може лише керівник відділу технічної підтримки.
+      </div>
+    </div>
   </div>
 
   <div class="card mt" id="names" th:if="${!unknownNames.isEmpty()}">
