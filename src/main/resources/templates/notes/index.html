@@ -172,7 +172,7 @@
     const input = box && box.querySelector('input[name=remindAt]');
     const sync = () => { box.hidden = !t.checked; input.required = t.checked; };
     if (t) { t.addEventListener('change', () => { sync(); if (t.checked && !input.value) input.focus(); }); sync(); }
-    document.querySelectorAll('[data-set-time]').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.setTime; }));
+    document.querySelectorAll('[data-set-time]').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.setTime; input.dispatchEvent(new Event('change', { bubbles: true })); }));
   })();
 </script>
 </body>

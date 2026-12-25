@@ -911,3 +911,80 @@ table.ov-compact b { font-weight: 550; }
 @media (pointer: coarse) { .pk-opt { padding-top: 11px; padding-bottom: 11px; } }
 .bug-notify .pk-btn { min-height: 32px; padding: 5px 30px 5px 8px; font-size: 13px; }
 .bug-notify .pk.has-value .pk-btn { padding-right: 52px; }
+
+/* ---------- Календар (datepicker.js) ---------- */
+.dp { position: relative; display: flex; align-items: center; min-width: 0; }
+.field > .dp { width: 100%; }
+.dp > input[type=date], .dp > input[type=datetime-local] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.dp-text { width: 100%; padding-right: 40px !important; font-variant-numeric: tabular-nums; cursor: text; }
+.dp-text[readonly] { cursor: pointer; }
+.dp.has-value .dp-text { padding-right: 64px !important; }
+.dp-cal, .dp-clear {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 7px; padding: 0;
+  background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.dp-cal { right: 6px; }
+.dp-cal svg { width: 17px; height: 17px; }
+.dp-cal:hover, .dp-open .dp-cal { color: var(--accent); background: var(--accent-soft); }
+.dp-clear { right: 34px; width: 24px; height: 24px; display: none; }
+.dp-clear svg { width: 14px; height: 14px; }
+.dp.has-value .dp-clear { display: inline-flex; }
+.dp-clear:hover { background: var(--danger-soft); color: var(--danger); }
+.dp-open .dp-text { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.dp-invalid .dp-text { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
+.dp-bad .dp-text { animation: dp-shake .35s; border-color: var(--danger); }
+@keyframes dp-shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+
+.dp-panel {
+  position: fixed; z-index: 1000; width: 296px; max-width: calc(100vw - 16px); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: 0 16px 40px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .06); padding: 12px;
+  animation: pk-in .12s ease-out; user-select: none;
+}
+.dp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.dp-title { flex: 1; border: 0; background: transparent; font: inherit; font-weight: 650; font-size: 15px; color: var(--text);
+  padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.dp-title:hover { background: var(--surface-2); color: var(--accent); }
+.dp-nav { width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.dp-nav svg { width: 18px; height: 18px; }
+.dp-nav:hover { background: var(--surface-2); color: var(--accent); }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; }
+.dp-dow { text-align: center; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 4px 0 6px; text-transform: uppercase; letter-spacing: .03em; }
+.dp-dow.we { color: #e11d48; opacity: .75; }
+.dp-day {
+  position: relative; height: 36px; border: 0; background: transparent; font: inherit; font-size: 13.5px; color: var(--text);
+  cursor: pointer; border-radius: 9px; font-variant-numeric: tabular-nums; padding: 0;
+}
+.dp-day.we { color: #be123c; }
+.dp-day.out { color: #cbd5e1; }
+.dp-day:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.dp-day.today { font-weight: 700; color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.dp-day.in-range { background: #eff6ff; border-radius: 0; color: var(--text); }
+.dp-day.range-start { border-radius: 9px 0 0 9px; }
+.dp-day.range-end { border-radius: 0 9px 9px 0; }
+.dp-day.range-start, .dp-day.range-end, .dp-day.partner { background: #dbeafe; color: #1e40af; }
+.dp-day.partner { border-radius: 9px; }
+.dp-day.selected, .dp-day.selected:hover { background: var(--accent); color: #fff; font-weight: 650; box-shadow: 0 2px 6px rgba(37, 99, 235, .35); }
+.dp-day.selected.range-start { border-radius: 9px 0 0 9px; }
+.dp-day.selected.range-end { border-radius: 0 9px 9px 0; }
+.dp-day:disabled { color: #e2e8f0; cursor: not-allowed; text-decoration: line-through; }
+.dp-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 0; }
+.dp-month { height: 44px; border: 1px solid var(--line-2); background: var(--surface); border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; color: var(--text); }
+.dp-month:hover { border-color: var(--accent); color: var(--accent); }
+.dp-month.today { color: var(--accent); font-weight: 650; }
+.dp-month.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dp-time { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.dp-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.dp-time-input { width: 74px !important; min-height: 32px !important; padding: 4px 8px !important; text-align: center; font-variant-numeric: tabular-nums; }
+.dp-time-input.bad { border-color: var(--danger) !important; }
+.dp-chips { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.dp-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; color: var(--text-2); }
+.dp-chip:hover { border-color: var(--accent); color: var(--accent); }
+.dp-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dp-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-2); }
+.dp-quick { display: flex; gap: 4px; align-items: center; }
+.dp-link { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); padding: 6px 8px; border-radius: 7px; cursor: pointer; }
+.dp-link:hover { background: var(--accent-soft); }
+.dp-link.muted { color: var(--muted); font-weight: 500; }
+.dp-link.muted:hover { background: var(--danger-soft); color: var(--danger); }
+@media (pointer: coarse) { .dp-day { height: 40px; } }
