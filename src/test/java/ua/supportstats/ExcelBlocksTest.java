@@ -102,9 +102,10 @@ class ExcelBlocksTest extends IntegrationTestBase {
                         new Object[]{"ivan", "Іван Мельник", "Менеджер технічної підтримки", "Активний", "secret1234"},
                         new Object[]{"petro", "Петро", null, null, null},
                         new Object[]{"oksana", "Оксана Кожушко", "Керівник відділу технічної підтримки", null, null}), admin)
-                .andExpect(flash().attribute("success", containsString("додано 1, оновлено 1, пропущено 1")));
+                .andExpect(flash().attribute("success", containsString("додано 1, пропущено 2")));
         assertThat(userRepo.findByUsernameIgnoreCase("ivan").orElseThrow().getFullName()).isEqualTo("Іван Мельник");
-        assertThat(userRepo.findByUsernameIgnoreCase("oksana").orElseThrow().getRole()).isEqualTo(AppUser.Role.ADMIN);
+        // керівник відділу лише один: роль «Керівник» з файлу не призначається
+        assertThat(userRepo.findByUsernameIgnoreCase("oksana").orElseThrow().getRole()).isEqualTo(AppUser.Role.USER);
         assertThat(userRepo.findByUsernameIgnoreCase("petro")).isEmpty();
         roundTrip("/users/export.xlsx", "/users/import");
         mvc.perform(get("/users/export.xlsx").with(maria)).andExpect(status().isForbidden());

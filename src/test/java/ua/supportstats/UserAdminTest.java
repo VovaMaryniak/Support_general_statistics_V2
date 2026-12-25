@@ -112,6 +112,25 @@ class UserAdminTest extends IntegrationTestBase {
     }
 
     @Test
+    void onlyOneHeadOfDepartment() throws Exception {
+        var admin = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("admin").roles("ADMIN");
+        mvc.perform(get("/users").with(admin)).andExpect(content().string(org.hamcrest.Matchers.not(containsString("<option value=\"ADMIN\""))));
+        mvc.perform(post("/users").with(admin).with(csrf()).param("username", "second.head").param("fullName", "Другий")
+                        .param("password", "password123").param("role", "ADMIN"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attribute("error", containsString("лише один")));
+        assertThat(users.all().stream().noneMatch(u -> u.getUsername().equals("second.head"))).isTrue();
+        AppUser m = users.create("one.manager", "Менеджер", "password123", AppUser.Role.USER);
+        try {
+            mvc.perform(post("/users/" + m.getId()).with(admin).with(csrf()).param("username", "one.manager").param("fullName", "Менеджер")
+                            .param("role", "ADMIN").param("enabled", "true"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attribute("error", containsString("лише один")));
+            assertThat(users.byId(m.getId()).getRole()).isEqualTo(AppUser.Role.USER);
+        } finally {
+            users.delete(m.getId(), "admin");
+        }
+    }
+
+    @Test
     void adminRenamesSelfAndLogsInAgain() throws Exception {
         AppUser me = users.byUsername("admin");
         MockHttpSession s = login("admin", "test-admin-pass");

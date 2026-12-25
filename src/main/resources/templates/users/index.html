@@ -34,8 +34,8 @@
                     <label class="field"><span>Логін</span><input type="text" name="username" th:value="${u.username}" required pattern="[A-Za-z0-9._@\-]{3,100}" autocomplete="off"
                       title="3–100 символів: латиниця, цифри та . _ @ -"></label>
                     <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" th:value="${u.fullName}"></label>
-                    <label class="field"><span>Роль</span><select name="role">
-                      <option th:each="r : ${roles}" th:value="${r.name()}" th:text="${r.label}" th:selected="${u.role == r}"></option></select></label>
+                    <input type="hidden" name="role" th:value="${u.role.name()}">
+                    <div class="field"><span>Роль</span><span class="badge" th:classappend="${u.role.name() == 'ADMIN'} ? 'blue'" th:text="${u.role.label}"></span></div>
                     <label class="check"><input type="checkbox" name="enabled" value="true" th:checked="${u.enabled}"> Доступ дозволено</label>
                     <button class="btn btn-primary btn-sm" type="submit">Зберегти</button>
                   </form>
@@ -74,10 +74,9 @@
         <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" placeholder="Олена Коваль"></label>
         <label class="field"><span>Пароль</span><input type="password" name="password" required th:minlength="${minPassword}" autocomplete="new-password">
           <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Користувач зможе змінити його сам.'}"></span></label>
-        <label class="field"><span>Роль</span><select name="role">
-          <option value="USER" selected>Менеджер технічної підтримки</option>
-          <option value="ADMIN">Керівник відділу технічної підтримки</option></select>
-          <span class="hint">Менеджер — звернення, картки, імпорт, запити до БА. Керівник відділу — ще й користувачі, категорії питань і синхронізація.</span></label>
+        <input type="hidden" name="role" value="USER">
+        <div class="field"><span>Роль</span><span class="badge" style="align-self:flex-start">Менеджер технічної підтримки</span>
+          <span class="hint">Менеджер працює зі зверненнями, картками, запитами до БА, багами, шаблонами. Керівник відділу технічної підтримки в системі лише один.</span></div>
         <button class="btn btn-primary" type="submit">Додати</button>
       </div>
     </form>

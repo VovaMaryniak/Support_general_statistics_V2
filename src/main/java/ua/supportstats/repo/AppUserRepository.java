@@ -13,4 +13,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     List<AppUser> findAllByOrderByUsername();
 
     long countByRoleAndEnabledTrue(AppUser.Role role);
+
+    long countByRole(AppUser.Role role);
 }

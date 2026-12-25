@@ -119,7 +119,9 @@ class ManagerNamesTest extends IntegrationTestBase {
 
     @Test
     void interactionsAreNotAutoLinkedToHeadOfDepartment() throws Exception {
-        AppUser head = users.create("head2", "Оксана Кожушко", "password123", AppUser.Role.ADMIN);
+        users.create("head2", "Оксана Кожушко", "password123", AppUser.Role.USER);
+        jdbc.update("UPDATE app_users SET role = 'ADMIN' WHERE username = 'head2'"); // керівник лише один — у тесті ставимо напряму
+        AppUser head = users.byUsername("head2");
         AppUser oksana = users.create("oksana", "Оксана", "password123", AppUser.Role.USER);
         call("h1", "Оксана Кожушко"); // ім'я збігається лише з керівником — не прив'язуємо до нього
         assertThat(repo.findBySourceAndExternalId(Source.BINOTEL, "h1").orElseThrow().getManagerUser()).isNull();

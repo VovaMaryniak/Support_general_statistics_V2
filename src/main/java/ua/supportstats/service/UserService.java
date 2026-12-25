@@ -81,9 +81,13 @@ public class UserService implements UserDetailsService {
         return repo.findAllByOrderByUsername();
     }
 
+    /** Керівник відділу технічної підтримки в системі лише один. */
+    public static final String ONE_HEAD = "Керівник відділу технічної підтримки може бути лише один. Нового користувача можна додати лише як менеджера технічної підтримки";
+
     @Transactional
     public AppUser create(String username, String fullName, String password, AppUser.Role role) {
         String name = checkUsername(username, null);
+        if (role == AppUser.Role.ADMIN && repo.countByRole(AppUser.Role.ADMIN) > 0) throw new IllegalArgumentException(ONE_HEAD);
         checkPassword(password);
         AppUser u = repo.saveAndFlush(new AppUser(name, fullName == null ? "" : fullName.strip(), encoder.encode(password), role));
         names.linkPending(); // звернення, де вже стоїть саме це ім'я, прив'язуються до нового користувача
@@ -107,6 +111,8 @@ public class UserService implements UserDetailsService {
                 && repo.countByRoleAndEnabledTrue(AppUser.Role.ADMIN) <= 1) {
             throw new IllegalArgumentException("Має залишитися хоча б один активний керівник відділу технічної підтримки");
         }
+        if (role == AppUser.Role.ADMIN && u.getRole() != AppUser.Role.ADMIN && repo.countByRole(AppUser.Role.ADMIN) > 0)
+            throw new IllegalArgumentException(ONE_HEAD);
         boolean renamedSelf = self && !newName.equals(u.getUsername());
         u.setUsername(newName);
         u.setFullName(fullName == null ? "" : fullName.strip());
