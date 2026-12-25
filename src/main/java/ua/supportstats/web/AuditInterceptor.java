@@ -100,7 +100,7 @@ public class AuditInterceptor implements HandlerInterceptor {
         if (parts.length == 1) return hasId ? Action.UPDATE : Action.CREATE;
         if (last.equals("new") || last.equals("clients") || last.equals("members") || last.equals("link")
                 || (parts.length == 3 && parts[1].equals("dict"))) return Action.CREATE;
-        if (NUM.matcher(last).matches() || last.equals("password") || last.equals("settings") || last.equals("move") || last.equals("bind"))
+        if (NUM.matcher(last).matches() || last.equals("quick") || last.equals("password") || last.equals("settings") || last.equals("move") || last.equals("bind"))
             return Action.UPDATE;
         return Action.ACTION;
     }

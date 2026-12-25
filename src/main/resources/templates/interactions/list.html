@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Статистика дзвінків Binotel', ~{::section}, ~{})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Статистика дзвінків Binotel', ~{::section}, ~{::script})}">
 <body>
 <section>
   <div class="page-head">
@@ -33,39 +33,69 @@
     </div>
     <div class="alert info" style="margin:14px 16px 0" th:if="${f.view == 'nocard' and page.totalElements > 0}">
       <th:block th:replace="~{fragments/ui :: icon('edit')}"/>
-      <span>Відкрийте дзвінок і заповніть питання та категорію. Кнопка «Зберегти і до наступного» одразу відкриє наступний дзвінок без картки.</span>
+      <span>Натисніть «Заповнити» — картка відкриється збоку. «Зберегти і наступний» одразу покаже наступний дзвінок без картки, без перезавантаження сторінки.</span>
     </div>
     <div class="alert info" style="margin:14px 16px 0" th:if="${!#strings.isEmpty(f.q)}">
       <th:block th:replace="~{fragments/ui :: icon('search')}"/>
       <span>Результати пошуку «<strong th:text="${f.q}"></strong>» · <a th:href="${'/interactions?' + f.queryWith('q', '')}">скинути пошук</a></span>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Час</th><th>Заклад</th><th>ПІБ</th><th>Посада / категорія</th><th>Питання</th><th>Коментар</th><th>Категорія</th><th>Менеджер</th><th>Статус</th></tr></thead>
-        <tbody>
-        <tr th:each="it : ${page.content}" class="clickable"
-            th:attr="data-href=@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}">
-          <td style="min-width:150px"><div class="cell-main nowrap" th:text="${@fmt.smart(it.createdAt)}"></div>
-            <div class="cell-sub"><th:block th:text="${#strings.isEmpty(it.chatId)} ? '' : ${it.chatId}"/><th:block
-                th:if="${it.direction != null and it.direction.name() == 'OUT'}" th:text="' · вихідний'"/><th:block
-                th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${' · ' + @fmt.duration(it.durationSec)}"/></div></td>
-          <td><div class="cell-main clamp2" th:text="${#strings.isEmpty(it.customerOrg)} ? '—' : ${it.customerOrg}"></div></td>
-          <td><div class="cell-main" th:text="${#strings.isEmpty(it.customerName)} ? '—' : ${it.customerName}"></div>
-            <div class="cell-sub nowrap" th:if="${!#strings.isEmpty(it.customerPhone)}" th:text="${@fmt.phone(it.customerPhone)}"></div></td>
-          <td th:text="${#strings.isEmpty(it.customerPosition)} ? '—' : ${it.customerPosition}"></td>
-          <td><div class="clamp2" th:text="${#strings.isEmpty(it.question)} ? '—' : ${it.question}" th:title="${it.question}"></div></td>
-          <td><div class="clamp2 muted" th:text="${#strings.isEmpty(it.comment)} ? '—' : ${it.comment}" th:title="${it.comment}"></div></td>
-          <td><span th:if="${it.category != null}" class="badge blue" th:text="${it.category.name}"></span><span th:if="${it.category == null}" class="muted">—</span></td>
-          <td th:if="${!it.missedCall}" th:text="${#strings.isEmpty(it.manager)} ? '—' : ${it.manager}"></td>
-          <td th:if="${it.missedCall}" th:with="cb=${callbacks[it.id]}">
-            <th:block th:replace="~{fragments/ui :: callback(${cb})}"/></td>
-          <td><th:block th:replace="~{fragments/ui :: status(${it})}"/></td>
-        </tr>
-        <tr th:if="${page.content.isEmpty()}"><td colspan="9">
-          <div class="empty"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/><strong>Нічого не знайдено</strong>Спробуйте інший період або скиньте фільтри.</div>
-        </td></tr>
-        </tbody>
-      </table>
+    <div class="call-progress" th:if="${counts['counted'] > 0}"
+         th:with="filled=${counts['counted'] - counts['nocard']}, pct=${(counts['counted'] - counts['nocard']) * 100 / counts['counted']}">
+      <div class="cp-text"><b th:text="${'Картки заповнено: ' + @fmt.num(filled) + ' з ' + @fmt.num(counts['counted'])}"></b>
+        <span class="muted" th:text="${pct + '%'}"></span>
+        <a th:if="${counts['nocard'] > 0}" class="btn btn-sm btn-warn-soft" href="#" data-qf-first
+           th:text="${'Заповнити ' + counts['nocard'] + ' ' + @fmt.plural(counts['nocard'], 'картку', 'картки', 'карток') + ' підряд'}"
+           th:attr="data-nocard-url=${'/interactions?' + f.queryWith('view', 'nocard')}"></a></div>
+      <div class="cp-bar"><span th:style="${'width:' + pct + '%'}"></span></div>
+    </div>
+
+    <div class="call-list" data-call-list th:attr="data-view=${f.view}">
+      <div class="call-head hide-mobile">
+        <span>Дзвінок</span><span>Клієнт</span><span>Питання та коментар</span><span>Категорія · менеджер</span><span></span>
+      </div>
+      <article th:each="it : ${page.content}" class="call-row" th:id="${'call-' + it.id}"
+               th:classappend="${it.missedCall ? 's-missed' : (it.cardMissing ? 's-nocard' : (it.direction.name() == 'OUT' ? 's-out' : 's-ok'))}"
+               th:data-href="@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}" th:data-id="${it.id}" th:data-nocard="${it.cardMissing}"
+               th:data-card="${cardData[it.id]}">
+        <div class="call-when">
+          <span class="call-ic">
+            <th:block th:if="${it.missedCall}"><th:block th:replace="~{fragments/ui :: icon('phone-missed')}"/></th:block>
+            <th:block th:unless="${it.missedCall}"><th:block th:replace="~{fragments/ui :: icon('phone')}"/></th:block>
+          </span>
+          <div>
+            <div class="cell-main nowrap" th:text="${@fmt.smart(it.createdAt)}"></div>
+            <div class="cell-sub"><th:block th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec)}"/><th:block
+                th:if="${it.direction != null and it.direction.name() == 'OUT'}" th:text="' · вихідний'"/></div>
+            <div class="cell-sub truncate" th:if="${!#strings.isEmpty(it.chatId)}" th:text="${it.chatId}"></div>
+          </div>
+        </div>
+        <div class="call-who">
+          <div class="cell-main clamp2" data-f="org" th:text="${#strings.isEmpty(it.customerOrg)} ? 'Заклад не вказано' : ${it.customerOrg}"
+               th:classappend="${#strings.isEmpty(it.customerOrg)} ? 'muted'"></div>
+          <div class="cell-sub"><span data-f="name" th:text="${it.customerName}"></span><span data-f="position" th:text="${it.customerPosition}"></span></div>
+          <button type="button" class="call-phone" th:if="${!#strings.isEmpty(it.customerPhone)}" th:data-copy="${it.customerPhone}" title="Скопіювати номер">
+            <span th:text="${@fmt.phone(it.customerPhone)}"></span><th:block th:replace="~{fragments/ui :: icon('copy')}"/></button>
+        </div>
+        <div class="call-what">
+          <div class="clamp2" data-f="question" th:text="${it.question}" th:title="${it.question}"></div>
+          <div class="clamp2 muted small" data-f="comment" th:text="${it.comment}" th:title="${it.comment}"></div>
+          <div class="call-empty" th:if="${it.cardMissing}">Картку не заповнено</div>
+          <div class="call-empty muted" th:if="${!it.cardMissing and #strings.isEmpty(it.question) and #strings.isEmpty(it.comment)}">—</div>
+        </div>
+        <div class="call-meta">
+          <span class="badge blue" data-f="category" th:text="${it.category != null} ? ${it.category.name} : ''" th:hidden="${it.category == null}"></span>
+          <th:block th:replace="~{fragments/ui :: status(${it})}"/>
+          <div class="small" th:if="${!it.missedCall and !#strings.isEmpty(it.manager)}"><span class="muted">Менеджер:</span> <span data-f="manager" th:text="${it.manager}"></span></div>
+          <th:block th:if="${it.missedCall}"><th:block th:replace="~{fragments/ui :: callback(${callbacks[it.id]})}"/></th:block>
+        </div>
+        <div class="call-actions">
+          <button type="button" class="btn btn-sm" th:classappend="${it.cardMissing} ? 'btn-primary'" data-qf-open
+                  th:unless="${it.missedCall or it.direction.name() == 'OUT'}" title="Заповнити картку тут, не виходячи зі списку">
+            <th:block th:replace="~{fragments/ui :: icon('edit')}"/><span th:text="${it.cardMissing} ? 'Заповнити' : 'Змінити'"></span></button>
+          <a class="btn btn-sm btn-ghost" th:href="@{/interactions/{id}(id=${it.id},back=${'/interactions?' + f.query() + '&page=' + page.number})}" title="Відкрити повну картку"><th:block th:replace="~{fragments/ui :: icon('external')}"/><span class="hide-desktop">Відкрити</span></a>
+        </div>
+      </article>
+      <div th:if="${page.content.isEmpty()}" class="empty"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/><strong>Нічого не знайдено</strong>Спробуйте інший період або скиньте фільтри.</div>
     </div>
     <div class="pager" th:if="${page.totalElements > 0}">
       <span class="muted">Показано <th:block th:text="${page.number * page.size + 1}"/>–<th:block th:text="${page.number * page.size + page.numberOfElements}"/>
@@ -79,6 +109,46 @@
   </div>
 
   <div class="mt"><th:block th:replace="~{fragments/ui :: sourceStates(${states}, ${sourceHint})}"/></div>
+
+  <!-- Швидке заповнення картки без переходу зі списку -->
+  <div class="qf-backdrop" data-qf-backdrop hidden></div>
+  <aside class="qf" data-qf hidden aria-label="Картка дзвінка">
+    <form class="qf-form" data-qf-form>
+      <header class="qf-head">
+        <div><div class="muted small" data-qf-when></div><h2 data-qf-title>Картка дзвінка</h2>
+          <div class="small" data-qf-phone></div></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-qf-close title="Закрити (Esc)"><th:block th:replace="~{fragments/ui :: icon('x')}"/></button>
+      </header>
+      <div class="qf-body">
+        <label class="field"><span>Питання клієнта *</span>
+          <textarea name="question" rows="3" placeholder="Коротко: з чим звернувся клієнт" data-qf-question></textarea></label>
+        <label class="field"><span>Категорія звернення</span>
+          <select name="categoryId">
+            <option value="">— не вибрано —</option>
+            <option th:each="c : ${cardCategories}" th:value="${c.id}" th:text="${c.name}"></option>
+          </select></label>
+        <label class="field"><span>Коментар до питання</span>
+          <textarea name="comment" rows="2" placeholder="Що зроблено, домовленості"></textarea></label>
+        <label class="field"><span>Заклад</span>
+          <input type="text" name="customerOrg" list="qf-orgs" autocomplete="off" placeholder="Почніть вводити — підкажемо з довідника"></label>
+        <datalist id="qf-orgs"><option th:each="o : ${orgOptions}" th:value="${o}"></option></datalist>
+        <div class="form-grid">
+          <label class="field"><span>ПІБ клієнта</span><input type="text" name="customerName"></label>
+          <label class="field"><span>Посада / категорія</span>
+            <input type="text" name="customerPosition" list="qf-positions" autocomplete="off"></label>
+        </div>
+        <datalist id="qf-positions"><option th:each="o : ${positionOptions}" th:value="${o}"></option></datalist>
+        <div class="alert err" data-qf-error hidden></div>
+      </div>
+      <footer class="qf-foot">
+        <button class="btn btn-primary" type="submit" data-qf-next><th:block th:replace="~{fragments/ui :: icon('check')}"/><span>Зберегти і наступний</span></button>
+        <button class="btn" type="submit" data-qf-save>Зберегти</button>
+        <a class="btn btn-ghost" href="#" data-qf-full>Повна картка</a>
+        <span class="muted small qf-keys hide-mobile">Ctrl+Enter — зберегти і наступний · Esc — закрити</span>
+      </footer>
+    </form>
+  </aside>
 </section>
+<script th:src="@{/js/calls.js}"></script>
 </body>
 </html>

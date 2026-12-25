@@ -64,4 +64,37 @@ class BinotelPageTest extends IntegrationTestBase {
             org.assertj.core.api.Assertions.assertThat(wb.getSheet("Звернення")).isNull();
         }
     }
+
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void quickFillFromList() throws Exception {
+        var r = interactions.upsert(Source.BINOTEL, "q1", Instant.now(), it -> {
+            it.setStatus("answered");
+            it.setCustomerPhone("380501112233");
+        }, null, false);
+        long id = r.interaction().getId();
+        var u = user("u").roles("USER");
+        mvc.perform(get("/interactions").param("view", "nocard").with(u)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-qf-open")))
+                .andExpect(content().string(containsString("Заповнити")))
+                .andExpect(content().string(containsString("Зберегти і наступний")));
+        jdbc.update("insert into categories(name) values ('Швидка категорія') on conflict do nothing");
+        Long cat = jdbc.queryForObject("select id from categories where name = 'Швидка категорія'", Long.class);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/" + id + "/quick")
+                        .with(u).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .param("question", "Не працює \"КЕП\"").param("categoryId", String.valueOf(cat)).param("customerName", "Іваненко"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.cardMissing").value(false))
+                .andExpect(jsonPath("$.question").value("Не працює \"КЕП\""));
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select question from interactions where id = ?", String.class, id))
+                .isEqualTo("Не працює \"КЕП\"");
+        // зміни потрапляють в історію
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(
+                "select count(*) from audit_log where module = 'INTERACTIONS' and entity_id = ?", Integer.class, id)).isEqualTo(1);
+        // без CSRF — відмова
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/" + id + "/quick").with(u)
+                .param("question", "x")).andExpect(status().isForbidden());
+    }
 }

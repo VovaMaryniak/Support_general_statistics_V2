@@ -91,6 +91,9 @@ public class InteractionController {
         model.addAttribute("f", f);
         model.addAttribute("page", result);
         model.addAttribute("callbacks", callbacks.of(result.getContent()));
+        Map<Long, String> cardData = new java.util.HashMap<>();
+        result.getContent().forEach(i -> cardData.put(i.getId(), Fmt.cardJson(i)));
+        model.addAttribute("cardData", cardData);
         model.addAttribute("presets", Presets.build(f, zone));
         model.addAttribute("tabs", new String[][]{
                 {"", "Усі"}, {"counted", "Враховані"}, {"missed", "Пропущені дзвінки"}, {"nocard", "Без картки"}});
@@ -98,6 +101,10 @@ public class InteractionController {
                 "", query.count(calls.withView("")), "counted", query.count(calls.withView("counted")),
                 "missed", query.count(calls.withView("missed")), "nocard", query.count(calls.withView("nocard"))));
         filterOptions.add(model);
+        // для швидкого заповнення картки збоку
+        model.addAttribute("cardCategories", categories.findByActiveTrueOrderByName());
+        model.addAttribute("orgOptions", directory == null ? java.util.List.of() : directory.names(ua.supportstats.domain.DirectoryItem.Kind.ORG));
+        model.addAttribute("positionOptions", directory == null ? java.util.List.of() : directory.names(ua.supportstats.domain.DirectoryItem.Kind.POSITION));
         model.addAttribute("sources", null);
         model.addAttribute("lines", repo.distinctLines(Source.BINOTEL));
         var binotel = sourceStates.of(Source.BINOTEL);
@@ -149,26 +156,8 @@ public class InteractionController {
                        @RequestParam(defaultValue = "") String next,
                        org.springframework.security.core.Authentication auth,
                        RedirectAttributes flash) {
-        Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
-        var before = cardSnapshot(it);
-        it.setQuestion(question.strip());
-        it.setComment(comment.strip());
-        it.setCustomerName(customerName.strip());
-        it.setCustomerOrg(customerOrg.strip());
-        it.setCustomerPosition(customerPosition.strip());
-        Category category = null;
-        boolean admin = auth.getAuthorities().stream().anyMatch(g -> "ROLE_ADMIN".equals(g.getAuthority()));
-        if (admin && !newCategory.isBlank()) {
-            category = categories.findByNameIgnoreCase(newCategory.strip())
-                    .orElseGet(() -> categories.save(new Category(newCategory.strip())));
-        } else if (!categoryId.isBlank()) {
-            category = categories.findById(Long.parseLong(categoryId)).orElse(null);
-        }
-        it.setCategory(category);
-        repo.flush();
+        Interaction it = apply(id, question, categoryId, newCategory, comment, customerName, customerOrg, customerPosition, auth);
         flash.addFlashAttribute("success", "Картку збережено");
-        ua.supportstats.service.Audit.target(it.getId(), cardLabel(it), "/interactions/" + it.getId());
-        ua.supportstats.service.Audit.changes(before, cardSnapshot(it));
 
         if (!next.isBlank()) {
             var nextCall = query.page(Filters.of(Map.of("from", "2000-01-01"), zone).withView("nocard"),
@@ -180,6 +169,67 @@ public class InteractionController {
         }
         String b = safeBack(back);
         return "redirect:" + (b.isEmpty() ? "/interactions?view=nocard" : b);
+    }
+
+    /** Спільне збереження картки (повна сторінка і швидке заповнення зі списку). */
+    private Interaction apply(long id, String question, String categoryId, String newCategory, String comment, String customerName,
+                              String customerOrg, String customerPosition, org.springframework.security.core.Authentication auth) {
+        Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        var before = cardSnapshot(it);
+        it.setQuestion(cut(question, 2000));
+        it.setComment(cut(comment, 4000));
+        it.setCustomerName(cut(customerName, 300));
+        it.setCustomerOrg(cut(customerOrg, 300));
+        it.setCustomerPosition(cut(customerPosition, 200));
+        Category category = null;
+        boolean admin = auth.getAuthorities().stream().anyMatch(g -> "ROLE_ADMIN".equals(g.getAuthority()));
+        if (admin && newCategory != null && !newCategory.isBlank()) {
+            category = categories.findByNameIgnoreCase(newCategory.strip())
+                    .orElseGet(() -> categories.save(new Category(newCategory.strip())));
+        } else if (categoryId != null && !categoryId.isBlank()) {
+            try {
+                category = categories.findById(Long.parseLong(categoryId.strip())).orElse(null);
+            } catch (NumberFormatException e) {
+                category = null;
+            }
+        }
+        it.setCategory(category);
+        repo.flush();
+        ua.supportstats.service.Audit.target(it.getId(), cardLabel(it), "/interactions/" + it.getId());
+        ua.supportstats.service.Audit.changes(before, cardSnapshot(it));
+        return it;
+    }
+
+    private static String cut(String s, int max) {
+        String v = s == null ? "" : s.strip();
+        return v.length() > max ? v.substring(0, max) : v;
+    }
+
+    /** Швидке заповнення картки збоку списку: зберегти без перезавантаження сторінки (JSON). */
+    @PostMapping(value = "/{id}/quick", produces = "application/json")
+    @Transactional
+    @org.springframework.web.bind.annotation.ResponseBody
+    public Map<String, Object> quick(@PathVariable long id,
+                                     @RequestParam(defaultValue = "") String question,
+                                     @RequestParam(defaultValue = "") String categoryId,
+                                     @RequestParam(defaultValue = "") String comment,
+                                     @RequestParam(defaultValue = "") String customerName,
+                                     @RequestParam(defaultValue = "") String customerOrg,
+                                     @RequestParam(defaultValue = "") String customerPosition,
+                                     org.springframework.security.core.Authentication auth) {
+        Interaction it = apply(id, question, categoryId, "", comment, customerName, customerOrg, customerPosition, auth);
+        Map<String, Object> r = new java.util.LinkedHashMap<>();
+        r.put("ok", true);
+        r.put("id", it.getId());
+        r.put("question", it.getQuestion());
+        r.put("comment", it.getComment());
+        r.put("customerName", it.getCustomerName());
+        r.put("customerOrg", it.getCustomerOrg());
+        r.put("customerPosition", it.getCustomerPosition());
+        r.put("categoryId", it.getCategory() == null ? "" : String.valueOf(it.getCategory().getId()));
+        r.put("category", it.getCategory() == null ? "" : it.getCategory().getName());
+        r.put("cardMissing", it.isCardMissing());
+        return r;
     }
 
     private static java.util.Map<String, String> cardSnapshot(Interaction it) {

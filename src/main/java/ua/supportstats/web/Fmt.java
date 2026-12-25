@@ -70,6 +70,34 @@ public class Fmt {
         return names[d.getDayOfWeek().getValue() - 1] + ", " + DATE.format(d);
     }
 
+    /** Поля картки дзвінка для швидкого заповнення: [заклад, ПІБ, посада, питання, коментар, id категорії]. */
+    public static String cardJson(ua.supportstats.domain.Interaction it) {
+        return json(it.getCustomerOrg(), it.getCustomerName(), it.getCustomerPosition(), it.getQuestion(), it.getComment(),
+                it.getCategory() == null ? "" : String.valueOf(it.getCategory().getId()));
+    }
+
+    /** Рядки як JSON-масив (для data-атрибутів, які читає JavaScript). */
+    public static String json(String... values) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append('"');
+            String v = values[i] == null ? "" : values[i];
+            for (char c : v.toCharArray()) {
+                switch (c) {
+                    case '"' -> sb.append("\\\"");
+                    case '\\' -> sb.append("\\\\");
+                    case '\n' -> sb.append("\\n");
+                    case '\r' -> sb.append("\\r");
+                    case '\t' -> sb.append("\\t");
+                    default -> { if (c < 0x20) sb.append(String.format("\\u%04x", (int) c)); else sb.append(c); }
+                }
+            }
+            sb.append('"');
+        }
+        return sb.append(']').toString();
+    }
+
     public String ago(Instant i) {
         if (i == null) return "ніколи";
         long min = Duration.between(i, Instant.now()).toMinutes();

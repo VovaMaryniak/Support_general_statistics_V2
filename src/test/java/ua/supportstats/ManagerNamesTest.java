@@ -106,8 +106,8 @@ class ManagerNamesTest extends IntegrationTestBase {
         assertThat(row.sub()).isEqualTo("user:" + oksana.getId());
         assertThat(row.n()).isEqualTo(2);
         mvc.perform(get("/interactions").param("manager", "user:" + oksana.getId()).with(admin)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("<td>Оксана</td>")))
-                .andExpect(content().string(not(containsString("<td>Марія</td>"))));
+                .andExpect(content().string(containsString("<span data-f=\"manager\">Оксана</span>")))
+                .andExpect(content().string(not(containsString("<span data-f=\"manager\">Марія</span>"))));
         mvc.perform(get("/").param("manager", "user:" + oksana.getId()).with(admin)).andExpect(status().isOk());
 
         // Видалення користувача: у зверненнях лишається його ім'я
