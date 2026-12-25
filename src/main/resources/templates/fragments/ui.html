@@ -30,6 +30,7 @@
   <svg th:case="'x'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
   <svg th:case="'trash'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
   <svg th:case="'clock'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+  <svg th:case="'history'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
   <svg th:case="'bookmark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
   <svg th:case="'bell'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
   <svg th:case="'pin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
@@ -86,6 +87,28 @@
 </th:block>
 
 <!-- Статус бага -->
+<!-- Кнопка «Історія змін» модуля -->
+<a th:fragment="historyLink(module)" class="btn btn-ghost" th:href="@{/history(module=${module})}" title="Хто, коли і що змінив у цьому розділі">
+  <th:block th:replace="~{fragments/ui :: icon('history')}"/>Історія змін</a>
+
+<!-- Історія змін одного запису (на сторінці бага, картці дзвінка) -->
+<div th:fragment="entityHistory(entries, module, id)" class="card mb entity-history">
+  <div class="card-head"><h2><th:block th:replace="~{fragments/ui :: icon('history')}"/>Історія змін</h2>
+    <a class="small" th:if="${!entries.isEmpty()}" th:href="@{/history(module=${module},entity=${id})}">уся історія запису →</a></div>
+  <div class="card-body">
+    <div th:if="${entries.isEmpty()}" class="muted small">Змін ще не було.</div>
+    <ul class="eh-list" th:unless="${entries.isEmpty()}">
+      <li th:each="e : ${entries}">
+        <div class="eh-top"><b th:text="${e.userName}"></b>
+          <span class="badge" th:classappend="${e.action.css}" th:text="${e.action.label}"></span>
+          <span class="muted small" th:text="${@fmt.smart(e.at)}"></span></div>
+        <div class="eh-msg" th:text="${e.message}"></div>
+        <ul class="hist-diff" th:if="${!e.details.isEmpty()}"><li th:each="d : ${e.details}" th:text="${d}"></li></ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
 <th:block th:fragment="bugStatus(b)">
   <span th:if="${b.status.name() == 'OPEN'}" class="badge danger">Відкрито</span>
   <span th:if="${b.status.name() == 'IN_PROGRESS'}" class="badge blue">В роботі</span>

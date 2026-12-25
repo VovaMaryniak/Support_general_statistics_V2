@@ -6,6 +6,7 @@
     <div><h1>Баги та фідбек клієнтам</h1>
       <p>Фіксуйте клієнтів, які зверталися з багом, — після виправлення буде видно, кому дати фідбек, і хто його вже отримав.</p></div>
     <div class="actions">
+      <th:block th:replace="~{fragments/ui :: historyLink('BUGS')}"/>
       <th:block th:replace="~{fragments/ui :: excel(${'/bugs/export.xlsx?' + filterQuery}, '/bugs/import', 'Колонки: «Баг» (обов’язково), «Заклад», «ПІБ», «Посада», «Телефон», «Контакт», «Канал звернення», «Дата звернення», «Фідбек надано» (Так/Ні). Нові баги створюються за назвою, той самий клієнт двічі не додається.')}"/>
       <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий баг</a>
     </div>

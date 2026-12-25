@@ -55,6 +55,21 @@ public class Fmt {
         return DT.format(z);
     }
 
+    /** Лише час «14:05». */
+    public String time(Instant i) {
+        return i == null ? "" : TIME.format(i.atZone(zone));
+    }
+
+    /** Заголовок дня: «Сьогодні», «Вчора», «Понеділок, 21.12.2026». */
+    public String dayTitle(LocalDate d) {
+        if (d == null) return "";
+        LocalDate today = LocalDate.now(zone);
+        if (d.equals(today)) return "Сьогодні";
+        if (d.equals(today.minusDays(1))) return "Вчора";
+        String[] names = {"Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"};
+        return names[d.getDayOfWeek().getValue() - 1] + ", " + DATE.format(d);
+    }
+
     public String ago(Instant i) {
         if (i == null) return "ніколи";
         long min = Duration.between(i, Instant.now()).toMinutes();

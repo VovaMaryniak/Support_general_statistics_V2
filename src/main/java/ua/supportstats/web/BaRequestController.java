@@ -143,8 +143,13 @@ public class BaRequestController {
                          @RequestParam(defaultValue = "") String back,
                          Authentication principal, RedirectAttributes flash) {
         try {
+            var before = service.find(id).map(BaRequestController::snapshot).orElse(java.util.Map.of());
             service.update(id, me(principal), isAdmin(principal), establishment, contactPerson, text,
                     parseStatusOr(status, BaRequest.Status.NEW), decisionComment, details(requestDate, phone, receiverId));
+            service.find(id).ifPresent(r -> {
+                ua.supportstats.service.Audit.target(r.getId(), r.getEstablishment(), "");
+                ua.supportstats.service.Audit.changes(before, snapshot(r));
+            });
             flash.addFlashAttribute("success", "Запит збережено");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -158,7 +163,12 @@ public class BaRequestController {
                             Authentication principal, RedirectAttributes flash) {
         try {
             BaRequest.Status s = parseStatusOr(status, BaRequest.Status.NEW);
+            var before = service.find(id).map(BaRequestController::snapshot).orElse(java.util.Map.of());
             service.setStatus(id, me(principal), isAdmin(principal), s);
+            service.find(id).ifPresent(r -> {
+                ua.supportstats.service.Audit.target(r.getId(), r.getEstablishment(), "");
+                ua.supportstats.service.Audit.changes(before, snapshot(r));
+            });
             flash.addFlashAttribute("success", "Статус змінено: «" + s.getLabel() + "»");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -235,5 +245,11 @@ public class BaRequestController {
             sb.append(k).append('=').append(URLEncoder.encode(v, StandardCharsets.UTF_8));
         });
         return sb.toString();
+    }
+
+    private static java.util.Map<String, String> snapshot(BaRequest r) {
+        return ua.supportstats.service.Audit.snapshot("Заклад", r.getEstablishment(), "Контактна особа", r.getContactPerson(), "Телефон ініціатора", r.getInitiatorPhone(),
+                "Дата звернення", r.getRequestDate(), "Менеджер, що отримав запит", r.getReceiverName(), "Текст запиту", r.getText(),
+                "Статус", r.getStatus().getLabel(), "Коментар рішення", r.getDecisionComment());
     }
 }

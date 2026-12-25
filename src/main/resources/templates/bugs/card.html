@@ -176,6 +176,7 @@
           </div>
         </div>
       </div>
+      <th:block th:if="${changes != null}"><div th:replace="~{fragments/ui :: entityHistory(${changes}, 'BUGS', ${b.id})}"></div></th:block>
     </div>
   </div>
 </section>

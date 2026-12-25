@@ -8,6 +8,7 @@
       <p><span th:text="${@fmt.date(f.from)}"></span> – <span th:text="${@fmt.date(f.to)}"></span> · статистика лише по дзвінках</p>
     </div>
     <div class="actions">
+      <th:block th:replace="~{fragments/ui :: historyLink('INTERACTIONS')}"/>
       <form method="get" action="/interactions" class="actions">
         <input type="hidden" th:each="e : ${f.asParams()}" th:if="${e.key != 'q'}" th:name="${e.key}" th:value="${e.value}">
         <input type="search" name="q" th:value="${f.q}" placeholder="Пошук: клієнт, телефон, питання, ID…" style="width:300px">

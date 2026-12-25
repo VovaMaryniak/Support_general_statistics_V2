@@ -77,7 +77,10 @@ public class InstructionController {
                        Principal principal, RedirectAttributes flash) {
         try {
             var f = new InstructionService.Form(title, url, id(responsibleId), date(editedOn), esoz);
+            var before = id == null ? java.util.Map.<String, String>of() : snapshot(service.get(id));
             Instruction i = id == null ? service.create(f, users.byUsername(principal.getName())) : service.update(id, f);
+            ua.supportstats.service.Audit.target(i.getId(), i.getTitle(), "");
+            if (id != null) ua.supportstats.service.Audit.changes(before, snapshot(i));
             flash.addFlashAttribute("success", (id == null ? "Інструкцію додано: «" : "Зміни збережено: «") + i.getTitle() + "»");
             return "redirect:/instructions";
         } catch (IllegalArgumentException e) {
@@ -130,5 +133,10 @@ public class InstructionController {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Невірна дата: " + s);
         }
+    }
+
+    private static java.util.Map<String, String> snapshot(Instruction i) {
+        return ua.supportstats.service.Audit.snapshot("Назва", i.getTitle(), "Посилання", i.getUrl(), "Відповідальний", i.getResponsibleLabel(),
+                "Дата редагування", i.getEditedOn(), "Технічні вимоги ЕСОЗ", i.getEsozRequirements());
     }
 }

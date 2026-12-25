@@ -105,6 +105,12 @@ public class BaRequestService {
         return users.findAllByOrderByUsername();
     }
 
+    /** Запит для перегляду (напр., знімок для історії змін). */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.Optional<BaRequest> find(long id) {
+        return repo.findById(id);
+    }
+
     private BaRequest editable(long id, AppUser actor, boolean admin) {
         BaRequest r = repo.findById(id).orElseThrow(() -> new IllegalArgumentException("Запит не знайдено"));
         if (!admin && !r.isOwnedBy(actor)) {

@@ -27,6 +27,13 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 @Controller
 @RequestMapping("/interactions")
 public class InteractionController {
+    private ua.supportstats.service.AuditService audit;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setAudit(ua.supportstats.service.AuditService audit) {
+        this.audit = audit;
+    }
+
     static final int PAGE_SIZE = 50;
 
     private final InteractionQueryService query;
@@ -123,6 +130,7 @@ public class InteractionController {
                         : cb.and(cb.equal(root.get("customerPhone"), it.getCustomerPhone()), cb.notEqual(root.get("id"), it.getId())),
                 PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
         history.forEach(h -> { if (h.getCategory() != null) h.getCategory().getName(); });
+        if (audit != null) model.addAttribute("changes", audit.forEntity(ua.supportstats.service.AuditService.Module.INTERACTIONS, id, 10));
         model.addAttribute("history", history);
         return "interactions/card";
     }
@@ -142,6 +150,7 @@ public class InteractionController {
                        org.springframework.security.core.Authentication auth,
                        RedirectAttributes flash) {
         Interaction it = repo.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        var before = cardSnapshot(it);
         it.setQuestion(question.strip());
         it.setComment(comment.strip());
         it.setCustomerName(customerName.strip());
@@ -158,6 +167,8 @@ public class InteractionController {
         it.setCategory(category);
         repo.flush();
         flash.addFlashAttribute("success", "Картку збережено");
+        ua.supportstats.service.Audit.target(it.getId(), cardLabel(it), "/interactions/" + it.getId());
+        ua.supportstats.service.Audit.changes(before, cardSnapshot(it));
 
         if (!next.isBlank()) {
             var nextCall = query.page(Filters.of(Map.of("from", "2000-01-01"), zone).withView("nocard"),
@@ -169,6 +180,18 @@ public class InteractionController {
         }
         String b = safeBack(back);
         return "redirect:" + (b.isEmpty() ? "/interactions?view=nocard" : b);
+    }
+
+    private static java.util.Map<String, String> cardSnapshot(Interaction it) {
+        return ua.supportstats.service.Audit.snapshot("Питання", it.getQuestion(), "Категорія", it.getCategory() == null ? "" : it.getCategory().getName(),
+                "Коментар", it.getComment(), "ПІБ клієнта", it.getCustomerName(), "Заклад", it.getCustomerOrg(), "Посада", it.getCustomerPosition());
+    }
+
+    /** Підпис картки в історії: «Дзвінок · ПІБ / заклад / телефон». */
+    static String cardLabel(Interaction it) {
+        String who = !it.getCustomerName().isBlank() ? it.getCustomerName() : !it.getCustomerOrg().isBlank() ? it.getCustomerOrg()
+                : ua.supportstats.service.Phones.pretty(it.getCustomerPhone());
+        return it.getSource().getLabel() + (who == null || who.isBlank() ? "" : " · " + who);
     }
 
     /** Дозволяємо повертатися лише на внутрішні сторінки. */

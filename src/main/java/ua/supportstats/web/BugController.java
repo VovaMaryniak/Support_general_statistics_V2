@@ -27,6 +27,13 @@ import ua.supportstats.service.UserService;
 @Controller
 @RequestMapping("/bugs")
 public class BugController {
+    private ua.supportstats.service.AuditService audit;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setAudit(ua.supportstats.service.AuditService audit) {
+        this.audit = audit;
+    }
+
     private final BugService service;
     private final UserService users;
     private final ZoneId zone;
@@ -84,6 +91,7 @@ public class BugController {
         b.getClients().forEach(c -> messages.put(c.getId(), BugService.message(b, c)));
         model.addAttribute("messages", messages);
         model.addAttribute("sample", BugService.message(b, b.getClients().isEmpty() ? null : b.getClients().get(0)));
+        if (audit != null) model.addAttribute("changes", audit.forEntity(ua.supportstats.service.AuditService.Module.BUGS, b.getId(), 10));
         return "bugs/card";
     }
 
@@ -92,7 +100,11 @@ public class BugController {
                          @RequestParam(defaultValue = "") String description, @RequestParam(defaultValue = "") String trackerUrl,
                          RedirectAttributes flash) {
         try {
-            service.update(id, new BugService.BugForm(title, description, trackerUrl));
+            Bug old = service.get(id);
+            var before = ua.supportstats.service.Audit.snapshot("Назва", old.getTitle(), "Опис", old.getDescription(), "Посилання на задачу", old.getTrackerUrl());
+            Bug nb = service.update(id, new BugService.BugForm(title, description, trackerUrl));
+            mark(nb);
+            ua.supportstats.service.Audit.changes(before, ua.supportstats.service.Audit.snapshot("Назва", nb.getTitle(), "Опис", nb.getDescription(), "Посилання на задачу", nb.getTrackerUrl()));
             flash.addFlashAttribute("success", "Зміни збережено");
             return "redirect:/bugs/" + id;
         } catch (IllegalArgumentException e) {
@@ -105,7 +117,11 @@ public class BugController {
     public String status(@PathVariable long id, @RequestParam String status, @RequestParam(required = false) String fixNote,
                          RedirectAttributes flash) {
         try {
+            Bug old = service.get(id);
+            var before = ua.supportstats.service.Audit.snapshot("Статус", old.getStatus().getLabel(), "Що виправлено", old.getFixNote());
             Bug b = service.status(id, Bug.Status.valueOf(status), fixNote);
+            mark(b);
+            ua.supportstats.service.Audit.changes(before, ua.supportstats.service.Audit.snapshot("Статус", b.getStatus().getLabel(), "Що виправлено", b.getFixNote()));
             flash.addFlashAttribute("success", b.getStatus() == Bug.Status.FIXED
                     ? (b.getPendingCount() > 0 ? "Баг виправлено. Повідомте клієнтів: " + b.getPendingCount() + " — нижче готовий текст повідомлення."
                     : "Баг позначено виправленим")
@@ -157,6 +173,7 @@ public class BugController {
             else if (!bugId.isBlank()) bid = Long.parseLong(bugId);
             else throw new IllegalArgumentException("Оберіть баг або вкажіть назву нового");
             var c = service.addFromInteraction(bid, interactionId, me);
+            mark(c.getBug());
             flash.addFlashAttribute("success", "Клієнта додано до бага «" + c.getBug().getTitle() + "» — після виправлення його буде видно у списку на фідбек");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -177,6 +194,7 @@ public class BugController {
                 throw new IllegalArgumentException("Невідомий стан фідбеку");
             }
             var c = service.feedback(cid, st, via, note, users.byUsername(auth.getName()));
+            mark(c.getBug());
             flash.addFlashAttribute("success", switch (st) {
                 case DONE -> "Позначено: фідбек надано — " + c.getGreetingName();
                 case NO_ANSWER -> "Позначено: не додзвонились до клієнта (" + c.getAttemptsText() + ") — " + c.getGreetingName();
@@ -207,6 +225,7 @@ public class BugController {
         boolean admin = auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         try {
             var c = service.removeClient(cid, users.byUsername(auth.getName()), admin);
+            mark(c.getBug());
             flash.addFlashAttribute("success", "Клієнта прибрано зі списку");
             return "redirect:/bugs/" + c.getBug().getId() + "#clients";
         } catch (IllegalArgumentException e) {
@@ -226,5 +245,10 @@ public class BugController {
         var me = users.byUsername(auth.getName());
         ExcelHttp.importFile(file, flash, in -> service.importFile(in, me));
         return "redirect:/bugs";
+    }
+
+    /** Підпис бага в історії змін. */
+    private static void mark(Bug b) {
+        ua.supportstats.service.Audit.target(b.getId(), b.getTitle(), "/bugs/" + b.getId());
     }
 }

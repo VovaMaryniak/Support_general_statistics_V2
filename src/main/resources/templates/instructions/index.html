@@ -6,6 +6,7 @@
     <div><h1>Робота з інструкціями для користувачів МІС</h1>
       <p>Посилання на інструкції, відповідальні, дата редагування та технічні вимоги ЕСОЗ, до яких інструкцію оновлено.</p></div>
     <div class="actions">
+      <th:block th:replace="~{fragments/ui :: historyLink('INSTRUCTIONS')}"/>
       <th:block th:replace="~{fragments/ui :: excel(${'/instructions/export.xlsx?' + filterQuery}, '/instructions/import', 'Колонки: «Назва», «Посилання», «Відповідальний» (ПІБ або логін), «Дата редагування», «Технічні вимоги ЕСОЗ».')}"/>
       <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Нова інструкція</a>
     </div>

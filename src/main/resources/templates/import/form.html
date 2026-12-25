@@ -5,7 +5,7 @@
   <div class="page-head">
     <div><h1>Імпорт Excel із дзвінками</h1>
       <p>Завантажте журнал дзвінків, щоб перенести історію в систему. Повторне завантаження того самого файлу не створить дублів.</p></div>
-    <div class="actions"><a class="btn" href="/import/template.xlsx"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Шаблон файлу</a></div>
+    <div class="actions"><th:block th:replace="~{fragments/ui :: historyLink('IMPORT')}"/><a class="btn" href="/import/template.xlsx"><th:block th:replace="~{fragments/ui :: icon('download')}"/>Шаблон файлу</a></div>
   </div>
 
   <div class="alert err" th:if="${error}"><th:block th:replace="~{fragments/ui :: icon('alert')}"/><span th:text="${error}"></span></div>
