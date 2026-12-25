@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Користувачі', ~{::section}, ~{})}">
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Менеджери технічної підтримки', ~{::section}, ~{})}">
 <body>
 <section>
   <div class="page-head">
-    <div><h1>Користувачі</h1><p>Хто має доступ до системи. Керівник відділу технічної підтримки також керує користувачами та синхронізацією.</p></div>
+    <div><h1>Менеджери технічної підтримки</h1><p>Хто має доступ до системи. Керівник відділу технічної підтримки також керує користувачами та синхронізацією.</p></div>
     <div class="actions">
       <th:block th:replace="~{fragments/ui :: historyLink('USERS')}"/>
       <th:block th:replace="~{fragments/ui :: excel('/users/export.xlsx', '/users/import', 'Колонки: «Логін» (обов’язково), «ПІБ», «Роль», «Доступ» (Активний/Вимкнений), «Новий пароль». Для нового логіна пароль обов’язковий (від 8 символів); для наявного — лише якщо треба змінити. Після імпорту видаліть файл з паролями.')}"/>

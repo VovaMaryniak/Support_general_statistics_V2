@@ -27,7 +27,7 @@
              th:text="${'Далі: ' + s.next.type.label + ', ' + s.nextPeriod}" th:title="${s.next.type.label + ', ' + s.nextPeriod}"></div>
       </div>
     </a>
-    <div class="card card-pad muted" th:if="${statuses.isEmpty()}">Немає активних менеджерів технічної підтримки. Додайте їх у розділі «Користувачі».</div>
+    <div class="card card-pad muted" th:if="${statuses.isEmpty()}">Немає активних менеджерів технічної підтримки. Додайте їх у розділі «Менеджери технічної підтримки».</div>
   </div>
 
   <div class="grid grid-3-1">

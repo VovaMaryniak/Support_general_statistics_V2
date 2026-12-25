@@ -90,7 +90,7 @@ class HistoryTest extends IntegrationTestBase {
                 .andExpect(content().string(not(containsString("hist-module\" href=\"/history?module=USERS"))));
         mvc.perform(get("/history").with(m1).param("module", "USERS"))
                 .andExpect(content().string(containsString("бачить лише керівник відділу")));
-        mvc.perform(get("/history").with(admin).param("module", "USERS")).andExpect(content().string(containsString("Користувачі")));
+        mvc.perform(get("/history").with(admin).param("module", "USERS")).andExpect(content().string(containsString("Менеджери технічної підтримки")));
 
         // Фільтр за записом і пошук
         mvc.perform(get("/history").with(m1).param("module", "BUGS").param("entity", String.valueOf(bugId)))

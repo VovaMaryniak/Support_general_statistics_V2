@@ -31,7 +31,7 @@
         <a th:href="@{/directions}" th:classappend="${#strings.startsWith(path, '/directions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/>Напрямки звернень</a>
         <a th:href="@{/absences}" th:classappend="${#strings.startsWith(path, '/absences')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/>Відсутність менеджерів</a>
         <a th:href="@{/categories}" th:classappend="${#strings.startsWith(path, '/categories')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('tag')}"/>Категорії питань</a>
-        <a th:href="@{/users}" th:classappend="${#strings.startsWith(path, '/users')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('users')}"/>Користувачі</a>
+        <a th:href="@{/users}" th:classappend="${#strings.startsWith(path, '/users')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('users')}"/>Менеджери технічної підтримки</a>
       </th:block>
     </nav>
     <div class="sidebar-foot" th:if="${currentUser != null}">

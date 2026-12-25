@@ -31,7 +31,7 @@ public class AuditService {
         ABSENCES("Відсутність менеджерів", "/absences", true),
         DIRECTIONS("Напрямки звернень", "/directions", true),
         CATEGORIES("Категорії та довідники", "/categories", true),
-        USERS("Користувачі", "/users", true),
+        USERS("Менеджери технічної підтримки", "/users", true),
         SYNC("Синхронізація", "/sync", true),
         IMPORT("Імпорт Excel", "/import", true),
         ACCOUNT("Паролі", "/profile", true),

@@ -123,7 +123,7 @@ public class ExcelBlocksService {
             rows.add(new Object[]{u.getUsername(), u.getFullName(), u.getRole().getLabel(), u.isEnabled() ? "Активний" : "Вимкнений",
                     "", u.getLastLoginAt() == null ? null : LocalDateTime.ofInstant(u.getLastLoginAt(), zone)});
         }
-        return ExcelSheets.write(new SheetData("Користувачі", List.of(new Col("Логін", 18), new Col("ПІБ", 28),
+        return ExcelSheets.write(new SheetData("Менеджери", List.of(new Col("Логін", 18), new Col("ПІБ", 28),
                 new Col("Роль", 36), new Col("Доступ", 12), new Col("Новий пароль", 18), new Col("Останній вхід", 17)), rows));
     }
 
