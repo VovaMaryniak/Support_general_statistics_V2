@@ -77,26 +77,29 @@ class HistoryTest extends IntegrationTestBase {
         mvc.perform(post("/notes").with(m1).with(csrf()).param("title", "Особисте"));
         assertThat(count("TRUE")).isEqualTo(before);
 
-        // Сторінка бага показує історію запису
-        mvc.perform(get("/bugs/" + bugId).with(m1)).andExpect(content().string(containsString("Історія змін")))
+        // Історію запису на сторінці бага бачить лише керівник відділу
+        mvc.perform(get("/bugs/" + bugId).with(m1)).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Історія змін"))))
+                .andExpect(content().string(not(containsString("Статус: «Відкрито» → «В роботі»"))));
+        mvc.perform(get("/bugs/" + bugId).with(admin)).andExpect(content().string(containsString("Історія змін")))
                 .andExpect(content().string(containsString("Статус: «Відкрито» → «В роботі»")));
 
         // Дія керівника в модулі «Користувачі»: менеджер її не бачить, керівник — бачить
         mvc.perform(post("/users").with(admin).with(csrf()).param("username", "hist_new").param("fullName", "Новий Менеджер")
                 .param("password", "password123").param("role", "USER")).andExpect(status().is3xxRedirection());
         assertThat(count("module = 'USERS' AND action = 'CREATE'")).isEqualTo(1);
-        mvc.perform(get("/history").with(m1)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Помилка 500 у довідці")))
-                .andExpect(content().string(not(containsString("hist-module\" href=\"/history?module=USERS"))));
-        mvc.perform(get("/history").with(m1).param("module", "USERS"))
-                .andExpect(content().string(containsString("бачить лише керівник відділу")));
+        // Сторінка «Історія змін» — лише для керівника відділу
+        mvc.perform(get("/history").with(m1)).andExpect(status().isForbidden());
+        mvc.perform(get("/bugs").with(m1)).andExpect(content().string(not(containsString("href=\"/history"))));
+        mvc.perform(get("/history").with(admin)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Помилка 500 у довідці")));
         mvc.perform(get("/history").with(admin).param("module", "USERS")).andExpect(content().string(containsString("Менеджери технічної підтримки")));
 
         // Фільтр за записом і пошук
-        mvc.perform(get("/history").with(m1).param("module", "BUGS").param("entity", String.valueOf(bugId)))
+        mvc.perform(get("/history").with(admin).param("module", "BUGS").param("entity", String.valueOf(bugId)))
                 .andExpect(content().string(containsString("Показано історію одного запису")))
                 .andExpect(content().string(containsString("Записів: 2")));
-        mvc.perform(get("/history").with(m1).param("q", "Петрівка")).andExpect(content().string(containsString("Записів: 1")));
+        mvc.perform(get("/history").with(admin).param("q", "Петрівка")).andExpect(content().string(containsString("Записів: 1")));
 
         // Excel — лише керівник
         mvc.perform(get("/history/export.xlsx").with(m1)).andExpect(status().isForbidden());

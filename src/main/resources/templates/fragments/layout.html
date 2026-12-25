@@ -24,13 +24,13 @@
       <a th:href="@{/instructions}" th:classappend="${#strings.startsWith(path, '/instructions')} ? 'active'" title="Робота з інструкціями для користувачів МІС"><th:block th:replace="~{fragments/ui :: icon('book')}"/>Інструкції МІС</a>
       <a th:href="@{/templates}" th:classappend="${#strings.startsWith(path, '/templates')} ? 'active'" title="Готові відповіді на чати: скопіювати й надіслати клієнту"><th:block th:replace="~{fragments/ui :: icon('copy')}"/>Шаблони відповідей</a>
       <a th:href="@{/notes}" th:classappend="${#strings.startsWith(path, '/notes')} ? 'active'" title="Особисті закладки та нагадування — бачите лише ви"><th:block th:replace="~{fragments/ui :: icon('bookmark')}"/>Закладки та нагадування<span class="badge count" data-notes-badge th:hidden="${notesDue == 0}" th:text="${notesDue}" title="Нагадування, час яких настав"></span></a>
-      <a th:href="@{/history}" th:classappend="${#strings.startsWith(path, '/history')} ? 'active'" title="Хто, коли і що змінив у програмі"><th:block th:replace="~{fragments/ui :: icon('history')}"/>Історія змін</a>
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Керування</div>
         <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>
         <a th:href="@{/directions}" th:classappend="${#strings.startsWith(path, '/directions')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('inbox')}"/>Напрямки звернень</a>
         <a th:href="@{/absences}" th:classappend="${#strings.startsWith(path, '/absences')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('calendar')}"/>Відсутність менеджерів</a>
         <a th:href="@{/categories}" th:classappend="${#strings.startsWith(path, '/categories')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('tag')}"/>Категорії питань</a>
+        <a th:href="@{/history}" th:classappend="${#strings.startsWith(path, '/history')} ? 'active'" title="Хто, коли і що змінив у програмі"><th:block th:replace="~{fragments/ui :: icon('history')}"/>Історія змін</a>
         <a th:href="@{/users}" th:classappend="${#strings.startsWith(path, '/users')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('users')}"/>Менеджери технічної підтримки</a>
       </th:block>
     </nav>

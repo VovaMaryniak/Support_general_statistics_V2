@@ -36,7 +36,7 @@ public class SecurityConfig {
                         .requestMatchers("/css/**", "/js/**", "/favicon.svg", "/favicon.ico", "/login", "/error",
                                 "/actuator/health", "/actuator/health/**", "/webhooks/**").permitAll()
                         .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**", "/absences/**", "/directions/**",
-                                "/import", "/import/**").hasRole("ADMIN")
+                                "/import", "/import/**", "/history", "/history/**").hasRole("ADMIN")
                         // Експорт та імпорт Excel на всіх сторінках — лише керівник відділу технічної підтримки
                         .requestMatchers(RegexRequestMatcher.regexMatcher("^/([^?]*/)?export\\.xlsx(\\?.*)?$"),
                                 RegexRequestMatcher.regexMatcher("^/([^?]*/)?import(\\?.*)?$")).hasRole("ADMIN")

@@ -89,11 +89,11 @@
 
 <!-- Статус бага -->
 <!-- Кнопка «Історія змін» модуля -->
-<a th:fragment="historyLink(module)" class="btn btn-ghost" th:href="@{/history(module=${module})}" title="Хто, коли і що змінив у цьому розділі">
+<a th:fragment="historyLink(module)" th:if="${isAdmin}" class="btn btn-ghost" th:href="@{/history(module=${module})}" title="Хто, коли і що змінив у цьому розділі">
   <th:block th:replace="~{fragments/ui :: icon('history')}"/>Історія змін</a>
 
 <!-- Історія змін одного запису (на сторінці бага, картці дзвінка) -->
-<div th:fragment="entityHistory(entries, module, id)" class="card mb entity-history">
+<div th:fragment="entityHistory(entries, module, id)" th:if="${isAdmin}" class="card mb entity-history">
   <div class="card-head"><h2><th:block th:replace="~{fragments/ui :: icon('history')}"/>Історія змін</h2>
     <a class="small" th:if="${!entries.isEmpty()}" th:href="@{/history(module=${module},entity=${id})}">уся історія запису →</a></div>
   <div class="card-body">
