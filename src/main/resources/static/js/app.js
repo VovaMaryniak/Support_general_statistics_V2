@@ -153,3 +153,86 @@ document.addEventListener('click', (e) => {
   const n = nav.getBoundingClientRect(), a = active.getBoundingClientRect();
   if (a.bottom > n.bottom || a.top < n.top) nav.scrollTop += a.top - n.top - (n.height - a.height) / 2;
 })();
+
+// ---------- Шаблони відповідей: поля {Ім’я}, живий перегляд, копіювання ----------
+(function () {
+  const cards = document.querySelectorAll('[data-tpl]');
+  const FIELD = /\{([^{}\n]{1,40})\}/g;
+  const csrf = document.querySelector('meta[name=_csrf]');
+  const csrfHeader = document.querySelector('meta[name=_csrf_header]');
+
+  const fill = (card, dropEmpty) => {
+    const vals = {};
+    card.querySelectorAll('[data-field]').forEach((i) => { vals[i.dataset.field] = i.value.trim(); });
+    let text = card.dataset.body.replace(FIELD, (m, name) => {
+      const v = vals[name.trim()];
+      return v ? v : (dropEmpty ? '' : m);
+    });
+    if (dropEmpty) text = text.replace(/[ \t]*(«\s*»|„\s*“)/g, '').replace(/\(\s*\)/g, '').replace(/[ \t]+([,.!?;:])/g, '$1').replace(/[ \t]{2,}/g, ' ').replace(/,\s*([!.?])/g, '$1');
+    return text;
+  };
+
+  const render = (card) => {
+    const box = card.querySelector('[data-tpl-text]');
+    const vals = {};
+    card.querySelectorAll('[data-field]').forEach((i) => { vals[i.dataset.field] = i.value.trim(); });
+    box.textContent = '';
+    const body = card.dataset.body;
+    let last = 0;
+    for (const m of body.matchAll(FIELD)) {
+      box.append(document.createTextNode(body.slice(last, m.index)));
+      const mark = document.createElement('mark');
+      const v = vals[m[1].trim()];
+      mark.textContent = v || m[0];
+      if (v) mark.className = 'filled';
+      box.append(mark);
+      last = m.index + m[0].length;
+    }
+    box.append(document.createTextNode(body.slice(last)));
+  };
+
+  const copy = (text) => {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    const t = document.createElement('textarea');
+    t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); } finally { t.remove(); }
+    return Promise.resolve();
+  };
+
+  cards.forEach((card) => {
+    render(card);
+    card.querySelectorAll('[data-field]').forEach((i) => i.addEventListener('input', () => { i.classList.remove('need'); render(card); }));
+    const btn = card.querySelector('[data-tpl-copy]');
+    const label = btn.querySelector('span');
+    let warned = false;
+    btn.addEventListener('click', () => {
+      const empty = [...card.querySelectorAll('[data-field]')].filter((i) => !i.value.trim());
+      if (empty.length && !warned) {
+        empty.forEach((i) => i.classList.add('need'));
+        empty[0].focus();
+        warned = true;
+        label.textContent = 'Заповніть поля або натисніть ще раз';
+        setTimeout(() => { warned = false; label.textContent = 'Копіювати'; }, 5000);
+        return;
+      }
+      warned = false;
+      copy(fill(card, true)).then(() => {
+        label.textContent = 'Скопійовано ✓';
+        btn.classList.add('copied');
+        setTimeout(() => { label.textContent = 'Копіювати'; btn.classList.remove('copied'); }, 1800);
+        const h = {};
+        if (csrf && csrfHeader) h[csrfHeader.content] = csrf.content;
+        fetch('/templates/' + card.dataset.id + '/used', { method: 'POST', headers: h, credentials: 'same-origin' }).catch(() => {});
+      });
+    });
+  });
+
+  // Вставка поля у текст шаблону в позицію курсора
+  const area = document.querySelector('[data-tpl-body]');
+  document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => {
+    if (!area) return;
+    const s = area.selectionStart ?? area.value.length, e = area.selectionEnd ?? s;
+    area.setRangeText(b.dataset.insert, s, e, 'end');
+    area.focus();
+  }));
+})();

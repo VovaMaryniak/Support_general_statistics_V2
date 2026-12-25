@@ -808,3 +808,47 @@ table.ov-compact b { font-weight: 550; }
   .hist-time-m { display: inline; margin-left: auto; }
   .hist-avatar { width: 30px; height: 30px; flex-basis: 30px; font-size: 12px; }
 }
+
+/* ---------- Шаблони відповідей ---------- */
+.tpl-toolbar { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.tpl-search { display: flex; gap: 10px; }
+.search-box { flex: 1; position: relative; display: flex; align-items: center; }
+.search-box svg { position: absolute; left: 11px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+.search-box input { width: 100%; padding-left: 34px; }
+.tpl-groups .chip span { opacity: .6; margin-left: 2px; }
+.tpl-list { display: flex; flex-direction: column; gap: 12px; }
+.tpl-group-title { margin: 10px 0 -2px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2);
+                   display: flex; align-items: center; gap: 6px; }
+.tpl-group-title:first-child { margin-top: 0; }
+.tpl-group-title svg { width: 14px; height: 14px; }
+.tpl { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 80px; transition: box-shadow .2s, border-color .2s; }
+.tpl.pinned { border-left: 3px solid var(--accent); }
+.tpl.selected, .tpl:target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tpl-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.tpl-head h4 { margin: 0; font-size: 15px; font-weight: 650; }
+.tpl-text { white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.55; background: var(--surface-2);
+            border: 1px solid var(--line-2); border-radius: 10px; padding: 12px 14px; }
+.tpl-text mark { background: #fef3c7; color: #92400e; border-radius: 4px; padding: 0 3px; }
+.tpl-text mark.filled { background: #dcfce7; color: #166534; }
+.tpl-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.tpl-fields input.need { border-color: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+.tpl-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tpl-foot .btn-primary.copied { background: var(--ok, #16a34a); border-color: var(--ok, #16a34a); }
+.tpl-meta { flex: 1; min-width: 140px; }
+.tpl-actions { display: flex; gap: 2px; align-items: center; }
+.tpl-actions form { margin: 0; }
+.tpl-actions .btn.on { color: var(--accent); }
+.tpl-insert { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: -4px; }
+.tpl-insert .chip { font-size: 12px; padding: 3px 9px; cursor: pointer; }
+.tpl-side { position: sticky; top: 16px; align-self: start; }
+.tpl-help h3 { margin: 0 0 8px; font-size: 14px; }
+.tpl-help ol { margin: 0 0 8px; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 1100px) { .tpl-side { position: static; } }
+@media (max-width: 640px) {
+  .tpl { padding: 14px; }
+  .tpl-search { flex-direction: column; }
+  .tpl-groups { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .tpl-groups .chip { white-space: nowrap; }
+  .tpl-foot .btn-primary { flex: 1; justify-content: center; }
+  .tpl-meta { order: 3; flex-basis: 100%; }
+}

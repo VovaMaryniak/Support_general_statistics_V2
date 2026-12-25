@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Шаблони відповідей', ~{::section}, ~{})}">
+<body>
+<section th:with="back=${'/templates' + (#strings.isEmpty(q) and #strings.isEmpty(group) and sort == 'GROUP' ? '' : '?q=' + #uris.escapeQueryParam(q) + '&group=' + #uris.escapeQueryParam(group) + '&sort=' + sort)}">
+  <div class="page-head">
+    <div><h1>Шаблони відповідей</h1>
+      <p>Готові відповіді на чати Viber, Telegram, WhatsApp і пошту — спільні для всього відділу. Заповніть поля, скопіюйте й вставте в чат.</p></div>
+    <div class="actions">
+      <th:block th:replace="~{fragments/ui :: historyLink('TEMPLATES')}"/>
+      <th:block th:replace="~{fragments/ui :: excel(${'/templates/export.xlsx?q=' + #uris.escapeQueryParam(q) + '&group=' + #uris.escapeQueryParam(group)}, '/templates/import', 'Колонки: «Назва» і «Текст» (обов’язково), «Група». Рядок з ID наявного шаблону оновлює його, інші додаються. Поля для заповнення пишіть у фігурних дужках: {Ім’я}.')}"/>
+      <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий шаблон</a>
+    </div>
+  </div>
+
+  <div class="grid grid-3-1">
+    <div>
+      <div class="card mb tpl-toolbar">
+        <form method="get" action="/templates" class="tpl-search">
+          <input type="hidden" name="group" th:value="${group}">
+          <label class="search-box"><th:block th:replace="~{fragments/ui :: icon('search')}"/>
+            <input type="search" name="q" th:value="${q}" placeholder="Пошук у назві й тексті шаблону…" aria-label="Пошук"></label>
+          <select name="sort" onchange="this.form.requestSubmit()" aria-label="Порядок">
+            <option value="GROUP" th:selected="${sort == 'GROUP'}">За групами</option>
+            <option value="POPULAR" th:selected="${sort == 'POPULAR'}">Найчастіше копіюють</option>
+            <option value="RECENT" th:selected="${sort == 'RECENT'}">Нещодавно змінені</option>
+            <option value="ABC" th:selected="${sort == 'ABC'}">За назвою</option>
+          </select>
+        </form>
+        <div class="chips tpl-groups">
+          <a class="chip" th:classappend="${#strings.isEmpty(group)} ? 'active'" th:href="@{/templates(q=${q},sort=${sort})}">Усі <span th:text="${total}"></span></a>
+          <a class="chip" th:each="g : ${groups}" th:classappend="${group == g.key} ? 'active'"
+             th:href="@{/templates(group=${g.key},q=${q},sort=${sort})}"><th:block th:text="${g.key}"/> <span th:text="${g.value}"></span></a>
+        </div>
+      </div>
+
+      <div th:if="${rows.isEmpty()}" class="card card-pad empty">
+        <th:block th:replace="~{fragments/ui :: icon('copy')}"/>
+        <strong th:text="${#strings.isEmpty(q) and #strings.isEmpty(group) ? 'Шаблонів ще немає' : 'Нічого не знайдено'}"></strong>
+        <th:block th:text="${#strings.isEmpty(q) and #strings.isEmpty(group) ? 'Додайте перший шаблон у формі праворуч.' : 'Спробуйте інший пошук або групу.'}"/>
+      </div>
+
+      <div class="tpl-list">
+        <th:block th:each="t, st : ${rows}">
+          <h3 class="tpl-group-title" th:if="${sort == 'GROUP' and !t.pinned and (st.first or rows[st.index - 1].pinned or rows[st.index - 1].groupName != t.groupName)}"
+              th:text="${#strings.isEmpty(t.groupName) ? 'Без групи' : t.groupName}"></h3>
+          <h3 class="tpl-group-title" th:if="${sort == 'GROUP' and t.pinned and st.first}"><th:block th:replace="~{fragments/ui :: icon('pin')}"/>Закріплені</h3>
+          <article class="tpl card" th:id="${'t-' + t.id}" data-tpl th:attr="data-id=${t.id},data-body=${t.body}"
+                   th:classappend="${(t.pinned ? 'pinned' : '') + (editId != null and editId == t.id ? ' selected' : '')}">
+            <header class="tpl-head">
+              <h4 th:text="${t.title}"></h4>
+              <span class="badge" th:if="${!#strings.isEmpty(t.groupName)}" th:text="${t.groupName}"></span>
+            </header>
+            <div class="tpl-text" data-tpl-text th:text="${t.body}"></div>
+            <div class="tpl-fields" th:if="${!t.fields.isEmpty()}">
+              <label class="field" th:each="fl : ${t.fields}"><span th:text="${fl}"></span>
+                <input type="text" th:attr="data-field=${fl}" th:placeholder="${'впишіть: ' + #strings.toLowerCase(fl)}" autocomplete="off"></label>
+            </div>
+            <footer class="tpl-foot">
+              <button class="btn btn-primary" type="button" data-tpl-copy><th:block th:replace="~{fragments/ui :: icon('copy')}"/><span>Копіювати</span></button>
+              <span class="muted small tpl-meta" th:text="${(t.uses > 0 ? 'скопійовано ' + t.uses + ' ' + @fmt.plural(t.uses, 'раз', 'рази', 'разів') + ' · ' : '') + 'автор: ' + (#strings.isEmpty(t.authorLabel) ? 'стартовий набір' : t.authorLabel)}"></span>
+              <span class="tpl-actions">
+                <form method="post" th:action="@{/templates/{id}/pin(id=${t.id})}">
+                  <input type="hidden" name="back" th:value="${back}">
+                  <button class="btn btn-sm btn-ghost" type="submit" th:classappend="${t.pinned} ? 'on'"
+                          th:title="${t.pinned ? 'Відкріпити' : 'Закріпити вгорі для всіх'}"><th:block th:replace="~{fragments/ui :: icon('pin')}"/></button>
+                </form>
+                <a class="btn btn-sm btn-ghost" th:href="@{/templates(edit=${t.id},q=${q},group=${group},sort=${sort})} + '#new'" title="Редагувати"><th:block th:replace="~{fragments/ui :: icon('edit')}"/></a>
+                <form method="post" th:action="@{/templates/{id}/delete(id=${t.id})}" th:if="${isAdmin or t.isOwnedBy(me)}"
+                      th:attr="data-confirm=${'Видалити шаблон «' + t.title + '» для всього відділу?'}">
+                  <input type="hidden" name="back" th:value="${back}">
+                  <button class="btn btn-sm btn-ghost btn-danger" type="submit" title="Видалити"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button>
+                </form>
+              </span>
+            </footer>
+          </article>
+        </th:block>
+      </div>
+    </div>
+
+    <div class="tpl-side">
+      <div class="card mb tpl-form-card" id="new">
+        <div class="card-head"><h2 th:text="${editId != null} ? 'Редагувати шаблон' : 'Новий шаблон'"></h2>
+          <a class="btn btn-sm btn-ghost" th:if="${editId != null}" th:href="@{/templates(q=${q},group=${group},sort=${sort})}">Скасувати</a></div>
+        <div class="card-body">
+          <form method="post" th:action="@{/templates}" class="stack" th:with="d=${draft}">
+            <input type="hidden" name="id" th:if="${editId != null}" th:value="${editId}">
+            <input type="hidden" name="back" th:value="${back}">
+            <label class="field"><span>Назва</span>
+              <input type="text" name="title" maxlength="200" required th:value="${d != null ? d.title : ''}" placeholder="Напр.: Як скинути пароль"></label>
+            <label class="field"><span>Група</span>
+              <input type="text" name="group" maxlength="100" list="tpl-groups" th:value="${d != null ? d.group : ''}" placeholder="Оберіть або впишіть нову"></label>
+            <datalist id="tpl-groups"><option th:each="g : ${groups}" th:if="${g.key != 'Без групи'}" th:value="${g.key}"></option></datalist>
+            <label class="field"><span>Текст відповіді</span>
+              <textarea name="body" rows="8" maxlength="4000" required data-tpl-body th:text="${d != null ? d.body : ''}"
+                        placeholder="Добрий день, {Ім’я}! …"></textarea></label>
+            <div class="tpl-insert">
+              <span class="muted small">Вставити поле:</span>
+              <button type="button" class="chip" th:each="fl : ${ {'Ім’я', 'Заклад', 'Проблема', 'Посилання', 'Дата', 'Номер звернення'} }"
+                      th:attr="data-insert=${'{' + fl + '}'}" th:text="${fl}"></button>
+            </div>
+            <p class="hint">Слова у фігурних дужках, як <b>{Ім’я}</b>, — це поля: перед копіюванням менеджер упише туди значення.</p>
+            <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/><span th:text="${editId != null} ? 'Зберегти зміни' : 'Додати шаблон'"></span></button>
+          </form>
+        </div>
+      </div>
+      <div class="card card-pad tpl-help">
+        <h3>Як користуватися</h3>
+        <ol>
+          <li>Знайдіть шаблон пошуком або в групі.</li>
+          <li>Заповніть поля (ім’я клієнта, заклад…) — текст одразу оновиться.</li>
+          <li>Натисніть <b>«Копіювати»</b> і вставте в чат (Ctrl+V).</li>
+        </ol>
+        <p class="muted small">Шаблони спільні: зміни бачить увесь відділ. Закріплені шаблони показуються першими. Видаляти може автор шаблону або керівник відділу.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -27,6 +27,7 @@ public class AuditService {
         REQUESTS("Запити до БА", "/requests", false),
         WORKOFFS("Відпрацювання та напрацювання", "/workoffs", false),
         INSTRUCTIONS("Інструкції МІС", "/instructions", false),
+        TEMPLATES("Шаблони відповідей", "/templates", false),
         ABSENCES("Відсутність менеджерів", "/absences", true),
         DIRECTIONS("Напрямки звернень", "/directions", true),
         CATEGORIES("Категорії та довідники", "/categories", true),
@@ -59,6 +60,7 @@ public class AuditService {
                 case "requests" -> REQUESTS;
                 case "workoffs" -> WORKOFFS;
                 case "instructions" -> INSTRUCTIONS;
+                case "templates" -> TEMPLATES;
                 case "absences" -> ABSENCES;
                 case "directions" -> DIRECTIONS;
                 case "categories" -> CATEGORIES;
