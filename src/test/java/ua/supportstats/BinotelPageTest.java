@@ -98,4 +98,37 @@ class BinotelPageTest extends IntegrationTestBase {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/" + id + "/quick").with(u)
                 .param("question", "x")).andExpect(status().is(419));
     }
+
+    @Test
+    void batchFill() throws Exception {
+        long a = interactions.upsert(Source.BINOTEL, "bt1", Instant.now(), it -> it.setStatus("answered"), null, false).interaction().getId();
+        long b = interactions.upsert(Source.BINOTEL, "bt2", Instant.now(), it -> it.setStatus("answered"), null, false).interaction().getId();
+        long c = interactions.upsert(Source.BINOTEL, "bt3", Instant.now(), it -> it.setStatus("answered"), null, false).interaction().getId();
+        long d = interactions.upsert(Source.BINOTEL, "bt4", Instant.now(), it -> it.setStatus("answered"), null, false).interaction().getId();
+        jdbc.update("insert into categories(name) values ('Пакетна') on conflict do nothing");
+        Long cat = jdbc.queryForObject("select id from categories where name = 'Пакетна'", Long.class);
+        var u = user("u").roles("USER");
+        mvc.perform(get("/interactions/batch").with(u)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Пакетне заповнення карток")))
+                .andExpect(content().string(containsString("name=\"q_" + a + "\"")));
+        // d тим часом заповнив хтось інший — не перезаписуємо
+        jdbc.update("update interactions set question = 'Вже заповнено' where id = ?", d);
+        String before = jdbc.queryForObject("select count(*) from audit_log where message = 'Картку заповнено (пакетне заповнення)'", Integer.class).toString();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/batch").with(u)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .param("ids", a + "," + b + "," + c + "," + d)
+                        .param("q_" + a, "Питання А").param("cat_" + b, String.valueOf(cat)).param("c_" + c, "лише коментар")
+                        .param("q_" + d, "Перезапис").param("back", "//evil.com"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/interactions/batch"))
+                .andExpect(flash().attribute("success", containsString("Збережено 2 картки")))
+                .andExpect(flash().attribute("success", containsString("1 вже заповнили інші")))
+                .andExpect(flash().attribute("batchErrors", org.hamcrest.Matchers.hasSize(1)));
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select question from interactions where id = ?", String.class, a)).isEqualTo("Питання А");
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select category_id from interactions where id = ?", Long.class, b)).isEqualTo(cat);
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select question from interactions where id = ?", String.class, c)).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select question from interactions where id = ?", String.class, d)).isEqualTo("Вже заповнено");
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from audit_log where message = 'Картку заповнено (пакетне заповнення)'", Integer.class))
+                .isEqualTo(Integer.parseInt(before) + 2);
+    }
 }

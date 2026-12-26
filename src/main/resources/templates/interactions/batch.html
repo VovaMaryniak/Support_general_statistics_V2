@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Пакетне заповнення карток', ~{::section}, ~{::script})}">
+<body>
+<section>
+  <div class="page-head">
+    <div>
+      <a class="btn btn-ghost btn-sm" th:href="${backList}" style="margin-bottom:8px;padding-left:4px" data-batch-leave>
+        <th:block th:replace="~{fragments/ui :: icon('back')}"/>До списку дзвінків</a>
+      <h1>Пакетне заповнення карток</h1>
+      <p th:text="${total == 0 ? 'Усі картки за обраний період заповнено 🎉'
+          : 'Без картки: ' + @fmt.num(total) + ' ' + @fmt.plural(total, 'дзвінок', 'дзвінки', 'дзвінків') + ' · ' + @fmt.date(f.from) + ' – ' + @fmt.date(f.to) + '. Заповніть питання і/або категорію та натисніть «Зберегти».'}"></p>
+    </div>
+  </div>
+
+  <div class="alert err mb" th:if="${batchErrors != null and !batchErrors.isEmpty()}">
+    <th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+    <div><b>Не збережено:</b><ul class="batch-errors"><li th:each="e : ${batchErrors}" th:text="${e}"></li></ul></div>
+  </div>
+
+  <div th:if="${page.content.isEmpty()}" class="card"><div class="empty"><th:block th:replace="~{fragments/ui :: icon('check')}"/>
+    <strong>Дзвінків без картки немає</strong>Змініть період або поверніться до списку.
+    <a class="btn btn-primary" th:href="${backList}" style="margin-top:12px">До списку дзвінків</a></div></div>
+
+  <form th:unless="${page.content.isEmpty()}" method="post" th:action="@{/interactions/batch}" class="batch" data-batch-form>
+    <input type="hidden" name="back" th:value="${'/interactions/batch?' + f.query() + (page.number > 0 ? '&page=' + page.number : '')}">
+    <input type="hidden" name="ids" th:value="${#strings.listJoin(page.content.![id], ',')}">
+
+    <div class="card batch-tools mb">
+      <label class="field"><span>Категорія для вибраних рядків</span>
+        <select data-batch-bulk-cat data-native>
+          <option value="">— оберіть категорію —</option>
+          <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+        </select></label>
+      <button type="button" class="btn" data-batch-bulk-apply disabled>Застосувати до вибраних</button>
+      <label class="check"><input type="checkbox" data-batch-all> Вибрати всі на сторінці</label>
+      <span class="muted small batch-tip">Порожні рядки не зберігаються і лишаються «без картки». Ctrl+S — зберегти.</span>
+    </div>
+
+    <div class="card batch-list">
+      <div class="batch-head hide-mobile">
+        <span></span><span>Дзвінок і клієнт</span><span>Питання клієнта</span><span>Категорія</span><span>Коментар</span>
+      </div>
+      <div class="batch-row" th:each="it : ${page.content}" th:attr="data-id=${it.id}">
+        <label class="batch-sel" title="Вибрати рядок"><input type="checkbox" data-batch-sel></label>
+        <div class="batch-who">
+          <div class="cell-main" th:text="${@fmt.smart(it.createdAt)}"></div>
+          <div class="cell-sub"><th:block th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec) + ' · '}"/><th:block th:text="${#strings.isEmpty(it.manager) ? '' : it.manager}"/></div>
+          <div class="batch-org" th:text="${#strings.isEmpty(it.customerOrg) ? 'Заклад не вказано' : it.customerOrg}" th:classappend="${#strings.isEmpty(it.customerOrg)} ? 'muted'"></div>
+          <div class="cell-sub" th:text="${it.customerName + (#strings.isEmpty(it.customerName) or #strings.isEmpty(it.customerPosition) ? '' : ' · ') + it.customerPosition}"></div>
+          <div class="cell-sub batch-phone" th:if="${!#strings.isEmpty(it.customerPhone)}" th:text="${@fmt.phone(it.customerPhone)}"></div>
+          <a class="small" th:href="@{/interactions/{id}(id=${it.id},back=${'/interactions/batch?' + f.query()})}" target="_blank" rel="noopener">повна картка ↗</a>
+        </div>
+        <label class="field"><span class="batch-lbl">Питання клієнта</span>
+          <textarea th:name="${'q_' + it.id}" rows="2" maxlength="2000" placeholder="З чим звернувся клієнт"></textarea></label>
+        <label class="field"><span class="batch-lbl">Категорія</span>
+          <select th:name="${'cat_' + it.id}">
+            <option value="">— не вибрано —</option>
+            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+          </select></label>
+        <label class="field"><span class="batch-lbl">Коментар</span>
+          <textarea th:name="${'c_' + it.id}" rows="2" maxlength="4000" placeholder="Що зроблено (необов'язково)"></textarea></label>
+      </div>
+    </div>
+
+    <div class="pager" th:if="${page.totalPages > 1}">
+      <span class="muted">Показано <th:block th:text="${page.number * page.size + 1}"/>–<th:block th:text="${page.number * page.size + page.numberOfElements}"/>
+        з <th:block th:text="${@fmt.num(page.totalElements)}"/></span>
+      <div class="actions">
+        <a class="btn btn-sm" th:if="${page.hasPrevious()}" th:href="${'/interactions/batch?' + f.query() + '&page=' + (page.number - 1)}" data-batch-leave>← Попередні</a>
+        <span class="muted small">Сторінка <th:block th:text="${page.number + 1}"/> з <th:block th:text="${page.totalPages}"/></span>
+        <a class="btn btn-sm" th:if="${page.hasNext()}" th:href="${'/interactions/batch?' + f.query() + '&page=' + (page.number + 1)}" data-batch-leave>Наступні →</a>
+      </div>
+    </div>
+
+    <div class="batch-bar">
+      <div class="batch-count"><b data-batch-count>0</b> <span data-batch-word>карток заповнено</span>
+        <span class="muted" th:text="${'з ' + page.numberOfElements + ' на сторінці'}"></span></div>
+      <a class="btn btn-ghost" th:href="${backList}" data-batch-leave>Скасувати</a>
+      <button class="btn btn-primary" type="submit" data-batch-save disabled>
+        <th:block th:replace="~{fragments/ui :: icon('check')}"/><span>Зберегти</span></button>
+    </div>
+  </form>
+</section>
+<script th:src="@{/js/batch.js}"></script>
+</body>
+</html>

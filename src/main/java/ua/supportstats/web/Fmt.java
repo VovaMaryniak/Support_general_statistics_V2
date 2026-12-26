@@ -122,6 +122,10 @@ public class Fmt {
 
     /** Відмінювання: plural(1, "чат", "чати", "чатів"). */
     public String plural(long n, String one, String few, String many) {
+        return pluralStatic(n, one, few, many);
+    }
+
+    public static String pluralStatic(long n, String one, String few, String many) {
         long m = Math.abs(n) % 100, d = m % 10;
         return m >= 11 && m <= 14 ? many : d == 1 ? one : d >= 2 && d <= 4 ? few : many;
     }

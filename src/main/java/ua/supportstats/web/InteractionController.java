@@ -62,6 +62,13 @@ public class InteractionController {
         this.sourceStates = s;
     }
 
+    private ua.supportstats.service.UserService users;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setUsers(ua.supportstats.service.UserService u) {
+        this.users = u;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     void setCallbacks(ua.supportstats.service.CallbackService c) {
         this.callbacks = c;
@@ -114,6 +121,85 @@ public class InteractionController {
                 ? "Дані про дзвінки надходять автоматично з API Binotel " + every + "."
                 : "Щойно API Binotel підключать, дзвінки надходитимуть сюди автоматично " + every + ".");
         return "interactions/list";
+    }
+
+    // ---------- Пакетне заповнення карток без картки ----------
+
+    /** Усі дзвінки без картки (з урахуванням фільтрів) однією формою: питання, категорія, коментар — і одна кнопка «Зберегти». */
+    @GetMapping("/batch")
+    @Transactional(readOnly = true)
+    public String batch(@RequestParam Map<String, String> params, @RequestParam(defaultValue = "0") int page, Model model) {
+        Filters f = Filters.of(params, zone).withSource(null);
+        Filters calls = f.withSource(Source.BINOTEL).withView("nocard");
+        Page<Interaction> result = query.page(calls, PageRequest.of(Math.max(page, 0), PAGE_SIZE,
+                Sort.by(Sort.Direction.DESC, "createdAt")));
+        model.addAttribute("f", f.withView("nocard"));
+        model.addAttribute("page", result);
+        model.addAttribute("total", result.getTotalElements());
+        model.addAttribute("categories", categories.findByActiveTrueOrderByName());
+        model.addAttribute("backList", "/interactions?" + f.queryWith("view", "nocard"));
+        return "interactions/batch";
+    }
+
+    @PostMapping("/batch")
+    @Transactional
+    public String batchSave(@RequestParam Map<String, String> form, org.springframework.security.core.Authentication auth,
+                            jakarta.servlet.http.HttpServletRequest req, RedirectAttributes flash) {
+        ua.supportstats.service.Audit.skip(); // кожна картка пишеться в історію окремо, нижче
+        String back = SafeRedirect.isLocal(form.get("back")) ? form.get("back") : "/interactions/batch";
+        int saved = 0, alreadyFilled = 0;
+        java.util.List<String> errors = new java.util.ArrayList<>();
+        var user = users == null ? null : users.byUsername(auth.getName());
+        for (String idText : form.getOrDefault("ids", "").split(",")) {
+            long id;
+            try {
+                id = Long.parseLong(idText.strip());
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            String question = cut(form.get("q_" + id), 2000);
+            String categoryId = form.getOrDefault("cat_" + id, "").strip();
+            String comment = cut(form.get("c_" + id), 4000);
+            if (question.isEmpty() && categoryId.isEmpty() && comment.isEmpty()) continue; // рядок не чіпали
+            Interaction it = repo.findById(id).orElse(null);
+            if (it == null || it.getSource() != Source.BINOTEL) continue;
+            if (!it.isCardMissing()) { // поки форма була відкрита, картку заповнив хтось інший — не перезаписуємо
+                alreadyFilled++;
+                continue;
+            }
+            Category category = null;
+            if (!categoryId.isEmpty()) {
+                try {
+                    category = categories.findById(Long.parseLong(categoryId)).orElse(null);
+                } catch (NumberFormatException e) {
+                    category = null;
+                }
+            }
+            if (question.isEmpty() && category == null) {
+                errors.add(cardLabel(it) + ": вкажіть питання або категорію");
+                continue;
+            }
+            var before = cardSnapshot(it);
+            it.setQuestion(question);
+            it.setComment(comment);
+            it.setCategory(category);
+            saved++;
+            if (audit != null) {
+                audit.log(user, auth.getName(), ua.supportstats.service.AuditService.Module.INTERACTIONS,
+                        ua.supportstats.service.AuditService.Action.UPDATE, it.getId(), cardLabel(it), "/interactions/" + it.getId(),
+                        "Картку заповнено (пакетне заповнення)", ua.supportstats.service.Audit.diff(before, cardSnapshot(it)),
+                        AuditInterceptor.ip(req));
+            }
+        }
+        repo.flush();
+        StringBuilder msg = new StringBuilder();
+        if (saved > 0) msg.append("Збережено ").append(saved).append(' ').append(Fmt.pluralStatic(saved, "картку", "картки", "карток")).append('.');
+        if (alreadyFilled > 0) msg.append(msg.isEmpty() ? "" : " ").append(alreadyFilled).append(" вже заповнили інші — їх не змінено.");
+        if (saved == 0 && alreadyFilled == 0 && errors.isEmpty()) flash.addFlashAttribute("error", "Жодної картки не заповнено: введіть питання або оберіть категорію.");
+        else if (saved == 0 && errors.isEmpty()) flash.addFlashAttribute("error", msg.toString());
+        else if (!msg.isEmpty()) flash.addFlashAttribute("success", msg.toString());
+        if (!errors.isEmpty()) flash.addFlashAttribute("batchErrors", errors);
+        return "redirect:" + back;
     }
 
     @GetMapping("/{id}")

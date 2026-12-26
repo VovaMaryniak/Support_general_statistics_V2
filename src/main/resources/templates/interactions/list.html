@@ -45,7 +45,9 @@
         <span class="muted" th:text="${pct + '%'}"></span>
         <a th:if="${counts['nocard'] > 0}" class="btn btn-sm btn-warn-soft" href="#" data-qf-first
            th:text="${'Заповнити ' + counts['nocard'] + ' ' + @fmt.plural(counts['nocard'], 'картку', 'картки', 'карток') + ' підряд'}"
-           th:attr="data-nocard-url=${'/interactions?' + f.queryWith('view', 'nocard')}"></a></div>
+           th:attr="data-nocard-url=${'/interactions?' + f.queryWith('view', 'nocard')}"></a>
+        <a th:if="${counts['nocard'] > 1}" class="btn btn-sm" th:href="${'/interactions/batch?' + f.queryWith('view', 'nocard')}"
+           title="Усі незаповнені картки однією формою — і одна кнопка «Зберегти»"><th:block th:replace="~{fragments/ui :: icon('list')}"/>Пакетне заповнення</a></div>
       <div class="cp-bar"><span th:style="${'width:' + pct + '%'}"></span></div>
     </div>
 
