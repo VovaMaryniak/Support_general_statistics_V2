@@ -94,8 +94,8 @@ class BinotelPageTest extends IntegrationTestBase {
                 .isEqualTo("Не працює \"КЕП\"");
         // зміни потрапляють в історію
         org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject(auditSql, Integer.class, id)).isEqualTo(auditBefore + 1);
-        // без CSRF — відмова
+        // без CSRF — відмова (419: сесія застаріла)
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/interactions/" + id + "/quick").with(u)
-                .param("question", "x")).andExpect(status().isForbidden());
+                .param("question", "x")).andExpect(status().is(419));
     }
 }

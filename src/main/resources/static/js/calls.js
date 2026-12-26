@@ -130,7 +130,7 @@
     if (csrf && csrfHeader) h[csrfHeader.content] = csrf.content;
     try {
       const res = await fetch('/interactions/' + row.dataset.id + '/quick', { method: 'POST', headers: h, body, credentials: 'same-origin' });
-      if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) throw new Error(res.status === 403 ? 'Сесія завершилась — оновіть сторінку й увійдіть знову.' : 'Не вдалося зберегти (' + res.status + ').');
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) throw new Error(res.status === 401 || res.status === 419 || res.status === 403 ? 'Сесія завершилась — оновіть сторінку й увійдіть знову. Скопіюйте введений текст, щоб не втратити його.' : 'Не вдалося зберегти (' + res.status + ').');
       const d = await res.json();
       const saved = row;
       update(saved, d);
