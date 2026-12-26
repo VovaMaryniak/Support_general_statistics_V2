@@ -6,7 +6,6 @@
     <div><h1>Шаблони відповідей</h1>
       <p>Готові відповіді на чати Viber, Telegram, WhatsApp і пошту — спільні для всього відділу. Заповніть поля, скопіюйте й вставте в чат.</p></div>
     <div class="actions">
-      <th:block th:replace="~{fragments/ui :: historyLink('TEMPLATES')}"/>
       <th:block th:replace="~{fragments/ui :: excel(${'/templates/export.xlsx?q=' + #uris.escapeQueryParam(q) + '&group=' + #uris.escapeQueryParam(group)}, '/templates/import', 'Колонки: «Назва» і «Текст» (обов’язково), «Група». Рядок з ID наявного шаблону оновлює його, інші додаються. Поля для заповнення пишіть у фігурних дужках: {Ім’я}.')}"/>
       <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий шаблон</a>
     </div>

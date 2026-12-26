@@ -4,20 +4,13 @@
 <section>
   <div class="page-head">
     <div><h1>Історія змін</h1>
-      <p th:text="${isAdmin ? 'Хто, коли і що змінив у кожному модулі програми, а також входи в систему. Записи зберігаються рік.'
-                            : 'Хто, коли і що змінив у спільних розділах: картки дзвінків, баги, запити до БА, відпрацювання, інструкції, шаблони відповідей.'}"></p></div>
+      <p>Хто, коли і що змінив у картках дзвінків. Записи зберігаються рік.</p></div>
     <div class="actions">
       <th:block th:replace="~{fragments/ui :: excel(${'/history/export.xlsx?' + filterQuery}, null, '')}"/>
     </div>
   </div>
 
   <form class="card toolbar mb" method="get" action="/history" data-autosubmit>
-    <div class="chips hist-modules">
-      <a class="chip" th:classappend="${module == ''} ? 'active'" th:href="@{/history(user=${user},action=${action},from=${from},to=${to},q=${q})}">Усі модулі</a>
-      <a class="chip" th:each="m : ${modules}" th:classappend="${module == m.name()} ? 'active'" th:text="${m.label}"
-         th:href="@{/history(module=${m.name()},user=${user},action=${action},from=${from},to=${to},q=${q})}"></a>
-    </div>
-    <input type="hidden" name="module" th:value="${module}">
     <input type="hidden" name="entity" th:if="${entity != ''}" th:value="${entity}">
     <div class="filter-row">
       <label class="field"><span>Хто</span>
@@ -29,19 +22,19 @@
       <label class="field"><span>З</span><input type="date" name="from" th:value="${from}"></label>
       <label class="field"><span>По</span><input type="date" name="to" th:value="${to}"></label>
       <div class="chips hist-period">
-        <a class="chip" th:href="@{/history(module=${module},user=${user},action=${action},from=${today},to=${today},q=${q})}" th:classappend="${from == today and to == today} ? 'active'">Сьогодні</a>
-        <a class="chip" th:href="@{/history(module=${module},user=${user},action=${action},from=${weekAgo},to=${today},q=${q})}" th:classappend="${from == weekAgo and to == today} ? 'active'">7 днів</a>
-        <a class="chip" th:href="@{/history(module=${module},user=${user},action=${action},from=${monthAgo},to=${today},q=${q})}" th:classappend="${from == monthAgo and to == today} ? 'active'">30 днів</a>
+        <a class="chip" th:href="@{/history(user=${user},action=${action},from=${today},to=${today},q=${q})}" th:classappend="${from == today and to == today} ? 'active'">Сьогодні</a>
+        <a class="chip" th:href="@{/history(user=${user},action=${action},from=${weekAgo},to=${today},q=${q})}" th:classappend="${from == weekAgo and to == today} ? 'active'">7 днів</a>
+        <a class="chip" th:href="@{/history(user=${user},action=${action},from=${monthAgo},to=${today},q=${q})}" th:classappend="${from == monthAgo and to == today} ? 'active'">30 днів</a>
       </div>
       <label class="field grow"><span>Пошук</span>
-        <input type="search" name="q" th:value="${q}" placeholder="Назва, заклад, ПІБ, текст зміни…"></label>
+        <input type="search" name="q" th:value="${q}" placeholder="Заклад, ПІБ, телефон, текст зміни…"></label>
       <a class="btn btn-ghost" th:if="${filterQuery != ''}" href="/history">Скинути</a>
     </div>
   </form>
 
   <div class="alert info mb" th:if="${entity != ''}">
     <th:block th:replace="~{fragments/ui :: icon('history')}"/>
-    <span>Показано історію одного запису. <a th:href="@{/history(module=${module})}">Показати всю історію модуля</a></span>
+    <span>Показано історію одного запису. <a th:href="@{/history}">Показати всю історію карток</a></span>
   </div>
 
   <div class="card">
@@ -61,14 +54,13 @@
               <div class="hist-head">
                 <b th:text="${#strings.isEmpty(e.userName) ? 'Невідомий' : e.userName}"></b>
                 <span class="badge" th:classappend="${e.action.css}" th:text="${e.action.label}"></span>
-                <a class="hist-module" th:href="@{/history(module=${e.module.name()})}" th:text="${e.module.label}"></a>
                 <span class="hist-time-m" th:text="${@fmt.time(e.at)}"></span>
               </div>
               <div class="hist-msg" th:text="${e.message}"></div>
               <div class="hist-entity" th:if="${!#strings.isEmpty(e.entityLabel) or !#strings.isEmpty(e.link)}">
                 <a th:if="${!#strings.isEmpty(e.link)}" th:href="${e.link}"><th:block th:replace="~{fragments/ui :: icon('external')}"/><span th:text="${#strings.isEmpty(e.entityLabel) ? 'Відкрити запис' : e.entityLabel}"></span></a>
                 <span th:if="${#strings.isEmpty(e.link)}" th:text="${e.entityLabel}"></span>
-                <a class="muted small" th:if="${e.entityId != null}" th:href="@{/history(module=${e.module.name()},entity=${e.entityId})}">· уся історія запису</a>
+                <a class="muted small" th:if="${e.entityId != null}" th:href="@{/history(entity=${e.entityId})}">· уся історія картки</a>
               </div>
               <ul class="hist-diff" th:if="${!e.details.isEmpty()}"><li th:each="x : ${e.details}" th:text="${x}"></li></ul>
               <div class="muted small" th:if="${isAdmin and !#strings.isEmpty(e.ip)}" th:text="${'IP ' + e.ip}"></div>

@@ -91,7 +91,7 @@ public class BugController {
         b.getClients().forEach(c -> messages.put(c.getId(), BugService.message(b, c)));
         model.addAttribute("messages", messages);
         model.addAttribute("sample", BugService.message(b, b.getClients().isEmpty() ? null : b.getClients().get(0)));
-        if (audit != null) model.addAttribute("changes", audit.forEntity(ua.supportstats.service.AuditService.Module.BUGS, b.getId(), 10));
+
         return "bugs/card";
     }
 

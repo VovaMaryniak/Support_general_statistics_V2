@@ -6,7 +6,6 @@
     <div><h1>Відсутність менеджерів</h1>
       <p>Вихідні, відпустки та періоди, коли менеджера технічної підтримки не було на місці.</p></div>
     <div class="actions">
-      <th:block th:replace="~{fragments/ui :: historyLink('ABSENCES')}"/>
       <th:block th:replace="~{fragments/ui :: excel(${'/absences/export.xlsx?month=' + month + (#strings.isEmpty(manager) ? '' : '&manager=' + manager)}, '/absences/import', 'Колонки: «Менеджер», «Статус» (Вихідний, Відпустка, Був відсутній в зазначений час), «З», «По», «Коментар». Для «Був відсутній…» — дата й час, напр. 31.12.2026 14:30. Експорт — за вибраний місяць.')}"/>
     </div>
   </div>

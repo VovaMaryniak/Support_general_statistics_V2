@@ -27,6 +27,9 @@ import ua.supportstats.service.ExcelSheets;
 public class HistoryController {
     private static final int SIZE = 50;
 
+    /** Дії з картками дзвінків: внесення вручну, зміна, видалення. */
+    static final List<Action> CARD_ACTIONS = List.of(Action.UPDATE, Action.CREATE, Action.DELETE);
+
     private final AuditService audit;
     private final ZoneId zone;
 
@@ -46,11 +49,8 @@ public class HistoryController {
         AuditService.Page p = audit.search(query, admin, Math.max(0, page), SIZE);
         model.addAttribute("p", p);
         model.addAttribute("days", byDay(p.rows()));
-        model.addAttribute("modules", AuditService.visibleModules(admin));
-        model.addAttribute("actions", java.util.Arrays.stream(Action.values())
-                .filter(a -> admin || (a != Action.LOGIN && a != Action.LOGIN_FAILED)).toList());
+        model.addAttribute("actions", CARD_ACTIONS);
         model.addAttribute("people", audit.people());
-        model.addAttribute("module", query.module() == null ? "" : query.module().name());
         model.addAttribute("user", user);
         model.addAttribute("action", query.action() == null ? "" : query.action().name());
         model.addAttribute("from", query.from() == null ? "" : query.from().toString());
@@ -74,11 +74,11 @@ public class HistoryController {
         AuditService.Query query = query(module, user, action, from, to, q, entity, admin, null);
         List<Object[]> rows = new ArrayList<>();
         for (Entry e : audit.search(query, admin, 0, 20000).rows()) {
-            rows.add(new Object[]{e.at().atZone(zone).toLocalDateTime(), e.userName(), e.module().getLabel(), e.action().getLabel(),
+            rows.add(new Object[]{e.at().atZone(zone).toLocalDateTime(), e.userName(), e.action().getLabel(),
                     e.entityLabel(), e.message(), String.join("\n", e.details()), e.ip()});
         }
         byte[] body = ExcelSheets.write(new ExcelSheets.SheetData("Історія змін", List.of(new ExcelSheets.Col("Дата і час", 17),
-                new ExcelSheets.Col("Хто", 24), new ExcelSheets.Col("Модуль", 24), new ExcelSheets.Col("Дія", 14),
+                new ExcelSheets.Col("Хто", 24), new ExcelSheets.Col("Дія", 14),
                 new ExcelSheets.Col("Запис", 34), new ExcelSheets.Col("Що зроблено", 50), new ExcelSheets.Col("Зміни", 60),
                 new ExcelSheets.Col("IP", 16)), rows));
         return ExcelHttp.file("istoriia_zmin", body, zone);
@@ -86,13 +86,11 @@ public class HistoryController {
 
     private AuditService.Query query(String module, String user, String action, String from, String to, String q, String entity,
                                      boolean admin, Model model) {
-        Module m = parse(Module.class, module);
-        if (m != null && m.isAdminOnly() && !admin) {
-            if (model != null) model.addAttribute("error", "Історію цього модуля бачить лише керівник відділу.");
-            m = null;
-        }
+        // Сторінка показує лише зміни в картках дзвінків (інші дії й входи в систему записуються, але тут не виводяться)
+        Module m = Module.INTERACTIONS;
         Action a = parse(Action.class, action);
-        return new AuditService.Query(m, num(user), a, date(from), date(to), q, m == null ? null : num(entity));
+        if (a != null && !CARD_ACTIONS.contains(a)) a = null;
+        return new AuditService.Query(m, num(user), a, date(from), date(to), q, num(entity));
     }
 
     /** Групування за днями: «Сьогодні», «Вчора», «22.12.2026». */
@@ -104,7 +102,7 @@ public class HistoryController {
 
     private static String filterQuery(Model model) {
         StringBuilder sb = new StringBuilder();
-        for (String k : List.of("module", "user", "action", "from", "to", "q", "entity")) {
+        for (String k : List.of("user", "action", "from", "to", "q", "entity")) {
             Object v = model.getAttribute(k);
             if (v != null && !v.toString().isBlank())
                 sb.append(sb.isEmpty() ? "" : "&").append(k).append('=').append(java.net.URLEncoder.encode(v.toString(), java.nio.charset.StandardCharsets.UTF_8));

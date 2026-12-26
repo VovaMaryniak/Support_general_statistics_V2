@@ -33,6 +33,11 @@ class HistoryTest extends IntegrationTestBase {
     @Autowired InteractionService interactions;
     @Autowired BugRepository bugs;
 
+    @org.junit.jupiter.api.BeforeEach
+    void clearLog() {
+        jdbc.update("DELETE FROM audit_log"); // записи інших тестів
+    }
+
     @AfterEach
     void cleanup() {
         jdbc.update("DELETE FROM audit_log");
@@ -77,12 +82,12 @@ class HistoryTest extends IntegrationTestBase {
         mvc.perform(post("/notes").with(m1).with(csrf()).param("title", "Особисте"));
         assertThat(count("TRUE")).isEqualTo(before);
 
-        // Історію запису на сторінці бага бачить лише керівник відділу
-        mvc.perform(get("/bugs/" + bugId).with(m1)).andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("Історія змін"))))
+        // Історія на сторінці бага не показується (лише для карток дзвінків)
+        mvc.perform(get("/bugs/" + bugId).with(admin)).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Статус: «Відкрито» → «В роботі»"))));
-        mvc.perform(get("/bugs/" + bugId).with(admin)).andExpect(content().string(containsString("Історія змін")))
-                .andExpect(content().string(containsString("Статус: «Відкрито» → «В роботі»")));
+        // На картці дзвінка керівник бачить історію змін
+        mvc.perform(get("/interactions/" + call.getId()).with(admin))
+                .andExpect(content().string(containsString("Питання: — → «Не відправляється епізод»")));
 
         // Дія керівника в модулі «Користувачі»: менеджер її не бачить, керівник — бачить
         mvc.perform(post("/users").with(admin).with(csrf()).param("username", "hist_new").param("fullName", "Новий Менеджер")
@@ -91,14 +96,19 @@ class HistoryTest extends IntegrationTestBase {
         // Сторінка «Історія змін» — лише для керівника відділу
         mvc.perform(get("/history").with(m1)).andExpect(status().isForbidden());
         mvc.perform(get("/bugs").with(m1)).andExpect(content().string(not(containsString("href=\"/history"))));
+        // На сторінці — лише зміни в картках дзвінків: без багів, менеджерів і фільтра модулів
         mvc.perform(get("/history").with(admin)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Помилка 500 у довідці")));
-        mvc.perform(get("/history").with(admin).param("module", "USERS")).andExpect(content().string(containsString("Менеджери технічної підтримки")));
+                .andExpect(content().string(containsString("Не відправляється епізод")))
+                .andExpect(content().string(containsString("Записів: 1")))
+                .andExpect(content().string(not(containsString("Помилка 500 у довідці"))))
+                .andExpect(content().string(not(containsString("Усі модулі"))));
+        mvc.perform(get("/history").with(admin).param("module", "USERS"))
+                .andExpect(content().string(not(containsString("Новий Менеджер"))));
 
-        // Фільтр за записом і пошук
-        mvc.perform(get("/history").with(admin).param("module", "BUGS").param("entity", String.valueOf(bugId)))
+        // Фільтр за карткою і пошук
+        mvc.perform(get("/history").with(admin).param("entity", String.valueOf(call.getId())))
                 .andExpect(content().string(containsString("Показано історію одного запису")))
-                .andExpect(content().string(containsString("Записів: 2")));
+                .andExpect(content().string(containsString("Записів: 1")));
         mvc.perform(get("/history").with(admin).param("q", "Петрівка")).andExpect(content().string(containsString("Записів: 1")));
 
         // Excel — лише керівник

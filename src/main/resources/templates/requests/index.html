@@ -19,7 +19,6 @@
       <button class="btn" type="submit"><th:block th:replace="~{fragments/ui :: icon('search')}"/>Знайти</button>
     </form>
     <div class="actions">
-      <th:block th:replace="~{fragments/ui :: historyLink('REQUESTS')}"/>
       <th:block th:replace="~{fragments/ui :: excel(${'/requests/export.xlsx' + (#strings.isEmpty(current) ? '' : '?' + current)}, '/requests/import', ${isAdmin ? 'Колонки: «Запит» (обов’язково), «Дата звернення», «Заклад», «Від кого», «Телефон ініціатора», «Менеджер, який отримав запит», «Менеджер», «Статус», «Дата рішення», «Коментар до рішення». Порожній «Менеджер» — запит запишеться на вас. Для наявних запитів оновлюється статус і рішення.' : 'Колонки: «Запит» (обов’язково), «Дата звернення», «Заклад», «Від кого», «Телефон ініціатора», «Менеджер, який отримав запит», «Статус», «Коментар до рішення». Усі запити з файлу запишуться на вас.'})}"/>
       <a class="btn btn-primary only-mobile" href="#new"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>Новий запит</a>
     </div>

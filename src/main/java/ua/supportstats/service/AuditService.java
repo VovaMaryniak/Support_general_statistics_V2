@@ -148,7 +148,7 @@ public class AuditService {
     /** Користувачі, що є в історії (для фільтра). */
     public List<Entry> people() {
         return jdbc.query("SELECT DISTINCT ON (a.user_id) a.*, coalesce(nullif(u.full_name, ''), u.username, a.user_name) AS who FROM audit_log a "
-                + "LEFT JOIN app_users u ON u.id = a.user_id WHERE a.user_id IS NOT NULL ORDER BY a.user_id, a.at DESC", new MapSqlParameterSource(), this::row);
+                + "LEFT JOIN app_users u ON u.id = a.user_id WHERE a.user_id IS NOT NULL AND a.module = 'INTERACTIONS' ORDER BY a.user_id, a.at DESC", new MapSqlParameterSource(), this::row);
     }
 
     @Scheduled(cron = "0 40 3 * * *", zone = "Europe/Kyiv")

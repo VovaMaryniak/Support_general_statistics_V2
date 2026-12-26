@@ -6,7 +6,6 @@
     <div><h1>Напрямки звернень</h1>
       <p>Відповідальні менеджери технічної підтримки за Outlook і Jira Service Management.</p></div>
     <div class="actions">
-      <th:block th:replace="~{fragments/ui :: historyLink('DIRECTIONS')}"/>
       <th:block th:replace="~{fragments/ui :: excel('/directions/export.xlsx', '/directions/import', 'Колонки: «Напрямок» (Outlook або Jira Service Management), «Порядок», «Менеджер». Менеджери додаються в кінець списку за порядком з файлу; наявні призначення не змінюються.')}"/>
     </div>
   </div>
