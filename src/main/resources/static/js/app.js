@@ -236,28 +236,3 @@ document.addEventListener('click', (e) => {
     area.focus();
   }));
 })();
-
-// ---------- Швидкі переходи: сторінка починає завантажуватися, щойно курсор затримався на посиланні ----------
-// Chrome / Edge: Speculation Rules (працює і для сторінок, які браузер не зберігає в кеші)
-(function () {
-  const conn = navigator.connection;
-  if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return; // економія трафіку
-  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
-  const s = document.createElement('script');
-  s.type = 'speculationrules';
-  s.textContent = JSON.stringify({
-    prefetch: [{
-      where: { and: [
-        { href_matches: '/*' },
-        { not: { href_matches: '/*export.xlsx*' } },
-        { not: { href_matches: '/*/import*' } },
-        { not: { href_matches: '/import*' } },
-        { not: { href_matches: '/logout*' } },
-        { not: { href_matches: '/*download*' } },
-        { not: { selector_matches: '[target=_blank], [download], [data-no-prefetch]' } }
-      ] },
-      eagerness: 'moderate'
-    }]
-  });
-  document.head.appendChild(s);
-})();

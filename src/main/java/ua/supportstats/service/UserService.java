@@ -182,20 +182,7 @@ public class UserService implements UserDetailsService {
     }
 
     public AppUser byUsername(String username) {
-        // На одній сторінці поточного користувача шукають кілька разів (меню, лічильники, права) —
-        // для GET-запиту читаємо з бази один раз і запам'ятовуємо до кінця запиту
-        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
-        if (username == null || !(attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra)
-                || !"GET".equals(sra.getRequest().getMethod())) {
-            return username == null ? null : repo.findByUsernameIgnoreCase(username).orElse(null);
-        }
-        String key = "app.user." + username.toLowerCase(java.util.Locale.ROOT);
-        Object cached = sra.getRequest().getAttribute(key);
-        if (cached instanceof AppUser u) return u;
-        if (cached != null) return null; // уже шукали — не знайдено
-        AppUser u = repo.findByUsernameIgnoreCase(username).orElse(null);
-        sra.getRequest().setAttribute(key, u == null ? Boolean.FALSE : u);
-        return u;
+        return repo.findByUsernameIgnoreCase(username).orElse(null);
     }
 
     private static void checkPassword(String p) {

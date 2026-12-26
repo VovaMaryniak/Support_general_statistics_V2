@@ -16,12 +16,6 @@ public class FilterOptions {
     private final CategoryRepository categories;
     private final ManagerNameService names;
     private final People people;
-    private ua.supportstats.service.ShortCache cache = new ua.supportstats.service.ShortCache(0);
-
-    @org.springframework.beans.factory.annotation.Autowired
-    void setCache(ua.supportstats.service.ShortCache cache) {
-        this.cache = cache;
-    }
 
     public FilterOptions(InteractionRepository interactions, CategoryRepository categories, ManagerNameService names, People people) {
         this.interactions = interactions;
@@ -32,10 +26,9 @@ public class FilterOptions {
 
     public void add(Model model) {
         model.addAttribute("sources", java.util.Arrays.stream(Source.values()).filter(s -> s != Source.EXCEL).toList());
-        // канали й менеджери рахуються по всій таблиці звернень — тримаємо їх у короткому кеші
-        model.addAttribute("channels", cache.get("filter.channels", interactions::distinctChannels));
-        model.addAttribute("managers", cache.get("filter.managers", () -> names.filterOptions(people)));
+        model.addAttribute("channels", interactions.distinctChannels());
+        model.addAttribute("managers", names.filterOptions(people));
         model.addAttribute("categories", categories.findAllByOrderByActiveDescNameAsc());
-        model.addAttribute("unknownManagers", cache.get("filter.unknownManagers", names::unknownCount));
+        model.addAttribute("unknownManagers", names.unknownCount());
     }
 }
