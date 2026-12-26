@@ -6,7 +6,7 @@
     <div><h1>Менеджери технічної підтримки</h1><p>Хто має доступ до системи. Керівник відділу технічної підтримки керує менеджерами й призначає виконувача обов’язків на час своєї відсутності.</p></div>
     <div class="actions">
       <th:block th:replace="~{fragments/ui :: historyLink('USERS')}"/>
-      <th:block th:replace="~{fragments/ui :: excel('/users/export.xlsx', '/users/import', 'Колонки: «Логін» (обов’язково), «ПІБ», «Роль», «Доступ» (Активний/Вимкнений), «Новий пароль». Для нового логіна пароль обов’язковий (від 8 символів); для наявного — лише якщо треба змінити. Після імпорту видаліть файл з паролями.')}"/>
+      <th:block th:replace="~{fragments/ui :: excel('/users/export.xlsx', '/users/import', 'Колонки: «Логін» (обов’язково), «ПІБ», «Роль», «Доступ» (Активний/Вимкнений), «Новий пароль». Для нового логіна пароль обов’язковий (від 8 символів, літери й цифри); для наявного — лише якщо треба змінити. Після імпорту видаліть файл з паролями.')}"/>
     </div>
   </div>
 
@@ -43,7 +43,7 @@
                   <form method="post" th:action="@{/users/{id}/password(id=${u.id})}" style="display:flex;flex-direction:column;gap:10px">
                     <label class="field"><span>Новий пароль</span><input type="password" name="password" th:minlength="${minPassword}" required autocomplete="new-password"></label>
                     <label class="field"><span>Повторіть пароль</span><input type="password" name="passwordConfirm" th:minlength="${minPassword}" required autocomplete="new-password"></label>
-                    <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Повідомте пароль користувачу особисто.'}"></span>
+                    <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів, літери й цифри. Повідомте пароль користувачу особисто.'}"></span>
                     <button class="btn btn-sm" type="submit">Встановити пароль</button>
                   </form>
                   <th:block th:if="${currentUser == null or currentUser.id != u.id}">
@@ -73,7 +73,7 @@
         <label class="field"><span>Логін</span><input type="text" name="username" required pattern="[A-Za-z0-9._@\-]{3,100}" placeholder="наприклад, olena.koval"></label>
         <label class="field"><span>Ім'я та прізвище</span><input type="text" name="fullName" placeholder="Олена Коваль"></label>
         <label class="field"><span>Пароль</span><input type="password" name="password" required th:minlength="${minPassword}" autocomplete="new-password">
-          <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів. Користувач зможе змінити його сам.'}"></span></label>
+          <span class="hint" th:text="${'Щонайменше ' + minPassword + ' символів, літери й цифри. Користувач зможе змінити його сам.'}"></span></label>
         <input type="hidden" name="role" value="USER">
         <div class="field"><span>Роль</span><span class="badge" style="align-self:flex-start">Менеджер технічної підтримки</span>
           <span class="hint">Менеджер працює зі зверненнями, картками, запитами до БА, багами, шаблонами. Керівник відділу технічної підтримки в системі лише один.</span></div>

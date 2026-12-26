@@ -247,7 +247,7 @@ public class InteractionController {
     /** Дозволяємо повертатися лише на внутрішні сторінки. */
     static String safeBack(String back) {
         if (back == null || back.isBlank()) return "";
-        return back.startsWith("/") && !back.startsWith("//") ? back : "";
+        return SafeRedirect.isLocal(back) ? back : "";
     }
 
     static String urlEncode(String s) {

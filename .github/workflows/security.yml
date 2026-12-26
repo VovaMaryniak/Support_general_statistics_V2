@@ -1,0 +1,43 @@
+name: Security scan
+
+# Щотижнева перевірка залежностей і Docker-образу на відомі вразливості (CVE).
+# Лише звіт: не блокує збірку і деплой. Результат — у підсумку запуску (Summary).
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [claude/java-stage1, main]
+    paths: [pom.xml, Dockerfile]
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      # Репозиторій у форматі SHA-256 — клонуємо git-ом напряму, як і в CI
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - name: Scan dependencies (pom.xml)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.58.1 fs --scanners vuln,secret,misconfig \
+            --severity HIGH,CRITICAL --exit-code 0 --format table /src | tee deps.txt
+      - name: Scan Docker image
+        continue-on-error: true
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
+          docker run --rm aquasec/trivy:0.58.1 image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 \
+            --format table "$IMAGE" | tee image.txt
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Перевірка безпеки"
+            echo "### Залежності та конфігурація"; echo '```'; cat deps.txt 2>/dev/null || echo "немає даних"; echo '```'
+            echo "### Docker-образ"; echo '```'; cat image.txt 2>/dev/null || echo "немає даних"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -44,6 +44,13 @@ public class AuditInterceptor implements HandlerInterceptor {
     private final AuditService audit;
     private final UserService users;
 
+    private ua.supportstats.service.LoginGuard guard;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setGuard(ua.supportstats.service.LoginGuard guard) {
+        this.guard = guard;
+    }
+
     public AuditInterceptor(AuditService audit, UserService users) {
         this.audit = audit;
         this.users = users;
@@ -117,7 +124,7 @@ public class AuditInterceptor implements HandlerInterceptor {
         };
     }
 
-    static String ip(HttpServletRequest req) {
+    public static String ip(HttpServletRequest req) {
         String f = req.getHeader("X-Forwarded-For");
         return f != null && !f.isBlank() ? f.split(",")[0].strip() : req.getRemoteAddr();
     }
@@ -127,6 +134,7 @@ public class AuditInterceptor implements HandlerInterceptor {
     @EventListener
     public void onLogin(InteractiveAuthenticationSuccessEvent e) {
         if (e.getGeneratedBy() != UsernamePasswordAuthenticationFilter.class) return; // «запам’ятати мене» не записуємо
+        if (guard != null) guard.succeeded(e.getAuthentication().getName());
         try {
             AppUser u = users.byUsername(e.getAuthentication().getName());
             audit.log(u, e.getAuthentication().getName(), Module.AUTH, Action.LOGIN, null, "", "", "Вхід у систему", List.of(), currentIp());
@@ -139,8 +147,12 @@ public class AuditInterceptor implements HandlerInterceptor {
     public void onLoginFailed(AbstractAuthenticationFailureEvent e) {
         try {
             String login = String.valueOf(e.getAuthentication().getPrincipal());
+            String shown = login.length() > 60 ? login.substring(0, 60) : login;
+            boolean locked = guard != null && guard.failed(login, currentIp());
             audit.log(null, login, Module.AUTH, Action.LOGIN_FAILED, null, "", "",
-                    "Невдала спроба входу з логіном «" + (login.length() > 60 ? login.substring(0, 60) : login) + "»", List.of(), currentIp());
+                    "Невдала спроба входу з логіном «" + shown + "»" + (locked ? " — вхід тимчасово заблоковано (підбір пароля)" : ""),
+                    List.of(), currentIp());
+            if (locked) log.warn("Підбір пароля: вхід для «{}» з {} тимчасово заблоковано", shown, currentIp());
         } catch (RuntimeException ex) {
             log.warn("Не вдалося записати невдалий вхід: {}", ex.toString());
         }

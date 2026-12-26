@@ -259,6 +259,13 @@ public class AdminController {
         return "redirect:/users";
     }
 
+    private ua.supportstats.service.LoginGuard loginGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setLoginGuard(ua.supportstats.service.LoginGuard g) {
+        this.loginGuard = g;
+    }
+
     @PostMapping("/users/{id}/password")
     public String resetPassword(@PathVariable long id, @RequestParam String password,
                                 @RequestParam(defaultValue = "") String passwordConfirm, Principal principal,
@@ -270,6 +277,7 @@ public class AdminController {
             guardHead(id, principal);
             users.setPassword(id, password);
             if (!users.byId(id).getUsername().equalsIgnoreCase(principal.getName())) sessions.expire(users.byId(id).getUsername());
+            if (loginGuard != null) loginGuard.unlock(users.byId(id).getUsername()); // знімаємо блокування після підбору
             flash.addFlashAttribute("success", "Пароль змінено. Користувач увійде з новим паролем; запам'ятований вхід на його пристроях скинуто.");
         } catch (IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());

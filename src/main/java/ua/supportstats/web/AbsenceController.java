@@ -96,7 +96,7 @@ public class AbsenceController {
     }
 
     private static String safeBack(String back) {
-        return back.startsWith("/absences") && !back.startsWith("//") ? back : "/absences";
+        return SafeRedirect.within(back, "/absences", "/absences");
     }
 
     private YearMonth parseMonth(String s) {

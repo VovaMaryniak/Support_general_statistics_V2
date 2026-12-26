@@ -209,7 +209,7 @@ public class BaRequestController {
     }
 
     private static String safeBack(String back) {
-        return back.startsWith("/requests") && !back.startsWith("//") ? back : "/requests";
+        return SafeRedirect.within(back, "/requests", "/requests");
     }
 
     private static BaRequest.Status parseStatus(String s) {

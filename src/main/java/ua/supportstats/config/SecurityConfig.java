@@ -42,9 +42,26 @@ public class SecurityConfig {
         };
     }
 
+    /** Сайт працює лише через HTTPS (Render або SESSION_COOKIE_SECURE=true) — cookie лише по HTTPS. */
+    static boolean httpsOnly() {
+        String v = System.getenv("SESSION_COOKIE_SECURE");
+        if (v == null || v.isBlank()) v = System.getenv("RENDER");
+        return "true".equalsIgnoreCase(v == null ? "" : v.strip());
+    }
+
+    /** Політика вмісту: скрипти, стилі, зображення й запити — лише з нашого сайту; заборона вбудовування в чужі сторінки. */
+    static final String CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; "
+            + "base-uri 'self'; frame-ancestors 'none'";
+
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, ua.supportstats.service.ActingHeadService acting) throws Exception {
+    @org.springframework.context.annotation.DependsOn("flywayInitializer")
+    SecurityFilterChain filterChain(HttpSecurity http, ua.supportstats.service.ActingHeadService acting,
+                                    ua.supportstats.service.LoginGuard guard,
+                                    org.springframework.jdbc.core.JdbcTemplate jdbc) throws Exception {
         http
+                // Захист від підбору пароля: тимчасове блокування після кількох невдалих спроб
+                .addFilterBefore(new LoginGuardFilter(guard), org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
                 // В.о. керівника відділу: права керівника на визначений період
                 .addFilterBefore(new ActingHeadFilter(acting), org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
@@ -65,7 +82,8 @@ public class SecurityConfig {
                 .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
                 // Реєстр сесій: щоб завершити вхід користувача, якому змінили логін/пароль або вимкнули доступ
                 .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(sessionRegistry()).expiredUrl("/login?expired"))
-                .rememberMe(rm -> rm.key("support-stats-remember").tokenValiditySeconds(14 * 24 * 3600))
+                // Ключ підпису — секрет із середовища або бази, а не з коду (код репозиторію публічний)
+                .rememberMe(rm -> { rm.key(RememberMeKey.resolve(jdbc)).tokenValiditySeconds(14 * 24 * 3600); if (httpsOnly()) rm.useSecureCookie(true); })
                 // Вебхуки викликають зовнішні сервіси: замість CSRF — перевірка підпису
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/webhooks/**"))
                 .exceptionHandling(ex -> ex
@@ -76,7 +94,13 @@ public class SecurityConfig {
                         })
                         // Запити з JavaScript без входу — 401 у JSON замість переходу на сторінку входу
                         .authenticationEntryPoint(entryPoint()))
-                .headers(h -> h.frameOptions(f -> f.deny()));
+                .headers(h -> h
+                        .frameOptions(f -> f.deny())
+                        .contentSecurityPolicy(c -> c.policyDirectives(CSP))
+                        .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
+                        .crossOriginOpenerPolicy(o -> o.policy(org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy.SAME_ORIGIN))
+                        .httpStrictTransportSecurity(s -> s.includeSubDomains(true).maxAgeInSeconds(31536000)));
         return http.build();
     }
 }

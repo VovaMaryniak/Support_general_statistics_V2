@@ -14,6 +14,8 @@
       <div><h1>Статистика звернень</h1><div class="muted">Увійдіть, щоб продовжити</div></div>
     </div>
     <div class="alert err" th:if="${param.error}"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>Невірний логін або пароль, або обліковий запис вимкнено.</div>
+    <div class="alert err" th:if="${param.locked}"><th:block th:replace="~{fragments/ui :: icon('alert')}"/>
+      <span th:text="${'Забагато невдалих спроб входу. З міркувань безпеки вхід тимчасово заблоковано — спробуйте через ' + param.locked[0] + ' хв або зверніться до керівника відділу.'}"></span></div>
     <div class="alert info" th:if="${param.logout}">Ви вийшли із системи.</div>
     <div class="alert info" th:if="${param.renamed}">Ваш логін змінено — увійдіть з новим логіном.</div>
     <div class="alert info" th:if="${param.expired}">Ваш обліковий запис змінено або вимкнено. Увійдіть знову.</div>

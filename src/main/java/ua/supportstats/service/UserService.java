@@ -189,5 +189,10 @@ public class UserService implements UserDetailsService {
         if (p == null || p.length() < MIN_PASSWORD) {
             throw new IllegalArgumentException("Пароль має містити щонайменше " + MIN_PASSWORD + " символів");
         }
+        if (p.length() > 128) throw new IllegalArgumentException("Пароль задовгий (максимум 128 символів)");
+        if (!p.codePoints().anyMatch(Character::isLetter) || !p.codePoints().anyMatch(Character::isDigit)) {
+            throw new IllegalArgumentException("Пароль має містити і літери, і цифри");
+        }
+        if (p.chars().distinct().count() < 4) throw new IllegalArgumentException("Пароль занадто простий — використайте різні символи");
     }
 }

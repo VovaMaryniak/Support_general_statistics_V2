@@ -31,6 +31,11 @@ server:
   servlet:
     session:
       timeout: 12h
+      cookie:
+        http-only: true
+        same-site: lax
+        # На Render сайт працює лише через HTTPS (змінна RENDER=true задається автоматично) — cookie лише по HTTPS
+        secure: ${SESSION_COOKIE_SECURE:${RENDER:false}}
     encoding:
       charset: UTF-8
       force: true

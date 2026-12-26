@@ -105,7 +105,7 @@ public class WorkoffController {
     }
 
     private static String safeBack(String back) {
-        return back.startsWith("/workoffs") && !back.startsWith("//") ? back : "/workoffs";
+        return SafeRedirect.within(back, "/workoffs", "/workoffs");
     }
 
     private static LocalDate parseDate(String s) {
