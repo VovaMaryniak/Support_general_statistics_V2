@@ -87,7 +87,7 @@
         <div class="call-meta">
           <span class="badge blue" data-f="category" th:text="${it.category != null} ? ${it.category.name} : ''" th:hidden="${it.category == null}"></span>
           <th:block th:replace="~{fragments/ui :: status(${it})}"/>
-          <div class="small" th:if="${!it.missedCall and !#strings.isEmpty(it.manager)}"><span class="muted">Менеджер:</span> <span data-f="manager" th:text="${it.manager}"></span></div>
+          <div class="small" th:if="${!it.missedCall and !#strings.isEmpty(it.manager)}"><span class="muted">Менеджер:</span> <span class="call-manager" data-f="manager" th:text="${it.manager}"></span></div>
           <th:block th:if="${it.missedCall}"><th:block th:replace="~{fragments/ui :: callback(${callbacks[it.id]})}"/></th:block>
         </div>
         <div class="call-actions">

@@ -44,7 +44,7 @@
         <label class="batch-sel" title="Вибрати рядок"><input type="checkbox" data-batch-sel></label>
         <div class="batch-who">
           <div class="cell-main" th:text="${@fmt.smart(it.createdAt)}"></div>
-          <div class="cell-sub"><th:block th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec) + ' · '}"/><th:block th:text="${#strings.isEmpty(it.manager) ? '' : it.manager}"/></div>
+          <div class="cell-sub"><th:block th:if="${it.durationSec != null and it.durationSec > 0}" th:text="${@fmt.duration(it.durationSec) + ' · '}"/><b class="call-manager" th:if="${!#strings.isEmpty(it.manager)}" th:text="${it.manager}"></b></div>
           <div class="batch-org" th:text="${#strings.isEmpty(it.customerOrg) ? 'Заклад не вказано' : it.customerOrg}" th:classappend="${#strings.isEmpty(it.customerOrg)} ? 'muted'"></div>
           <div class="cell-sub" th:text="${it.customerName + (#strings.isEmpty(it.customerName) or #strings.isEmpty(it.customerPosition) ? '' : ' · ') + it.customerPosition}"></div>
           <div class="cell-sub batch-phone" th:if="${!#strings.isEmpty(it.customerPhone)}" th:text="${@fmt.phone(it.customerPhone)}"></div>

@@ -1195,3 +1195,4 @@ body.qf-lock { overflow: hidden; }
 }
 .batch-lbl { display: none; }
 @media (max-width: 1100px) { .batch-lbl { display: block; } }
+.call-manager { font-weight: 700; color: var(--text); }
