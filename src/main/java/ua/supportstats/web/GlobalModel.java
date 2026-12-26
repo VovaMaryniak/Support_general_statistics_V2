@@ -37,6 +37,21 @@ public class GlobalModel {
         this.bugs = bugs;
     }
 
+    private ua.supportstats.service.SystemUpdateService updates;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setUpdates(ua.supportstats.service.SystemUpdateService updates) {
+        this.updates = updates;
+    }
+
+    /** Нові анонси оновлень, яких користувач ще не бачив — лічильник у меню «Анонси оновлень». */
+    @ModelAttribute("updatesUnread")
+    public long updatesUnread() {
+        AppUser u = currentUser();
+        if (u == null || updates == null || u.getId() == null) return 0;
+        return updates.unread(u.getId(), isAdmin());
+    }
+
     /** Скільки клієнтам треба повідомити про виправлені баги — лічильник у меню «Баги та фідбек». */
     @ModelAttribute("bugFeedbackPending")
     public long bugFeedbackPending() {

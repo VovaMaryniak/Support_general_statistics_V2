@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Анонси оновлень системи', ~{::section}, ~{::script})}">
+<body>
+<section>
+  <div class="page-head">
+    <div>
+      <h1>Анонси оновлень системи</h1>
+      <p th:text="${'Що змінилося в системі і коли. Усього оновлень: ' + total + (newCount > 0 ? ' · нових для вас: ' + newCount : '') + '.'}"></p>
+    </div>
+    <div class="actions">
+      <a class="btn" th:href="@{/guide}"><th:block th:replace="~{fragments/ui :: icon('help')}"/>Інструкції</a>
+    </div>
+  </div>
+
+  <div class="grid" th:classappend="${isAdmin} ? 'grid-3-1'">
+    <div>
+      <div class="upd-hero mb" th:if="${latest != null and kind == ''}">
+        <div class="upd-hero-ico"><th:block th:replace="~{fragments/ui :: icon('megaphone')}"/></div>
+        <div style="min-width:0">
+          <div class="upd-hero-label">Останнє оновлення · <span th:text="${@fmt.date(latest.releasedOn)}"></span></div>
+          <a class="upd-hero-title" th:href="${'#u' + latest.id}" th:text="${latest.title}"></a>
+        </div>
+      </div>
+
+      <div class="card mb upd-toolbar">
+        <div class="chips">
+          <a class="chip" th:classappend="${kind == ''} ? 'active'" th:href="@{/updates}">Усі <b th:text="${total}"></b></a>
+          <a class="chip" th:each="k : ${kinds}" th:if="${counts[k.name()] > 0}" th:classappend="${kind == k.name()} ? 'active'"
+             th:href="@{/updates(kind=${k.name()})}"><th:block th:text="${k.label}"/> <b th:text="${counts[k.name()]}"></b></a>
+        </div>
+        <input type="search" placeholder="Пошук в оновленнях…" data-upd-search aria-label="Пошук в оновленнях">
+      </div>
+
+      <div class="card" th:if="${byMonth.isEmpty()}"><div class="empty"><th:block th:replace="~{fragments/ui :: icon('megaphone')}"/>
+        <strong>Оновлень поки немає</strong>Тут з’являтимуться описи змін у системі.</div></div>
+
+      <div class="upd-month" th:each="m : ${byMonth}">
+        <h2 class="upd-month-title" th:text="${m.key}"></h2>
+        <div class="upd-timeline">
+          <article class="upd-item" th:each="e : ${m.value}" th:id="${'u' + e.id}" th:classappend="${'k-' + e.kind.name().toLowerCase() + (e.id > seenId ? ' is-new' : '')}">
+            <div class="upd-dot"><th:block th:replace="~{fragments/ui :: icon(${e.kind.name() == 'SECURITY' ? 'shield' : (e.kind.name() == 'FIX' ? 'wrench' : (e.kind.name() == 'IMPROVED' ? 'trend' : 'sparkle'))})}"/></div>
+            <div class="upd-card card">
+              <div class="upd-meta">
+                <span class="upd-kind" th:text="${e.kind.label}"></span>
+                <span class="upd-new" th:if="${e.id > seenId}">Нове для вас</span>
+                <span class="upd-admin" th:if="${e.adminOnly}" title="Цей анонс бачить лише керівник відділу">Лише керівнику</span>
+                <time class="muted small" th:datetime="${e.releasedOn}" th:text="${@fmt.date(e.releasedOn)}"></time>
+                <span class="upd-tools" th:if="${isAdmin}">
+                  <a class="btn btn-ghost btn-sm" th:href="@{/updates(edit=${e.id})}" title="Редагувати"><th:block th:replace="~{fragments/ui :: icon('edit')}"/></a>
+                  <form method="post" th:action="@{/updates/{id}/delete(id=${e.id})}" onsubmit="return confirm('Видалити цей анонс?')">
+                    <button class="btn btn-ghost btn-sm" type="submit" title="Видалити"><th:block th:replace="~{fragments/ui :: icon('trash')}"/></button></form>
+                </span>
+              </div>
+              <h3 th:text="${e.title}"></h3>
+              <ul class="upd-points" th:unless="${e.points().isEmpty()}"><li th:each="pt : ${e.points()}" th:text="${pt}"></li></ul>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="card" data-upd-nothing hidden><div class="empty"><th:block th:replace="~{fragments/ui :: icon('search')}"/>
+        <strong>Нічого не знайдено</strong>Спробуйте інше слово.</div></div>
+    </div>
+
+    <aside th:if="${isAdmin}">
+      <form class="card upd-form" method="post" th:action="${editing == null ? '/updates' : '/updates/' + editing.id}">
+        <div class="card-head"><h2 th:text="${editing == null ? 'Новий анонс' : 'Редагування анонсу'}"></h2></div>
+        <div class="card-body stack">
+        <label class="field"><span>Дата оновлення</span>
+          <input type="date" name="releasedOn" required th:value="${editing == null ? today : editing.releasedOn}"></label>
+        <label class="field"><span>Тип</span>
+          <select name="kind">
+            <option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.label}" th:selected="${editing != null and editing.kind == k}"></option>
+          </select></label>
+        <label class="field"><span>Заголовок *</span>
+          <input type="text" name="title" required maxlength="200" placeholder="Напр.: Нова сторінка «Шаблони відповідей»" th:value="${editing == null ? '' : editing.title}"></label>
+        <label class="field"><span>Що змінилося — кожен пункт з нового рядка</span>
+          <textarea name="body" rows="8" maxlength="8000" placeholder="Що з’явилося нового&#10;Як цим користуватися&#10;Що змінилося для менеджерів" th:text="${editing == null ? '' : editing.body}"></textarea></label>
+        <label class="check"><input type="checkbox" name="adminOnly" value="true" th:checked="${editing != null and editing.adminOnly}"> Лише для керівника відділу</label>
+        <button class="btn btn-primary" type="submit"><th:block th:replace="~{fragments/ui :: icon('check')}"/><span th:text="${editing == null ? 'Опублікувати' : 'Зберегти зміни'}"></span></button>
+        <a class="btn btn-ghost" th:if="${editing != null}" th:href="@{/updates}">Скасувати</a>
+        <p class="muted small">Після публікації менеджери побачать лічильник нових оновлень біля пункту «Анонси оновлень» у меню.</p>
+        </div>
+      </form>
+    </aside>
+  </div>
+</section>
+<script>
+(function () {
+  const input = document.querySelector('[data-upd-search]');
+  if (!input) return;
+  const nothing = document.querySelector('[data-upd-nothing]');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    let any = false;
+    document.querySelectorAll('.upd-month').forEach((m) => {
+      let shown = 0;
+      m.querySelectorAll('.upd-item').forEach((it) => {
+        const ok = !q || it.textContent.toLowerCase().includes(q);
+        it.hidden = !ok;
+        if (ok) shown++;
+      });
+      m.hidden = !shown;
+      if (shown) any = true;
+    });
+    nothing.hidden = any;
+  });
+})();
+</script>
+</body>
+</html>

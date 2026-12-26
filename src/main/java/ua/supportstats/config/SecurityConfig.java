@@ -69,6 +69,8 @@ public class SecurityConfig {
                                 "/actuator/health", "/actuator/health/**", "/webhooks/**").permitAll()
                         .requestMatchers("/users/**", "/sync/**", "/demo/**", "/categories/**", "/absences/**", "/directions/**",
                                 "/import", "/import/**", "/history", "/history/**", "/errors/**").hasRole("ADMIN")
+                        // Анонси оновлень: читають усі, публікує й редагує лише керівник відділу
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/updates", "/updates/**").hasRole("ADMIN")
                         // Експорт та імпорт Excel на всіх сторінках — лише керівник відділу технічної підтримки
                         .requestMatchers(RegexRequestMatcher.regexMatcher("^/([^?]*/)?export\\.xlsx(\\?.*)?$"),
                                 RegexRequestMatcher.regexMatcher("^/([^?]*/)?import(\\?.*)?$")).hasRole("ADMIN")

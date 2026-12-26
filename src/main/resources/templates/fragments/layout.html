@@ -24,6 +24,9 @@
       <a th:href="@{/instructions}" th:classappend="${#strings.startsWith(path, '/instructions')} ? 'active'" title="Робота з інструкціями для користувачів МІС"><th:block th:replace="~{fragments/ui :: icon('book')}"/>Інструкції МІС</a>
       <a th:href="@{/templates}" th:classappend="${#strings.startsWith(path, '/templates')} ? 'active'" title="Готові відповіді на чати: скопіювати й надіслати клієнту"><th:block th:replace="~{fragments/ui :: icon('copy')}"/>Шаблони відповідей</a>
       <a th:href="@{/notes}" th:classappend="${#strings.startsWith(path, '/notes')} ? 'active'" title="Особисті закладки та нагадування — бачите лише ви"><th:block th:replace="~{fragments/ui :: icon('bookmark')}"/>Закладки та нагадування<span class="badge count" data-notes-badge th:hidden="${notesDue == 0}" th:text="${notesDue}" title="Нагадування, час яких настав"></span></a>
+      <div class="nav-label">Довідка</div>
+      <a th:href="@{/updates}" th:classappend="${#strings.startsWith(path, '/updates')} ? 'active'" title="Що нового в системі"><th:block th:replace="~{fragments/ui :: icon('megaphone')}"/>Анонси оновлень<span class="badge count new" th:if="${updatesUnread > 0 and !#strings.startsWith(path, '/updates')}" th:text="${updatesUnread > 9 ? '9+' : updatesUnread}" title="Нові оновлення, які ви ще не переглянули"></span></a>
+      <a th:href="@{/guide}" th:classappend="${#strings.startsWith(path, '/guide')} ? 'active'" title="Детальна інструкція для нових менеджерів"><th:block th:replace="~{fragments/ui :: icon('help')}"/>Інструкції</a>
       <th:block th:if="${isAdmin}">
         <div class="nav-label">Керування</div>
         <a th:href="@{/sync}" th:classappend="${#strings.startsWith(path, '/sync')} ? 'active'"><th:block th:replace="~{fragments/ui :: icon('sync')}"/>Синхронізація</a>
